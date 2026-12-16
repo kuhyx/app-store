@@ -90,6 +90,8 @@ So the phone never reads half a file.
 The GitHub release page of this repo holds the APK for the first install.
 On the phone, that page shows the file `app-store.apk`, and you tap it.
 Then you tap the button `Install`.
+That APK holds no sign in, since the whole web can get it.
+So on first start you type the password of `appstore` in `Settings`.
 Later the store takes each new build of the store app from the shelf.
 
 - The app reads the shelf as the `dufs` user `appstore`.

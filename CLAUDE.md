@@ -1,6 +1,6 @@
 # CLAUDE.md — app-store
 
-kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (private). README.md describes the whole thing
+kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 2026-12-16; nothing secret is committed, and a GitHub release APK must never carry the shelf login). README.md describes the whole thing
 (shelf layout, index.json schema 1, versionCode rule, what the shelf refuses, the phone app's states).
 
 - `shelf/` Python (stdlib only) behind `scripts/store.sh`: `release` (find the Flutter app, carry gitignored inputs
