@@ -1,0 +1,98 @@
+import 'package:app_store/store/catalog.dart';
+import 'package:app_store/store/controller.dart';
+import 'package:app_store/ui/app_tile.dart';
+import 'package:design_system/design_system.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// One app: its status, and every version the shelf keeps with what changed.
+class AppPage extends StatelessWidget {
+  const AppPage({required this.controller, required this.app, super.key});
+
+  final StoreController controller;
+  final StoreApp app;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final status = controller.statusFor(app);
+      final error = controller.jobs[app.package]?.error;
+      final text = Theme.of(context).textTheme;
+      return Scaffold(
+        appBar: AppBar(title: Text(app.name)),
+        body: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Row(
+              children: [
+                ShelfIcon(controller: controller, app: app, size: 64),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(app.name, style: text.titleLarge),
+                      Text(app.package, style: text.bodySmall),
+                      if (app.repo != null) Text(app.repo!, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                ActionButton(controller: controller, app: app),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(status.reason),
+            if (error != null) Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            const SectionHeader('Versions on the shelf'),
+            for (final v in app.versions) _VersionCard(controller: controller, app: app, version: v),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _VersionCard extends StatelessWidget {
+  const _VersionCard({required this.controller, required this.app, required this.version});
+
+  final StoreController controller;
+  final StoreApp app;
+  final StoreVersion version;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final added = version.added?.toLocal();
+    final when = added == null
+        ? ''
+        : '${added.year}-${_two(added.month)}-${_two(added.day)} ${_two(added.hour)}:${_two(added.minute)}';
+    final meta = [
+      when,
+      '${(version.size / (1 << 20)).toStringAsFixed(1)} MB',
+      ?version.commit,
+    ].where((s) => s.isNotEmpty).join(' · ');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(version.label, style: text.titleMedium)),
+                ActionButton(controller: controller, app: app, version: version),
+              ],
+            ),
+            Text(meta, style: text.bodySmall),
+            if (version.notes.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              for (final line in version.notes.split('\n')) Text('• $line', style: text.bodyMedium),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _two(int n) => n.toString().padLeft(2, '0');

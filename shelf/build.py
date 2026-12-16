@@ -1,0 +1,188 @@
+"""Build a Flutter app's signed release APK with a store-safe versionCode, then put it on the shelf."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import catalog, config
+
+# Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
+# kuhy's checkout for the build and removed after. Small files under these roots only.
+CARRY_ROOTS = ("lib/", "assets/", "android/key.properties", "android/app/google-services.json")
+CARRY_MAX = 256 * 1024
+
+
+class BuildError(Exception):
+    """The release could not be built; the message says why."""
+
+
+@dataclass(frozen=True)
+class Plan:
+    app_dir: Path
+    repo_root: Path
+    package: str
+    version: str
+    build_number: int
+    repo: str
+    commit: str
+
+
+def git(cwd: Path, *args: str) -> str:
+    done = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        raise BuildError(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def find_app_dir(path: Path) -> Path:
+    """Return the Flutter app with an android/ folder at `path`, `path/app` or one level below."""
+    path = path.resolve()
+    for cand in (path, path / "app", *sorted(path.glob("*/")), *sorted(path.glob("*/app/"))):
+        if (cand / "pubspec.yaml").is_file() and (cand / "android/app").is_dir():
+            return cand
+    raise BuildError(f"no Flutter app with android/ at {path}, {path}/app or one level below")
+
+
+def application_id(app_dir: Path) -> str:
+    for name in ("build.gradle.kts", "build.gradle"):
+        gradle = app_dir / "android/app" / name
+        if gradle.is_file():
+            match = re.search(r'applicationId\s*=?\s*["\']([\w.]+)["\']', gradle.read_text(encoding="utf-8"))
+            if match:
+                return match.group(1)
+    raise BuildError(f"no applicationId in {app_dir}/android/app/build.gradle(.kts)")
+
+
+def pubspec_version(app_dir: Path) -> str:
+    text = (app_dir / "pubspec.yaml").read_text(encoding="utf-8")
+    match = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)", text, re.MULTILINE)
+    return match.group(1) if match else "1.0.0"
+
+
+def repo_name(root: Path) -> str:
+    try:
+        url = git(root, "remote", "get-url", "origin")
+    except BuildError:
+        return root.name
+    match = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
+    return match.group(1) if match else root.name
+
+
+def build_number(root: Path, shelf_top: int) -> int:
+    """Return the versionCode: CI's count (commits + `.versioncode-offset`), raised above the shelf's newest.
+
+    It may sit at most HEADROOM above CI's count: further, and the phone could never take a CI build again
+    (the rule phone_deploy_version.sh enforces for local builds).
+    """
+    commits = int(git(root, "rev-list", "--count", "HEAD"))
+    try:
+        offset = int((root / ".versioncode-offset").read_text(encoding="utf-8").split()[0])
+    except (OSError, ValueError, IndexError):
+        offset = 0
+    base = commits + offset
+    number = max(base, shelf_top + 1)
+    if number > base + config.HEADROOM:
+        raise BuildError(
+            f"versionCode {number} would sit {number - base} above CI's count {base} (max {config.HEADROOM}): "
+            "commit and push so the count catches up, or raise .versioncode-offset in the repo and its CI together"
+        )
+    return number
+
+
+def plan(path: Path, shelf: Path) -> Plan:
+    app_dir = find_app_dir(path)
+    root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
+    package = application_id(app_dir)
+    commit = git(root, "rev-parse", "--short", "HEAD")
+    if git(root, "status", "--porcelain", "--untracked-files=no"):
+        commit += "-dirty"
+    number = build_number(root, catalog.latest_code(shelf, package))
+    return Plan(app_dir, root, package, pubspec_version(app_dir), number, repo_name(root), commit)
+
+
+def main_checkout(root: Path) -> Path | None:
+    """Return kuhy's checkout when `root` is a linked worktree of it, else None."""
+    common = Path(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    main = common.parent
+    return main if main.resolve() != root.resolve() and main.is_dir() else None
+
+
+def carry(p: Plan) -> list[Path]:
+    """Copy the gitignored build inputs the worktree lacks from kuhy's checkout; return what was copied."""
+    copied: list[Path] = []
+    main = main_checkout(p.repo_root)
+    rel = p.app_dir.relative_to(p.repo_root)
+    if main is not None and (main / rel).is_dir():
+        src_app = main / rel
+        listing = git(src_app, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", ".")
+        for name in listing.splitlines():
+            if name.endswith("/") or not name.startswith(CARRY_ROOTS):
+                continue
+            src, dst = src_app / name, p.app_dir / name
+            if dst.exists() or not src.is_file() or src.stat().st_size > CARRY_MAX:
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            copied.append(dst)
+    props = p.app_dir / "android/key.properties"
+    if not props.exists() and config.key_properties().is_file():
+        shutil.copy2(config.key_properties(), props)
+        os.chmod(props, 0o600)
+        copied.append(props)
+    return copied
+
+
+def notes(p: Plan, shelf: Path) -> str:
+    """Return the commit subjects since the shelf's newest build of the app (10 at most)."""
+    app = catalog.find(catalog.load(shelf), p.package)
+    prev = (app["versions"][0].get("commit") or "").removesuffix("-dirty") if app and app["versions"] else ""
+    span = ["-n", "5", "HEAD"]
+    if prev:
+        try:
+            git(p.repo_root, "merge-base", "--is-ancestor", prev, "HEAD")
+            span = ["-n", "10", f"{prev}..HEAD"]
+        except BuildError:
+            pass
+    try:
+        subjects = git(p.repo_root, "log", "--no-merges", "--format=%s", *span).splitlines()
+    except BuildError:
+        return ""
+    return "\n".join(s if len(s) <= 160 else s[:157] + "..." for s in subjects)
+
+
+def flutter(p: Plan, abi: str, log) -> Path:
+    """Run `flutter build apk --release` for one ABI; return the APK."""
+    args = [
+        "flutter", "build", "apk", "--release", f"--target-platform={abi}",
+        f"--build-name={p.version}", f"--build-number={p.build_number}",
+        f"--dart-define=APP_BUILD={p.build_number}", f"--dart-define=APP_VERSION={p.version}",
+        *(f"--dart-define={d}" for d in config.defines(p.package)),
+    ]  # fmt: skip
+    for cmd in (["flutter", "pub", "get"], args):
+        # A define's value may be a password: the log names the key only.
+        log("$ " + " ".join("=".join(a.split("=", 2)[:2]) + "=..." if a.startswith("--dart-define=") else a for a in cmd))
+        if subprocess.run(cmd, cwd=p.app_dir, check=False).returncode != 0:
+            raise BuildError(f"{' '.join(cmd[:3])} failed in {p.app_dir}")
+    apk = p.app_dir / "build/app/outputs/flutter-apk/app-release.apk"
+    if not apk.is_file():
+        raise BuildError(f"the build left no {apk}")
+    return apk
+
+
+def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None, log=print) -> dict:
+    """Build the app at `path` and put it on the shelf; return the shelf entry."""
+    shelf = shelf or config.shelf()
+    p = plan(path, shelf)
+    log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit}")
+    copied = carry(p)
+    try:
+        apk = flutter(p, abi, log)
+    finally:
+        for f in copied:
+            f.unlink(missing_ok=True)
+    return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), shelf=shelf)

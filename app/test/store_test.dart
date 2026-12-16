@@ -1,0 +1,183 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:app_store/store/catalog.dart';
+import 'package:app_store/store/client.dart';
+import 'package:app_store/store/controller.dart';
+import 'package:app_store/store/status.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'support.dart';
+
+void main() {
+  group('catalog', () {
+    test('parses apps, newest version first, sorted by name, foreign packages dropped', () {
+      final c = Catalog.fromJson(
+        index([
+          demo([version(1), version(3)], name: 'zed'),
+          demo([version(2)], pkg: 'com.kuhy.alpha', name: 'Alpha'),
+          demo([version(9)], pkg: 'com.evil.game', name: 'Game'),
+          demo([], pkg: 'com.kuhy.empty', name: 'Empty'),
+        ]),
+      );
+      expect(c.apps.map((a) => a.name), ['Alpha', 'zed']);
+      expect(c.apps[1].latest!.code, 3);
+      expect(c.apps[1].latest!.notes, 'one\ntwo');
+    });
+
+    test('another schema is refused', () {
+      expect(() => Catalog.fromJson({'schema': 2, 'apps': <Object>[]}), throwsFormatException);
+    });
+  });
+
+  group('status', () {
+    final app = Catalog.fromJson(
+      index([
+        demo([version(5)]),
+      ]),
+    ).apps.single;
+
+    test('every state', () {
+      expect(statusOf(app, null, 36).state, AppState.notInstalled);
+      expect(statusOf(app, const Installed(code: 4, signer: kuhySigner), 36).state, AppState.update);
+      expect(statusOf(app, const Installed(code: 5, signer: kuhySigner), 36).state, AppState.current);
+      expect(statusOf(app, const Installed(code: 6, signer: kuhySigner), 36).state, AppState.newerInstalled);
+      expect(statusOf(app, const Installed(code: 4, signer: 'debug'), 36).state, AppState.otherKey);
+      final tooNew = Catalog.fromJson(
+        index([
+          demo([version(5, minSdk: 40)]),
+        ]),
+      ).apps.single;
+      expect(statusOf(tooNew, null, 36).state, AppState.tooNew);
+    });
+
+    test('only install and update offer an action', () {
+      expect(statusOf(app, null, 36).target!.code, 5);
+      expect(statusOf(app, const Installed(code: 4, signer: kuhySigner), 36).actionable, isTrue);
+      expect(statusOf(app, const Installed(code: 5, signer: kuhySigner), 36).actionable, isFalse);
+      expect(statusOf(app, const Installed(code: 4, signer: 'debug'), 36).actionable, isFalse);
+    });
+
+    test('a downloaded file must be the promised one', () {
+      final v = app.latest!;
+      final good = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
+      expect(apkProblem(v, 'com.kuhy.demo', good), isNull);
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'package': 'com.kuhy.x'}), contains('not com.kuhy.demo'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'code': 4}), contains('build 4'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'sha256': 'x'}), contains('sha256'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'signer': 'debug'}), contains("kuhy's key"));
+    });
+  });
+
+  group('controller', () {
+    late FakeBridge bridge;
+    late Directory tmp;
+    late List<http.Request> requests;
+    const settings = ShelfSettings(url: 'https://cloud.test/apps', user: 'appstore', password: 'pw');
+
+    StoreController make(int status, Map<String, dynamic> body) {
+      final mock = MockClient((req) async {
+        requests.add(req);
+        if (req.url.path.endsWith('index.json')) return http.Response(jsonEncode(body), status);
+        return http.Response.bytes(utf8.encode('apk!'), 200);
+      });
+      return StoreController(
+        settings: settings,
+        bridge: bridge,
+        client: ShelfClient(settings, client: mock),
+        cacheDir: () async => tmp,
+      );
+    }
+
+    setUp(() {
+      bridge = FakeBridge();
+      tmp = Directory.systemTemp.createTempSync('store');
+      requests = [];
+    });
+
+    test('refresh reads the shelf with Basic auth and the installed versions', () async {
+      bridge.have['com.kuhy.demo'] = const Installed(code: 4, signer: kuhySigner);
+      final c = make(
+        200,
+        index([
+          demo([version(5)]),
+        ]),
+      );
+      await c.refresh();
+      expect(requests.single.url.toString(), 'https://cloud.test/apps/index.json');
+      expect(requests.single.headers['authorization'], 'Basic ${base64.encode(utf8.encode('appstore:pw'))}');
+      expect(c.updatable.single.package, 'com.kuhy.demo');
+      expect(c.error, isNull);
+    });
+
+    test('a refused login says so', () async {
+      final c = make(401, {});
+      await c.refresh();
+      expect(c.error, contains('refused the login'));
+    });
+
+    test('install downloads, checks and installs, then deletes the file', () async {
+      final c = make(
+        200,
+        index([
+          demo([version(5, sha: 'h')]),
+        ]),
+      );
+      await c.refresh();
+      bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
+      final app = c.catalog!.apps.single;
+      expect(await c.install(app, app.latest!), isNull);
+      expect(requests.last.url.path, '/apps/com.kuhy.demo/com.kuhy.demo-1.0.5+5.apk');
+      expect(bridge.installs, hasLength(1));
+      expect(File(bridge.installs.single).existsSync(), isFalse);
+      expect(c.statusFor(app).state, AppState.current);
+      expect(c.jobs, isEmpty);
+    });
+
+    test('a file that is not the promised one is never installed', () async {
+      final c = make(
+        200,
+        index([
+          demo([version(5, sha: 'h')]),
+        ]),
+      );
+      await c.refresh();
+      bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'tampered', 'signer': kuhySigner};
+      final app = c.catalog!.apps.single;
+      expect(await c.install(app, app.latest!), contains('sha256'));
+      expect(bridge.installs, isEmpty);
+      expect(c.jobs['com.kuhy.demo']!.error, contains('sha256'));
+    });
+
+    test('without the install grant it opens Android settings and installs nothing', () async {
+      final c = make(
+        200,
+        index([
+          demo([version(5)]),
+        ]),
+      );
+      await c.refresh();
+      bridge.allowed = false;
+      final app = c.catalog!.apps.single;
+      expect(await c.install(app, app.latest!), contains('allow App Store'));
+      expect(bridge.openedSettings, isTrue);
+      expect(bridge.installs, isEmpty);
+    });
+
+    test("Android's refusal is shown", () async {
+      final c = make(
+        200,
+        index([
+          demo([version(5)]),
+        ]),
+      );
+      await c.refresh();
+      bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
+      bridge.installResult = 'INSTALL_FAILED_UPDATE_INCOMPATIBLE';
+      final app = c.catalog!.apps.single;
+      expect(await c.install(app, app.latest!), 'INSTALL_FAILED_UPDATE_INCOMPATIBLE');
+    });
+  });
+}

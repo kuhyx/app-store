@@ -1,0 +1,35 @@
+# Words the docs need to talk about a store for kuhy's own apps. Each keeps one sense.
+lang: en
+terms:
+  APK:
+    forms: [APK, APKs]
+    means: An APK file holds one build of an Android app.
+  update:
+    forms: [update, updates]
+    means: An update puts a new build of an app on the phone in place of the old one.
+  icon:
+    forms: [icon, icons]
+    means: An icon is the small square that stands for an app.
+  release:
+    means: A release build is the one we ship, signed with kuhy's key.
+  worktree:
+    forms: [worktree, worktrees]
+    means: A worktree is a second Git checkout that shares the same repo.
+  checkout:
+    means: A checkout holds the files of a repo on the disk.
+  signer:
+    means: The signer is the key that signed an APK.
+  hash:
+    means: A hash turns a file into a short code, and one changed byte changes the code.
+  debug:
+    means: A debug build is one for tests, signed with a key on the PC that built it.
+  channel:
+    means: A channel lets the Dart code call the Kotlin code of the app.
+  focus:
+    forms: [focus]
+    means: Focus mode keeps some apps off kuhy's phone.
+names:
+  kuhy: kuhy owns this repo.
+  dufs: dufs serves the files of one folder on the web.
+  todoImplementer: todoImplementer runs Claude on the tasks from kuhy's board.
+  systemd: systemd starts and keeps jobs on Linux.

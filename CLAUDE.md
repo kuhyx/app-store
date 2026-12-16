@@ -1,0 +1,29 @@
+# CLAUDE.md — app-store
+
+kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (private). README.md describes the whole thing
+(shelf layout, index.json schema 1, versionCode rule, what the shelf refuses, the phone app's states).
+
+- `shelf/` Python (stdlib only) behind `scripts/store.sh`: `release` (find the Flutter app, carry gitignored inputs
+  from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `add`, `list`, `remove`,
+  `where`. aapt2/apksigner from the newest Android build-tools read the APK. Every index change runs under the
+  shelf's flock with atomic writes.
+- Shelf: `<dufs serve-path>/apps` (= `/home/kuhy/data/cloud/apps`), served at `https://kuhy-cloud.duckdns.org/apps/`.
+  `APP_STORE_SHELF`, `APP_STORE_SIGNER=any`, `APP_STORE_DEFINES` override it in tests.
+- Only APKs signed with kuhy's release key (`9dcc2e6c...f846`, same as `phone_deploy.sh`) and packages
+  `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` go on the shelf; keep both checks (the store must never
+  become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
+- `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
+  `lib/ui/` pages. Kotlin `MainActivity.kt` is the PackageInstaller bridge, channel `app_store/pm`;
+  `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
+- The phone reads the shelf as dufs user `appstore` (read-only, scoped to `/apps`;
+  `~/.config/dufs/logins/appstore.env`). Its login is baked in at build time from
+  `~/.config/app-store/defines/com.kuhy.app_store.env` (never commit it).
+- versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest, at most +50 over that count.
+
+## Commands
+
+- test: `python3 -m unittest discover -s tests -t .` and `cd app && flutter test --reporter=compact`
+- lint: `cd app && flutter analyze && dart format --output=none --set-exit-if-changed lib test`
+- build: `scripts/store.sh release . --detach` (the store itself goes on its own shelf; follow the printed log)
+- deploy: `git -C ~/src/app-store pull --ff-only && ~/src/app-store/scripts/store.sh release ~/src/app-store --detach`;
+  the phone then updates the store from itself (first install: `~/.claude/scripts/phone_deploy.sh ~/src/app-store/app --release`).

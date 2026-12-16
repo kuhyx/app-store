@@ -1,0 +1,136 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:app_store/store/catalog.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Where the shelf is and the read-only login for it. Build-time defaults (`store.sh release` passes them from
+/// ~/.config/app-store/defines/com.kuhy.app_store.env), overridable in Settings.
+class ShelfSettings {
+  const ShelfSettings({required this.url, required this.user, required this.password});
+
+  static const defaultUrl = String.fromEnvironment('STORE_URL', defaultValue: 'https://kuhy-cloud.duckdns.org/apps/');
+  static const defaultUser = String.fromEnvironment('STORE_USER', defaultValue: 'appstore');
+  static const defaultPassword = String.fromEnvironment('STORE_PASS');
+
+  static Future<ShelfSettings> load() async {
+    final p = await SharedPreferences.getInstance();
+    return ShelfSettings(
+      url: p.getString('url') ?? defaultUrl,
+      user: p.getString('user') ?? defaultUser,
+      password: p.getString('password') ?? defaultPassword,
+    );
+  }
+
+  Future<void> save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('url', url);
+    await p.setString('user', user);
+    await p.setString('password', password);
+  }
+
+  final String url;
+  final String user;
+  final String password;
+
+  Uri resolve(String path) => Uri.parse(url.endsWith('/') ? url : '$url/').resolve(path);
+
+  Map<String, String> get headers =>
+      user.isEmpty ? const {} : {'authorization': 'Basic ${base64.encode(utf8.encode('$user:$password'))}'};
+}
+
+class ShelfError implements Exception {
+  ShelfError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Reads the shelf over HTTP(S) with Basic auth.
+class ShelfClient {
+  ShelfClient(this.settings, {http.Client? client}) : _http = client ?? http.Client();
+
+  final ShelfSettings settings;
+  final http.Client _http;
+
+  Future<Catalog> fetch() async {
+    final http.Response res;
+    try {
+      res = await _http
+          .get(settings.resolve('index.json'), headers: {...settings.headers, 'cache-control': 'no-cache'})
+          .timeout(const Duration(seconds: 20));
+    } on Exception catch (e) {
+      throw ShelfError('shelf unreachable: $e');
+    }
+    if (res.statusCode == 401 || res.statusCode == 403) {
+      throw ShelfError('the shelf refused the login (${res.statusCode}): check Settings');
+    }
+    if (res.statusCode == 404) return const Catalog(apps: []);
+    if (res.statusCode != 200) throw ShelfError('shelf answered ${res.statusCode}');
+    try {
+      return Catalog.fromJson(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+    } on Exception catch (e) {
+      throw ShelfError('index.json is unreadable: $e');
+    }
+  }
+
+  /// Downloads `version` into `dir`, reporting the fraction done; returns the file.
+  Future<File> download(StoreVersion version, Directory dir, void Function(double) onProgress) async {
+    final req = http.Request('GET', settings.resolve(version.file))..headers.addAll(settings.headers);
+    final res = await _http.send(req);
+    if (res.statusCode != 200) throw ShelfError('download answered ${res.statusCode}');
+    final total = res.contentLength ?? version.size;
+    final file = File('${dir.path}/${version.file.split('/').last}');
+    final sink = file.openWrite();
+    var got = 0;
+    try {
+      await for (final chunk in res.stream) {
+        sink.add(chunk);
+        got += chunk.length;
+        if (total > 0) onProgress(got / total);
+      }
+    } finally {
+      await sink.close();
+    }
+    return file;
+  }
+}
+
+/// The Kotlin side (`MainActivity.kt`, channel `app_store/pm`).
+class PackageBridge {
+  const PackageBridge([this._ch = const MethodChannel('app_store/pm')]);
+
+  final MethodChannel _ch;
+
+  Future<int> sdkInt() async => await _ch.invokeMethod<int>('sdkInt') ?? 0;
+
+  Future<Map<String, Installed>> installed(List<String> packages) async {
+    final raw = await _ch.invokeMapMethod<String, dynamic>('installed', {'packages': packages}) ?? {};
+    return raw.map((pkg, v) {
+      final m = Map<String, dynamic>.from(v as Map);
+      return MapEntry(
+        pkg,
+        Installed(code: (m['code'] as num).toInt(), name: m['name'] as String?, signer: m['signer'] as String?),
+      );
+    });
+  }
+
+  Future<bool> canInstall() async => await _ch.invokeMethod<bool>('canInstall') ?? false;
+
+  Future<void> openInstallSettings() => _ch.invokeMethod<void>('openInstallSettings');
+
+  Future<Map<String, Object?>> checkApk(String path) async =>
+      await _ch.invokeMapMethod<String, Object?>('checkApk', {'path': path}) ?? {};
+
+  /// Installs and waits for Android's final word: null on success, else its message.
+  Future<String?> install(String path) async {
+    final r = await _ch.invokeMapMethod<String, Object?>('install', {'path': path}) ?? {};
+    return r['ok'] == true ? null : (r['message'] as String? ?? 'install failed (status ${r['status']})');
+  }
+
+  Future<bool> launch(String package) async => await _ch.invokeMethod<bool>('launch', {'package': package}) ?? false;
+}

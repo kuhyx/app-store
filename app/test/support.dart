@@ -1,0 +1,52 @@
+// Shelf fixtures and a fake package manager, shared by the unit and widget tests.
+import 'package:app_store/store/catalog.dart';
+import 'package:app_store/store/client.dart';
+
+Map<String, dynamic> version(int code, {String sha = 'h', int? minSdk}) => {
+  'version_name': '1.0.$code',
+  'version_code': code,
+  'file': 'com.kuhy.demo/com.kuhy.demo-1.0.$code+$code.apk',
+  'size': 4,
+  'sha256': sha,
+  'signer_sha256': kuhySigner,
+  'min_sdk': minSdk,
+  'added': '2026-12-16T08:00:00Z',
+  'commit': 'abc1234',
+  'notes': 'one\ntwo',
+};
+
+Map<String, dynamic> index(List<Map<String, dynamic>> apps) => {'schema': 1, 'updated': null, 'apps': apps};
+
+Map<String, dynamic> demo(List<Map<String, dynamic>> versions, {String pkg = 'com.kuhy.demo', String name = 'Demo'}) =>
+    {'package': pkg, 'name': name, 'repo': 'kuhyx/demo', 'icon': null, 'versions': versions};
+
+class FakeBridge extends PackageBridge {
+  FakeBridge();
+
+  Map<String, Installed> have = {};
+  bool allowed = true;
+  bool openedSettings = false;
+  Map<String, Object?> apk = {};
+  String? installResult;
+  final installs = <String>[];
+
+  @override
+  Future<int> sdkInt() async => 36;
+  @override
+  Future<Map<String, Installed>> installed(List<String> packages) async => {
+    for (final p in packages)
+      if (have.containsKey(p)) p: have[p]!,
+  };
+  @override
+  Future<bool> canInstall() async => allowed;
+  @override
+  Future<void> openInstallSettings() async => openedSettings = true;
+  @override
+  Future<Map<String, Object?>> checkApk(String path) async => apk;
+  @override
+  Future<String?> install(String path) async {
+    installs.add(path);
+    if (installResult == null) have['com.kuhy.demo'] = Installed(code: apk['code']! as int, signer: kuhySigner);
+    return installResult;
+  }
+}
