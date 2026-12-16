@@ -24,7 +24,7 @@ class ShelfIcon extends StatelessWidget {
             ? fallback
             : Image.network(
                 controller.settings.resolve(icon).toString(),
-                headers: controller.settings.headers,
+                headers: controller.settings.headersFor(icon),
                 errorBuilder: (_, _, _) => fallback,
               ),
       ),

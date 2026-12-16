@@ -15,9 +15,13 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
   `lib/ui/` pages. Kotlin `MainActivity.kt` is the PackageInstaller bridge, channel `app_store/pm`;
   `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
-- The phone reads the shelf as dufs user `appstore` (read-only, scoped to `/apps`;
-  `~/.config/dufs/logins/appstore.env`). Its login is baked in at build time from
-  `~/.config/app-store/defines/com.kuhy.app_store.env` (never commit it).
+- Public shelf (kuhy 2026-12-16): apps of public GitHub repos whose kept builds have no private inputs
+  (dart-defines, gitignored lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by
+  `public/index.json`, served with no login by kuhyx/dufs-cloud's read-only `dufs-apps-public` unit. The rest
+  stays behind dufs user `appstore` (read-only, `/apps`; `~/.config/dufs/logins/appstore.env`). The store's
+  own build bakes in no login (so it is public); kuhy types the password in Settings once.
+- `release-all` builds every app under ~/src from its pushed default branch in a throwaway worktree
+  (`~/.cache/app-store/worktrees`); `sync` re-checks visibility and moves apps.
 - versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest, at most +50 over that count.
 
 ## Commands

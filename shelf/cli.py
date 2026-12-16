@@ -1,4 +1,4 @@
-"""`store.sh` commands: release (build + add), add, list, remove, where."""
+"""`store.sh` commands: release (build + add), release-all, add, sync, list, remove, where."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import apk, build, catalog, config
+from . import apk, build, catalog, config, fleet
 
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "app-store"
 # What a detached build needs from the caller's shell (the build-lock shims are on its PATH).
@@ -31,10 +31,16 @@ def cmd_release(args: argparse.Namespace) -> int:
     return 0
 
 
-def _detach(path: Path, args: argparse.Namespace) -> int:
+def cmd_release_all(args: argparse.Namespace) -> int:
+    if args.detach:
+        return _detach(Path.cwd(), args, ["release-all", "--abi", args.abi, *args.only], "all")
+    return 1 if fleet.release_all(args.only, abi=args.abi, log=_say) else 0
+
+
+def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None, slug: str = "") -> int:
     """Run the release as a transient user unit (a build outlasts a 60 s tool call) and print how to follow it."""
     STATE.mkdir(parents=True, exist_ok=True)
-    slug = re.sub(r"[^a-zA-Z0-9]+", "-", path.name).strip("-") or "app"
+    slug = slug or re.sub(r"[^a-zA-Z0-9]+", "-", path.name).strip("-") or "app"
     unit = f"app-store-{slug}-{time.strftime('%Y%m%d%H%M%S')}"
     log = STATE / f"{unit}.log"
     cmd = [
@@ -42,7 +48,7 @@ def _detach(path: Path, args: argparse.Namespace) -> int:
         f"--property=StandardOutput=append:{log}", f"--property=StandardError=append:{log}",
         *(f"--setenv={k}={os.environ[k]}" for k in PASS_ENV if k in os.environ),
         *(f"--setenv={k}={v}" for k, v in os.environ.items() if k.startswith(("APP_STORE_", "TODOIMPL_"))),
-        sys.executable, "-m", "shelf", "release", "--abi", args.abi, str(path),
+        sys.executable, "-m", "shelf", *(argv or ["release", "--abi", args.abi, str(path)]),
     ]  # fmt: skip
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parent.parent))
     cmd.insert(cmd.index(sys.executable), f"--setenv=PYTHONPATH={env['PYTHONPATH']}")
@@ -55,8 +61,15 @@ def _detach(path: Path, args: argparse.Namespace) -> int:
 
 
 def cmd_add(args: argparse.Namespace) -> int:
-    entry = catalog.add(Path(args.apk), repo=args.repo, commit=args.commit, notes=args.notes or "")
+    private = [] if args.nothing_private else None
+    entry = catalog.add(Path(args.apk), repo=args.repo, commit=args.commit, notes=args.notes or "", private_inputs=private)
     _say(f"on the shelf: {entry['file']}")
+    return 0
+
+
+def cmd_sync(_: argparse.Namespace) -> int:
+    moved = catalog.sync()
+    _say("\n".join(f"moved {m}" for m in moved) or "every app is in its folder already")
     return 0
 
 
@@ -68,7 +81,7 @@ def cmd_list(args: argparse.Namespace) -> int:
     for app in data["apps"]:
         v = app["versions"][0] if app["versions"] else None
         newest = f"{v['version_name']}+{v['version_code']} {v['added']} {v.get('commit') or ''}" if v else "-"
-        _say(f"{app['name']:<24} {app['package']:<36} {newest}")
+        _say(f"{app['name']:<24} {app['package']:<36} {'public ' if app.get('public') else 'private'} {newest}")
     return 0
 
 
@@ -93,11 +106,23 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--abi", default="android-arm64", help="flutter --target-platform (default: the Pixel's)")
     r.add_argument("--detach", action="store_true", help="run as a systemd user unit and return at once")
     r.set_defaults(func=cmd_release)
+    ra = sub.add_parser("release-all", help="release every one of kuhy's apps under ~/src from its pushed branch")
+    ra.add_argument("only", nargs="*", help="packages or repo folder names (default: every app found)")
+    ra.add_argument("--abi", default="android-arm64")
+    ra.add_argument("--detach", action="store_true", help="run as a systemd user unit and return at once")
+    ra.set_defaults(func=cmd_release_all)
+    sub.add_parser("sync", help="re-check each app's repo on GitHub; move it to the public or private folder").set_defaults(
+        func=cmd_sync
+    )
     a = sub.add_parser("add", help="put a built, release-signed APK on the shelf")
     a.add_argument("apk")
     a.add_argument("--repo", help="owner/name it was built from")
     a.add_argument("--commit")
     a.add_argument("--notes", help="what changed")
+    a.add_argument(
+        "--nothing-private", action="store_true",
+        help="the APK bakes in nothing its repo lacks (no define, no gitignored file): a public repo's app goes public",
+    )  # fmt: skip
     a.set_defaults(func=cmd_add)
     ls = sub.add_parser("list", help="what the shelf holds")
     ls.add_argument("--json", action="store_true")

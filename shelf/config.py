@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import re
+import subprocess
 from pathlib import Path
 
 HOME = Path.home()
@@ -17,6 +19,10 @@ PREFIXES = ("com.kuhy.", "dev.kuhy.", "com.kadonoakari")
 
 KEEP = 3  # versions kept per app; older APK files are deleted from the shelf
 INDEX = "index.json"
+# Apps any phone may read with no login (kuhy 2026-12-16: "password should be required only for private projects,
+# public ones should be always shown"): `<shelf>/public/<package>/` and `<shelf>/public/index.json`, served by a
+# read-only dufs of their own (kuhyx/dufs-cloud setup_share_links.sh). Everything else stays behind the login.
+PUBLIC = "public"
 LOCK = ".store.lock"
 # The phone builds a local versionCode at most this far above the CI count (phone_deploy_version.sh).
 HEADROOM = 50
@@ -89,3 +95,28 @@ def defines(package: str) -> list[str]:
     except OSError:
         return []
     return [ln.strip() for ln in lines if "=" in ln and not ln.lstrip().startswith("#")]
+
+
+@functools.cache
+def repo_public(repo: str | None) -> bool:
+    """Return True only when GitHub says `repo` (owner/name) is public; any doubt (no repo, gh fails) is private.
+
+    `APP_STORE_PUBLIC_REPOS` (comma-separated owner/name, may be empty) replaces the lookup (tests).
+    """
+    env = os.environ.get("APP_STORE_PUBLIC_REPOS")
+    if env is not None:
+        return bool(repo) and repo in {r.strip() for r in env.split(",") if r.strip()}
+    if not repo or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        return False
+    for _ in range(2):  # one retry: a blip would hide a public app until the next sync
+        try:
+            done = subprocess.run(
+                ["gh", "api", f"repos/{repo}", "--jq", ".private"], capture_output=True, text=True, timeout=30, check=False
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if done.returncode == 0:
+            return done.stdout.strip() == "false"
+        if "Not Found" in done.stderr:
+            return False  # deleted or never pushed: nothing public to point at
+    return False

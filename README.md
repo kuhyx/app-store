@@ -17,6 +17,8 @@ It has three parts.
 
 ```sh
 scripts/store.sh release <repo-or-app-dir> [--detach]
+scripts/store.sh release-all [package-or-repo...] [--detach]
+scripts/store.sh sync
 scripts/store.sh add <apk> [--repo owner/name] [--commit sha] [--notes text]
 scripts/store.sh list [--json]
 scripts/store.sh remove <package>
@@ -30,7 +32,11 @@ scripts/store.sh where
 - It runs this build: `flutter build apk --release --target-platform=android-arm64`.
 - A build takes more time than one tool call of 60 `s`.
 - So `--detach` runs it as a `systemd` job and prints the log path.
+- `release-all` finds each of kuhy's apps in `~/src` and builds each one.
+- It builds the last pushed commit in a spare worktree, not kuhy's checkout.
+- It skips an app when the shelf has that commit.
 - `add` puts an APK you built on the shelf.
+- `sync` asks GitHub again which repos are public and moves each app.
 - `list` shows what the shelf holds.
 - `remove` takes an app and its files off the shelf.
 - `where` prints the shelf folder.
@@ -50,6 +56,9 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - Then `release` sets the code to one past the top code on the shelf.
 - It never sets the code more than 50 past the CI count.
 - Past that, the phone could not take a CI build again.
+
+- A repo can name the kind of build it ships in `.phone-deploy-flavor`.
+- `release` then builds that kind, as `phone_deploy` does.
 
 ### Each app can get its own build values
 
@@ -76,11 +85,27 @@ The code writes each file to a spare name first.
 Then it moves the file to its real name.
 So the phone never reads half a file.
 
+### Apps of public repos need no sign in
+
+- The web can read `apps/public` with no sign in.
+- `kuhyx/dufs-cloud` serves that one folder with a `dufs` that can just read.
+- `release` puts an app in `public/<package>/` when two things hold.
+- GitHub shows its repo as public.
+- No kept build holds a value that the repo lacks.
+- `--dart-define` gives the build such a value.
+- Git skips some files in `lib/` or `assets/`, and they hold such values too.
+- kuhy keeps those files out of his public repos.
+- The build would put them in the APK.
+- Each build lists their names in `private_inputs`, but not the values.
+- `public/index.json` lists just the public apps.
+- Both lists give each path from the shelf root.
+- The other apps need the sign in.
+
 `index.json` (`schema` 1) lists each app with its last build first:
 
 ```json
-{"schema": 1, "updated": "...", "apps": [{"package": "com.kuhy.x", "name": "X", "repo": "kuhyx/x",
-  "icon": "com.kuhy.x/icon.png", "versions": [{"version_name": "1.0.0", "version_code": 42,
+{"schema": 1, "updated": "...", "apps": [{"package": "com.kuhy.x", "name": "X", "repo": "kuhyx/x", "public": false,
+  "icon": "com.kuhy.x/icon.png", "versions": [{"version_name": "1.0.0", "version_code": 42, "private_inputs": [],
   "file": "com.kuhy.x/com.kuhy.x-1.0.0+42.apk", "size": 0, "sha256": "...", "signer_sha256": "...",
   "min_sdk": 26, "added": "...", "commit": "abc1234", "notes": "commit subjects since the last build"}]}]}
 ```
@@ -90,16 +115,18 @@ So the phone never reads half a file.
 The GitHub release page of this repo holds the APK for the first install.
 On the phone, that page shows the file `app-store.apk`, and you tap it.
 Then you tap the button `Install`.
-That APK holds no sign in, since the whole web can get it.
-So on first start you type the password of `appstore` in `Settings`.
 Later the store takes each new build of the store app from the shelf.
+
+The store shows the apps of public repos with no sign in.
+You type the password of `appstore` in `Settings`.
+Then the store shows the private apps too.
 
 - The app reads the shelf as the `dufs` user `appstore`.
 - That user can read `/apps` and no more.
 - `~/src/dufs-cloud/scripts/add_dufs_login.sh appstore /apps ro` made it.
-- `release` puts the sign in for that user in the app.
-- It reads it from `~/.config/app-store/defines/com.kuhy.app_store.env`.
-- That file holds `STORE_URL`, `STORE_USER` and `STORE_PASS`.
+- With no password, the app reads just `public/index.json`.
+- A wrong password shows the public apps and a note to check `Settings`.
+- The app never sends the password to `public/`.
 - You can change the URL and the sign in in `Settings`.
 
 Each app on the shelf shows one of these.

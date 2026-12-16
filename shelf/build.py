@@ -15,6 +15,9 @@ from . import catalog, config
 # kuhy's checkout for the build and removed after. Small files under these roots only.
 CARRY_ROOTS = ("lib/", "assets/", "android/key.properties", "android/app/google-services.json")
 CARRY_MAX = 256 * 1024
+# Gitignored build inputs that end up inside the APK: a build holding any keeps its app off the public shelf
+# (kuhy keeps such files out of his public repos on purpose: Firebase ids, logins).
+PRIVATE_ROOTS = ("lib", "assets", "android/app/google-services.json")
 
 
 class BuildError(Exception):
@@ -30,6 +33,7 @@ class Plan:
     build_number: int
     repo: str
     commit: str
+    flavor: str = ""
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -94,6 +98,14 @@ def build_number(root: Path, shelf_top: int) -> int:
     return number
 
 
+def flavor(root: Path) -> str:
+    """Return the shipping product flavor from `.phone-deploy-flavor` at the repo root (phone_deploy's rule), or ''."""
+    try:
+        return (root / ".phone-deploy-flavor").read_text(encoding="utf-8").split()[0]
+    except (OSError, IndexError):
+        return ""
+
+
 def plan(path: Path, shelf: Path) -> Plan:
     app_dir = find_app_dir(path)
     root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
@@ -102,7 +114,7 @@ def plan(path: Path, shelf: Path) -> Plan:
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         commit += "-dirty"
     number = build_number(root, catalog.latest_code(shelf, package))
-    return Plan(app_dir, root, package, pubspec_version(app_dir), number, repo_name(root), commit)
+    return Plan(app_dir, root, package, pubspec_version(app_dir), number, repo_name(root), commit, flavor(root))
 
 
 def main_checkout(root: Path) -> Path | None:
@@ -137,6 +149,13 @@ def carry(p: Plan) -> list[Path]:
     return copied
 
 
+def private_inputs(p: Plan) -> list[str]:
+    """Name what this build bakes in that the repo does not hold: dart-define keys and gitignored files."""
+    found = [f"--dart-define {d.split('=', 1)[0]}" for d in config.defines(p.package)]
+    listing = git(p.app_dir, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *PRIVATE_ROOTS)
+    return found + [name for name in listing.splitlines() if name]
+
+
 def notes(p: Plan, shelf: Path) -> str:
     """Return the commit subjects since the shelf's newest build of the app (10 at most)."""
     app = catalog.find(catalog.load(shelf), p.package)
@@ -162,13 +181,14 @@ def flutter(p: Plan, abi: str, log) -> Path:
         f"--build-name={p.version}", f"--build-number={p.build_number}",
         f"--dart-define=APP_BUILD={p.build_number}", f"--dart-define=APP_VERSION={p.version}",
         *(f"--dart-define={d}" for d in config.defines(p.package)),
+        *([f"--flavor={p.flavor}"] if p.flavor else []),
     ]  # fmt: skip
     for cmd in (["flutter", "pub", "get"], args):
         # A define's value may be a password: the log names the key only.
         log("$ " + " ".join("=".join(a.split("=", 2)[:2]) + "=..." if a.startswith("--dart-define=") else a for a in cmd))
         if subprocess.run(cmd, cwd=p.app_dir, check=False).returncode != 0:
             raise BuildError(f"{' '.join(cmd[:3])} failed in {p.app_dir}")
-    apk = p.app_dir / "build/app/outputs/flutter-apk/app-release.apk"
+    apk = p.app_dir / f"build/app/outputs/flutter-apk/app-{p.flavor + '-' if p.flavor else ''}release.apk"
     if not apk.is_file():
         raise BuildError(f"the build left no {apk}")
     return apk
@@ -178,11 +198,13 @@ def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None
     """Build the app at `path` and put it on the shelf; return the shelf entry."""
     shelf = shelf or config.shelf()
     p = plan(path, shelf)
-    log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit}")
+    log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit}" + (f" flavor {p.flavor}" if p.flavor else ""))
     copied = carry(p)
     try:
+        private = private_inputs(p)
+        log("private inputs (keeps it off the public shelf): " + (", ".join(private) or "none"))
         apk = flutter(p, abi, log)
     finally:
         for f in copied:
             f.unlink(missing_ok=True)
-    return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), shelf=shelf)
+    return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), private_inputs=private, shelf=shelf)

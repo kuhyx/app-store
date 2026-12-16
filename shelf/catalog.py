@@ -1,5 +1,9 @@
 """The shelf: `<shelf>/index.json` plus `<shelf>/<package>/` folders of APKs and an icon.
 
+A public app (its repo is public on GitHub and no kept build carries a private input: a dart-define or a gitignored
+file under lib/ or assets/) lives in `<shelf>/public/<package>/` instead, and `<shelf>/public/index.json` lists the
+public apps alone. Both indexes give file paths from the shelf root, so a phone resolves them the same way.
+
 Every change runs under one flock (`.store.lock`), so parallel sessions publishing at once never lose an entry,
 and every file is written to a temp name and renamed, so the phone never reads half a file.
 """
@@ -69,10 +73,69 @@ def _write_atomic(path: Path, data: bytes) -> None:
         raise
 
 
+def _dump(data: dict[str, Any]) -> bytes:
+    return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode()
+
+
 def save(shelf: Path, data: dict[str, Any]) -> None:
+    """Write `index.json` (every app) and `public/index.json` (the public apps alone)."""
     data["updated"] = now()
     data["apps"].sort(key=lambda a: a["name"].lower())
-    _write_atomic(shelf / config.INDEX, (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
+    public = {**data, "apps": [a for a in data["apps"] if a.get("public")]}
+    (shelf / config.PUBLIC).mkdir(exist_ok=True)
+    _write_atomic(shelf / config.PUBLIC / config.INDEX, _dump(public))
+    _write_atomic(shelf / config.INDEX, _dump(data))
+
+
+def is_public(app: dict[str, Any]) -> bool:
+    """True when the app's repo is public and none of its kept builds carries a private input.
+
+    A build with no `private_inputs` field (added before the field existed, or by hand) counts as private.
+    """
+    return all(v.get("private_inputs") == [] for v in app["versions"]) and config.repo_public(app.get("repo"))
+
+
+def folder(app: dict[str, Any]) -> str:
+    """The app's folder from the shelf root: `public/<package>` or `<package>`."""
+    return f"{config.PUBLIC}/{app['package']}" if app.get("public") else app["package"]
+
+
+def place(shelf: Path, app: dict[str, Any]) -> list[Path]:
+    """Set `app["public"]` and link its files into the matching folder; return the old files to delete.
+
+    The caller saves the index first and then deletes them, so a phone never reads a path that is gone.
+    """
+    app["public"] = is_public(app)
+    want = folder(app)
+    (shelf / want).mkdir(parents=True, exist_ok=True)
+    stale: list[Path] = []
+    entries = [*app["versions"], app]  # each version's "file", and the app's "icon"
+    for entry in entries:
+        key = "icon" if entry is app else "file"
+        rel = entry.get(key)
+        if not rel or rel.rsplit("/", 1)[0] == want:
+            continue
+        src, new = shelf / rel, f"{want}/{rel.rsplit('/', 1)[1]}"
+        dst = shelf / new
+        if src.is_file():
+            with contextlib.suppress(FileNotFoundError):
+                dst.unlink()
+            os.link(src, dst)
+            stale.append(src)
+        entry[key] = new
+    # Whatever is left in the other folder (an icon the new build replaced) goes too.
+    other = shelf / (app["package"] if app["public"] else f"{config.PUBLIC}/{app['package']}")
+    if other.is_dir():
+        stale += [f for f in other.iterdir() if f.is_file() and f not in stale]
+    return stale
+
+
+def _drop(shelf: Path, stale: list[Path]) -> None:
+    for f in stale:
+        with contextlib.suppress(FileNotFoundError):
+            f.unlink()
+        with contextlib.suppress(OSError):
+            f.parent.rmdir()  # only when empty
 
 
 def find(data: dict[str, Any], package: str) -> dict[str, Any] | None:
@@ -111,9 +174,13 @@ def add(
     repo: str | None = None,
     commit: str | None = None,
     notes: str = "",
+    private_inputs: list[str] | None = None,
     shelf: Path | None = None,
 ) -> dict[str, Any]:
     """Put one APK on the shelf and return its version entry.
+
+    `private_inputs` names what the build baked in that the repo does not hold (dart-define keys, gitignored
+    files); None means unknown, which keeps the app private like a non-empty list.
 
     Refused: a foreign package or key, or a versionCode not above every one on the shelf (Android never
     installs a lower code over a higher one, so the store could not offer it). The same file again is a no-op.
@@ -138,21 +205,25 @@ def add(
                 f"{info.package} versionCode {info.version_code} is not above the shelf's newest ({top}): "
                 "a phone with that build could not update to it. Build with a higher --build-number."
             )
-        folder = shelf / info.package
-        folder.mkdir(exist_ok=True)
+        # A build with a private input goes in the private folder from its first byte.
+        app["repo"] = repo or app.get("repo")
+        app["public"] = private_inputs == [] and is_public(app)
+        rel = folder(app)
+        dest = shelf / rel
+        dest.mkdir(parents=True, exist_ok=True)
         name = f"{info.package}-{info.version_name}+{info.version_code}.apk"
-        tmp = folder / f".tmp-{name}"
+        tmp = dest / f".tmp-{name}"
         shutil.copyfile(apk_path, tmp)
         os.chmod(tmp, 0o644)
-        os.replace(tmp, folder / name)
+        os.replace(tmp, dest / name)
         icon = apkmod.read_member(apk_path, info.icon) if info.icon else None
         if icon:
-            _write_atomic(folder / "icon.png", icon)
-            app["icon"] = f"{info.package}/icon.png"
+            _write_atomic(dest / "icon.png", icon)
+            app["icon"] = f"{rel}/icon.png"
         entry = {
             "version_name": info.version_name,
             "version_code": info.version_code,
-            "file": f"{info.package}/{name}",
+            "file": f"{rel}/{name}",
             "size": apk_path.stat().st_size,
             "sha256": digest,
             "signer_sha256": signer,
@@ -160,14 +231,34 @@ def add(
             "added": now(),
             "commit": commit,
             "notes": notes.strip(),
+            "private_inputs": None if private_inputs is None else sorted(private_inputs),
         }
         app["name"] = info.label
-        app["repo"] = repo or app.get("repo")
         app["versions"].insert(0, entry)
         app["versions"].sort(key=lambda v: v["version_code"], reverse=True)
         _prune(shelf, app)
+        stale = place(shelf, app)
         save(shelf, data)
+        _drop(shelf, stale)
         return entry
+
+
+def sync(shelf: Path | None = None) -> list[str]:
+    """Re-check every app's repo on GitHub and move each to the folder it belongs in; return what moved."""
+    shelf = shelf or config.shelf()
+    config.repo_public.cache_clear()
+    moved: list[str] = []
+    with locked(shelf):
+        data = load(shelf)
+        stale: list[Path] = []
+        for app in data["apps"]:
+            before = bool(app.get("public"))
+            stale += place(shelf, app)
+            if bool(app["public"]) != before:
+                moved.append(f"{app['package']}: {'public' if app['public'] else 'private'}")
+        save(shelf, data)
+        _drop(shelf, stale)
+    return moved
 
 
 def _prune(shelf: Path, app: dict[str, Any]) -> None:
@@ -187,5 +278,6 @@ def remove(package: str, shelf: Path | None = None) -> bool:
             return False
         data["apps"].remove(app)
         shutil.rmtree(shelf / package, ignore_errors=True)
+        shutil.rmtree(shelf / config.PUBLIC / package, ignore_errors=True)
         save(shelf, data)
         return True

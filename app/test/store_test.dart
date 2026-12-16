@@ -112,10 +112,66 @@ void main() {
       expect(c.error, isNull);
     });
 
-    test('a refused login says so', () async {
-      final c = make(401, {});
+    test('a refused login falls back to the public shelf and says so', () async {
+      final mock = MockClient((req) async {
+        requests.add(req);
+        if (req.url.path == '/apps/index.json') return http.Response('', 401);
+        return http.Response(
+          jsonEncode(
+            index([
+              demo([version(5, file: 'public/com.kuhy.demo/d.apk')]),
+            ]),
+          ),
+          200,
+        );
+      });
+      final c = StoreController(
+        settings: settings,
+        bridge: bridge,
+        client: ShelfClient(settings, client: mock),
+      );
       await c.refresh();
-      expect(c.error, contains('refused the login'));
+      expect(requests.map((r) => r.url.path), ['/apps/index.json', '/apps/public/index.json']);
+      expect(requests.last.headers.containsKey('authorization'), isFalse);
+      expect(c.catalog!.apps.single.package, 'com.kuhy.demo');
+      expect(c.catalog!.notice, contains('refused the login (401): showing public apps only'));
+      expect(c.error, isNull);
+    });
+
+    test('no password reads the public shelf with no login, and its files too', () async {
+      const anon = ShelfSettings(url: 'https://cloud.test/apps/', user: 'appstore', password: '');
+      final mock = MockClient((req) async {
+        requests.add(req);
+        if (req.url.path.endsWith('index.json')) {
+          return http.Response(
+            jsonEncode(
+              index([
+                demo([version(5, sha: 'h', file: 'public/com.kuhy.demo/d.apk')]),
+              ]),
+            ),
+            200,
+          );
+        }
+        return http.Response.bytes(utf8.encode('apk!'), 200);
+      });
+      final c = StoreController(
+        settings: anon,
+        bridge: bridge,
+        client: ShelfClient(anon, client: mock),
+        cacheDir: () async => tmp,
+      );
+      await c.refresh();
+      bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
+      final app = c.catalog!.apps.single;
+      expect(await c.install(app, app.latest!), isNull);
+      expect(requests.map((r) => r.url.path), ['/apps/public/index.json', '/apps/public/com.kuhy.demo/d.apk']);
+      expect(requests.every((r) => !r.headers.containsKey('authorization')), isTrue);
+      expect(c.catalog!.notice, isNull);
+    });
+
+    test('the password is never sent to the public shelf', () {
+      expect(settings.headersFor('com.kuhy.x/x.apk'), contains('authorization'));
+      expect(settings.headersFor('public/com.kuhy.x/x.apk'), isEmpty);
     });
 
     test('install downloads, checks and installs, then deletes the file', () async {

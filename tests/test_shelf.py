@@ -75,11 +75,13 @@ class AddTest(unittest.TestCase):
         patches = [
             mock.patch.object(apk, "inspect", side_effect=lambda _p: self.info),
             mock.patch.object(apk, "signer", side_effect=lambda _p: self.signer),
-            mock.patch.dict(os.environ, {"APP_STORE_SIGNER": SIGNER}),
+            mock.patch.dict(os.environ, {"APP_STORE_SIGNER": SIGNER, "APP_STORE_PUBLIC_REPOS": "kuhyx/open"}),
         ]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
+        config.repo_public.cache_clear()
+        self.addCleanup(config.repo_public.cache_clear)
 
     def add(self, code: int, body: bytes = b"x", **kw) -> dict:
         self.info = apk.ApkInfo(self.info.package, code, self.info.version_name, "Demo", "res/o-.png", 24)
@@ -128,6 +130,50 @@ class AddTest(unittest.TestCase):
         self.assertEqual([v["version_code"] for v in versions], [4, 3, 2])
         self.assertFalse((self.shelf / "com.kuhy.demo/com.kuhy.demo-1.2.3+1.apk").exists())
         self.assertTrue((self.shelf / "com.kuhy.demo/com.kuhy.demo-1.2.3+2.apk").exists())
+
+    def public_index(self) -> dict:
+        return json.loads((self.shelf / "public/index.json").read_text())
+
+    def test_public_repo_with_nothing_private_goes_on_the_public_shelf(self) -> None:
+        entry = self.add(7, repo="kuhyx/open", private_inputs=[])
+        self.assertEqual(entry["file"], "public/com.kuhy.demo/com.kuhy.demo-1.2.3+7.apk")
+        self.assertTrue((self.shelf / entry["file"]).is_file())
+        self.assertFalse((self.shelf / "com.kuhy.demo").exists())
+        app = self.public_index()["apps"][0]
+        self.assertEqual((app["public"], app["icon"]), (True, "public/com.kuhy.demo/icon.png"))
+        self.assertEqual(self.index()["apps"][0]["versions"][0]["file"], entry["file"])
+
+    def test_private_repo_unknown_or_secret_inputs_stay_private(self) -> None:
+        for kw in ({"repo": "kuhyx/closed", "private_inputs": []}, {"repo": "kuhyx/open"},
+                   {"repo": "kuhyx/open", "private_inputs": ["lib/config/firebase_local.dart"]}):  # fmt: skip
+            with self.subTest(**kw):
+                catalog.remove("com.kuhy.demo", self.shelf)
+                entry = self.add(7, **kw)
+                self.assertEqual(entry["file"], "com.kuhy.demo/com.kuhy.demo-1.2.3+7.apk")
+                self.assertEqual(self.public_index()["apps"], [])
+                self.assertFalse(list((self.shelf / "public").iterdir())[1:])  # index.json alone
+
+    def test_a_secret_build_moves_the_app_and_its_older_builds_back_behind_the_login(self) -> None:
+        self.add(7, repo="kuhyx/open", private_inputs=[])
+        entry = self.add(8, repo="kuhyx/open", private_inputs=["--dart-define STORE_PASS"])
+        versions = self.index()["apps"][0]["versions"]
+        self.assertEqual([v["file"].split("/")[0] for v in versions], ["com.kuhy.demo", "com.kuhy.demo"])
+        self.assertEqual(entry["private_inputs"], ["--dart-define STORE_PASS"])
+        self.assertTrue(all((self.shelf / v["file"]).is_file() for v in versions))
+        self.assertFalse((self.shelf / "public/com.kuhy.demo").exists())
+        self.assertEqual(self.public_index()["apps"], [])
+
+    def test_sync_moves_an_app_when_its_repo_turns_public(self) -> None:
+        self.add(7, repo="kuhyx/later", private_inputs=[])
+        self.assertEqual(catalog.sync(self.shelf), [])
+        with mock.patch.dict(os.environ, {"APP_STORE_PUBLIC_REPOS": "kuhyx/later"}):
+            self.assertEqual(catalog.sync(self.shelf), ["com.kuhy.demo: public"])
+        app = self.public_index()["apps"][0]
+        self.assertTrue((self.shelf / app["versions"][0]["file"]).is_file())
+        self.assertTrue((self.shelf / app["icon"]).is_file())
+        self.assertFalse((self.shelf / "com.kuhy.demo").exists())
+        self.assertTrue(catalog.remove("com.kuhy.demo", self.shelf))
+        self.assertFalse((self.shelf / "public/com.kuhy.demo").exists())
 
     def test_latest_code_and_remove(self) -> None:
         self.assertEqual(catalog.latest_code(self.shelf, "com.kuhy.demo"), 0)
@@ -198,6 +244,25 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((wt / "app/lib/config/local.dart").read_text(), "const id = 'x';\n")
         self.assertFalse((wt / "app/build/big.bin").exists())
         self.assertEqual(oct((wt / "app/android/key.properties").stat().st_mode & 0o777), "0o600")
+
+    def test_flavor_comes_from_the_repo_file(self) -> None:
+        self.assertEqual(build.plan(self.repo, self.shelf).flavor, "")
+        (self.repo / ".phone-deploy-flavor").write_text("daily\n")
+        self.assertEqual(build.plan(self.repo, self.shelf).flavor, "daily")
+
+    def test_private_inputs_name_defines_and_ignored_files_but_not_the_key(self) -> None:
+        p = build.plan(self.repo, self.shelf)
+        (self.repo / "app/android/key.properties").write_text("storeFile=/k.jks\n")
+        defines = Path(tempfile.mkdtemp())
+        with mock.patch.dict(os.environ, {"APP_STORE_DEFINES": str(defines)}):
+            self.assertEqual(build.private_inputs(p), [])
+            cfg = self.repo / "app/lib/config/local.dart"
+            cfg.parent.mkdir(parents=True)
+            cfg.write_text("const id = 'x';\n")
+            (defines / "com.kuhy.demo.env").write_text("STORE_PASS=s3cret\n")
+            got = build.private_inputs(p)
+        self.assertEqual(got, ["--dart-define STORE_PASS", "lib/config/local.dart"])
+        self.assertNotIn("s3cret", " ".join(got))
 
     def test_notes_are_subjects_since_the_shelfs_newest_commit(self) -> None:
         p = build.plan(self.repo, self.shelf)

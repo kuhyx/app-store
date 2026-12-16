@@ -2,10 +2,10 @@
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 
-Map<String, dynamic> version(int code, {String sha = 'h', int? minSdk}) => {
+Map<String, dynamic> version(int code, {String sha = 'h', int? minSdk, String? file}) => {
   'version_name': '1.0.$code',
   'version_code': code,
-  'file': 'com.kuhy.demo/com.kuhy.demo-1.0.$code+$code.apk',
+  'file': file ?? 'com.kuhy.demo/com.kuhy.demo-1.0.$code+$code.apk',
   'size': 4,
   'sha256': sha,
   'signer_sha256': kuhySigner,

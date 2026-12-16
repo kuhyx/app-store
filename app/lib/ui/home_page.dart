@@ -72,7 +72,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final apps = c.catalog?.apps ?? const [];
     if (apps.isEmpty) {
       final title = c.error != null ? 'Shelf not reachable' : (c.loading ? 'Loading the shelf' : 'The shelf is empty');
-      final message = c.error ?? (c.loading ? c.settings.url : 'Sessions add apps with store.sh release');
+      final message =
+          c.error ?? c.catalog?.notice ?? (c.loading ? c.settings.url : 'Sessions add apps with store.sh release');
       return ListView(
         children: [
           const SizedBox(height: AppSpacing.xxl),
@@ -84,8 +85,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ],
       );
     }
+    final notice = c.catalog?.notice;
     return ListView(
       children: [
+        if (notice != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(notice, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ),
         if (c.error != null)
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),

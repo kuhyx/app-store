@@ -37,8 +37,23 @@ class ShelfSettings {
 
   Uri resolve(String path) => Uri.parse(url.endsWith('/') ? url : '$url/').resolve(path);
 
+  /// No password: the phone reads the public shelf alone (apps of kuhy's public repos), no login needed.
+  bool get signedIn => user.isNotEmpty && password.isNotEmpty;
+
   Map<String, String> get headers =>
-      user.isEmpty ? const {} : {'authorization': 'Basic ${base64.encode(utf8.encode('$user:$password'))}'};
+      signedIn ? {'authorization': 'Basic ${base64.encode(utf8.encode('$user:$password'))}'} : const {};
+
+  /// The public shelf needs no login: never send it the password.
+  Map<String, String> headersFor(String path) => path.startsWith(publicDir) ? const {} : headers;
+}
+
+/// The public shelf's folder under the shelf URL; its index.json lists the public apps alone.
+const publicDir = 'public/';
+
+class _Refused extends ShelfError {
+  _Refused(this.status) : super('the shelf refused the login ($status): check Settings');
+
+  final int status;
 }
 
 class ShelfError implements Exception {
@@ -57,18 +72,27 @@ class ShelfClient {
   final ShelfSettings settings;
   final http.Client _http;
 
+  /// Every app with the login; the public apps alone without one, or when the login is refused.
   Future<Catalog> fetch() async {
+    if (!settings.signedIn) return _index('${publicDir}index.json');
+    try {
+      return await _index('index.json');
+    } on _Refused catch (e) {
+      final public = await _index('${publicDir}index.json');
+      return public.withNotice('the shelf refused the login (${e.status}): showing public apps only; check Settings');
+    }
+  }
+
+  Future<Catalog> _index(String path) async {
     final http.Response res;
     try {
       res = await _http
-          .get(settings.resolve('index.json'), headers: {...settings.headers, 'cache-control': 'no-cache'})
+          .get(settings.resolve(path), headers: {...settings.headersFor(path), 'cache-control': 'no-cache'})
           .timeout(const Duration(seconds: 20));
     } on Exception catch (e) {
       throw ShelfError('shelf unreachable: $e');
     }
-    if (res.statusCode == 401 || res.statusCode == 403) {
-      throw ShelfError('the shelf refused the login (${res.statusCode}): check Settings');
-    }
+    if (res.statusCode == 401 || res.statusCode == 403) throw _Refused(res.statusCode);
     if (res.statusCode == 404) return const Catalog(apps: []);
     if (res.statusCode != 200) throw ShelfError('shelf answered ${res.statusCode}');
     try {
@@ -80,7 +104,7 @@ class ShelfClient {
 
   /// Downloads `version` into `dir`, reporting the fraction done; returns the file.
   Future<File> download(StoreVersion version, Directory dir, void Function(double) onProgress) async {
-    final req = http.Request('GET', settings.resolve(version.file))..headers.addAll(settings.headers);
+    final req = http.Request('GET', settings.resolve(version.file))..headers.addAll(settings.headersFor(version.file));
     final res = await _http.send(req);
     if (res.statusCode != 200) throw ShelfError('download answered ${res.statusCode}');
     final total = res.contentLength ?? version.size;

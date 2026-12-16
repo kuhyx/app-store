@@ -74,7 +74,7 @@ class StoreApp {
 }
 
 class Catalog {
-  const Catalog({required this.apps, this.updated});
+  const Catalog({required this.apps, this.updated, this.notice});
 
   /// Parses index.json; apps outside kuhy's prefixes are dropped, never shown.
   factory Catalog.fromJson(Map<String, dynamic> j) {
@@ -90,6 +90,11 @@ class Catalog {
 
   final List<StoreApp> apps;
   final DateTime? updated;
+
+  /// Set when the list is the public shelf alone because the login was refused.
+  final String? notice;
+
+  Catalog withNotice(String notice) => Catalog(apps: apps, updated: updated, notice: notice);
 }
 
 bool isKuhys(String package) => kuhyPrefixes.any(package.startsWith);

@@ -53,7 +53,10 @@ class _SettingsPageState extends State<SettingsPage> {
         TextField(
           controller: _pass,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password'),
+          decoration: const InputDecoration(
+            labelText: 'Password',
+            helperText: 'Empty: apps of public repos only. The password shows the private ones too.',
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton(onPressed: _save, child: const Text('Save')),
