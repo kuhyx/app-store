@@ -8,7 +8,7 @@
     <!-- Updates without the confirm dialog where Android allows it (API 31+, installer of record). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <application
-        android:label="App Store"
+        android:label="AppStore"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

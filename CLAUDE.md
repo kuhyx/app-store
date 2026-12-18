@@ -31,3 +31,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - build: `scripts/store.sh release . --detach` (the store itself goes on its own shelf; follow the printed log)
 - deploy: `git -C ~/src/app-store pull --ff-only && ~/src/app-store/scripts/store.sh release ~/src/app-store --detach`;
   the phone then updates the store from itself (first install: `~/.claude/scripts/phone_deploy.sh ~/src/app-store/app --release`).
+- run: `cd app && flutter run` (phone attached; the shelf side is `scripts/store.sh list`)
+- test-changed: `scripts/test_changed.sh`
+- coverage: n/a: dropped (kuhy, 2026-11-27)
+- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
