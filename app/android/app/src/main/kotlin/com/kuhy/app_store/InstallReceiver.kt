@@ -20,7 +20,10 @@ class InstallReceiver : BroadcastReceiver() {
     }
 
     /** `auto`: nobody asked for this install, so it never opens a dialog. */
-    class Pending(val result: MethodChannel.Result, val auto: Boolean)
+    class Pending(val result: MethodChannel.Result, val auto: Boolean) {
+        /** Android's dialog was opened for it. */
+        @Volatile var asked = false
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
@@ -39,6 +42,7 @@ class InstallReceiver : BroadcastReceiver() {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT)
             }
             if (confirm != null) {
+                pending[id]?.asked = true
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return
             }

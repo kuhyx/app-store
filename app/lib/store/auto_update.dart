@@ -8,14 +8,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// When the store opens: read the shelf, then update what needs no tap. Off Wi-Fi it only reads.
 Future<void> openStore(StoreController c) async {
   await c.refresh();
-  if (c.error == null && await c.bridge.unmetered()) await c.autoUpdate(selfPackage, updateSelf: false);
+  final rest = await Rest.take();
+  if (c.error != null) return;
+  if (rest == Rest.all) return c.updateAll();
+  if (c.viaMobile || !await c.bridge.unmetered()) return;
+  await c.autoUpdate(rest: await c.bridge.canReopen() ? Rest.opening : null);
 }
 
 /// The background run: update everything Android allows, and name the rest in one notification.
 Future<void> backgroundUpdate(StoreController c) async {
-  await c.refresh();
+  await c.refresh(mobile: false);
+  await Rest.background.clear();
   if (c.error != null) return;
-  await _note(c, await c.autoUpdate(selfPackage, updateSelf: true));
+  await _note(c, await c.autoUpdate(rest: Rest.background));
 }
 
 /// Shows the note only when the list changed: one kuhy swiped away does not come back every hour. Android

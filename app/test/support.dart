@@ -38,6 +38,9 @@ class FakeBridge extends PackageBridge {
   final autos = <bool>[];
   final notes = <List<String>>[];
   bool wifi = true;
+  bool mobileData = false;
+  int holds = 0;
+  int releases = 0;
 
   @override
   Future<int> sdkInt() async => 36;
@@ -54,6 +57,19 @@ class FakeBridge extends PackageBridge {
   Future<Map<String, Object?>> checkApk(String path) async => apk;
   @override
   Future<bool> unmetered() async => wifi;
+  @override
+  Future<bool> holdMobileData() async {
+    if (mobileData) holds++;
+    return mobileData;
+  }
+
+  bool reopens = false;
+  @override
+  Future<bool> canReopen() async => reopens;
+  @override
+  Future<bool> onMobileData() async => holds > releases;
+  @override
+  Future<void> releaseMobileData() async => releases++;
   @override
   Future<void> notifyTapNeeded(List<String> names) async => notes.add(names);
   @override

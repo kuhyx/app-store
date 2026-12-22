@@ -5,6 +5,7 @@ import 'package:app_store/store/client.dart';
 import 'package:app_store/store/status.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// One app's install in flight: downloading (with progress), checking, installing, or what went wrong.
 class Job {
@@ -35,6 +36,9 @@ class StoreController extends ChangeNotifier {
   String? error;
   final Map<String, Job> jobs = {};
 
+  /// The Wi-Fi blocks the store, so the shelf was read over mobile data: downloads go that way too.
+  bool viaMobile = false;
+
   void useSettings(ShelfSettings s) {
     settings = s;
     _client = null;
@@ -61,12 +65,13 @@ class StoreController extends ChangeNotifier {
 
   List<StoreApp> get updatable => [...?catalog?.apps.where((a) => statusFor(a).state == AppState.update)];
 
-  Future<void> refresh() async {
+  /// `mobile`: may go over mobile data when the Wi-Fi blocks the store (never in the background).
+  Future<void> refresh({bool mobile = true}) async {
     loading = true;
     error = null;
     notifyListeners();
     try {
-      catalog = await client.fetch();
+      catalog = await _fetch(mobile);
       await refreshInstalled();
       sdkInt = await bridge.sdkInt();
     } on Object catch (e) {
@@ -76,6 +81,27 @@ class StoreController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<Catalog> _fetch(bool mobile) async {
+    try {
+      final shelf = await client.fetch();
+      // Right after a read over mobile data the traffic still goes that way, so this proves nothing about the Wi-Fi.
+      if (!viaMobile || !await bridge.onMobileData()) viaMobile = false;
+      return viaMobile ? shelf.withNotice(_mobileNotice) : shelf;
+    } on ShelfUnreachable {
+      viaMobile = false;
+      if (!mobile || !await bridge.holdMobileData()) rethrow;
+      try {
+        final shelf = await client.fetch();
+        viaMobile = true;
+        return shelf.withNotice(_mobileNotice);
+      } finally {
+        await bridge.releaseMobileData();
+      }
+    }
+  }
+
+  static const _mobileNotice = 'This Wi-Fi blocks the store: using mobile data, so apps update only when you tap';
 
   Future<void> refreshInstalled() async {
     final apps = catalog?.apps ?? const <StoreApp>[];
@@ -103,9 +129,11 @@ class StoreController extends ChangeNotifier {
       return jobs[app.package]!.error;
     }
     File? file;
+    var held = false;
     try {
       _set(app.package, const Job('downloading', progress: 0));
       final dir = await (cacheDir ?? getTemporaryDirectory)();
+      held = viaMobile && await bridge.holdMobileData();
       file = await client.download(version, dir, (f) => _set(app.package, Job('downloading', progress: f)));
       _set(app.package, const Job('checking'));
       final problem = apkProblem(version, app.package, await bridge.checkApk(file.path));
@@ -120,28 +148,43 @@ class StoreController extends ChangeNotifier {
       _set(app.package, Job('', error: e.toString()));
       return e.toString();
     } finally {
+      if (held) await bridge.releaseMobileData();
       if (file != null && file.existsSync()) file.deleteSync();
     }
   }
 
-  /// Update every app the shelf has newer, one at a time (the store itself last: its update restarts it).
-  Future<void> updateAll(String selfPackage) async {
-    for (final app in _selfLast(selfPackage)) {
-      await install(app, app.latest!);
+  /// Before the store updates itself, which ends this process: notes what to go on with ([Rest.take]).
+  Future<void> _selfFirst(Rest rest, {required bool auto}) async {
+    final self = updatable.where((a) => a.package == selfPackage).firstOrNull;
+    if (self == null) return;
+    await rest.save();
+    await install(self, self.latest!, auto: auto);
+    await rest.clear(); // Still here: it did not go in.
+  }
+
+  /// Update every app the shelf has newer, one at a time, the store itself first (kuhy, 2026-12-22): it closes,
+  /// opens again and goes on with the others.
+  Future<void> updateAll() async {
+    await _selfFirst(Rest.all, auto: false);
+    for (final app in [...updatable]) {
+      if (app.package != selfPackage) await install(app, app.latest!);
     }
   }
 
-  List<StoreApp> _selfLast(String selfPackage) =>
-      updatable..sort((a, b) => (a.package == selfPackage ? 1 : 0) - (b.package == selfPackage ? 1 : 0));
-
-  /// Installs, with nobody tapping, every update Android allows without its dialog; returns the apps whose
-  /// update needs a tap (on the store's own update, which comes last, this process ends instead).
-  /// `updateSelf` is for the background: it would close the store under kuhy's finger.
-  Future<List<StoreApp>> autoUpdate(String selfPackage, {required bool updateSelf}) async {
+  /// Installs, with nobody tapping, every update that needs no dialog, the store itself first; returns the
+  /// apps whose update needs a tap. `rest`: how to go on once the store's own update ended this process; null
+  /// leaves the store alone, since it would close under kuhy's finger and stay closed.
+  Future<List<StoreApp>> autoUpdate({required Rest? rest}) async {
     final granted = await bridge.canInstall();
     final needTap = <StoreApp>[];
-    for (final app in _selfLast(selfPackage)) {
-      if (app.package == selfPackage && !updateSelf) continue;
+    if (rest != null && granted && (installed[selfPackage]?.silent ?? false)) await _selfFirst(rest, auto: true);
+    for (final app in [...updatable]) {
+      if (app.package == selfPackage) {
+        if (rest != null && (!granted || !installed[selfPackage]!.silent || jobs[selfPackage]?.error == tapNeeded)) {
+          needTap.add(app);
+        }
+        continue;
+      }
       // The window and the background job may both be at it: skip what the other one just did.
       await refreshInstalled();
       if (statusFor(app).state != AppState.update) continue;
@@ -152,5 +195,55 @@ class StoreController extends ChangeNotifier {
       if (await install(app, app.latest!, auto: true) == tapNeeded) needTap.add(app);
     }
     return needTap;
+  }
+}
+
+/// What an update run still has to do once the store has updated itself. `ReplacedReceiver` in
+/// AutoUpdateJob.kt reads the same words.
+enum Rest {
+  /// `Update all`, in the window, on any network.
+  all('window all'),
+
+  /// The updates at the opening of the store.
+  opening('window auto'),
+  background('background');
+
+  const Rest(this.word);
+
+  final String word;
+
+  static const _key = 'rest_of_updates';
+
+  /// The note as the other engine (window, background job) may have left it a moment ago, unless it is older than
+  /// ten minutes.
+  static Future<Rest?> _read(SharedPreferences prefs) async {
+    await prefs.reload();
+    final note = prefs.getString(_key);
+    if (note == null) return null;
+    final cut = note.lastIndexOf(' ');
+    final at = DateTime.fromMillisecondsSinceEpoch(int.tryParse(note.substring(cut + 1)) ?? 0);
+    if (DateTime.now().difference(at) > const Duration(minutes: 10)) return null;
+    return Rest.values.where((r) => r.word == note.substring(0, cut)).firstOrNull;
+  }
+
+  /// The background run leaves a window's note alone: with both at it, the store has to open again.
+  Future<void> save() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (this == background && (await _read(prefs) ?? background) != background) return;
+    await prefs.setString(_key, '$word ${DateTime.now().millisecondsSinceEpoch}');
+  }
+
+  /// Takes back this run's own note.
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (await _read(prefs) == this) await prefs.remove(_key);
+  }
+
+  /// The note left before the store's update, once.
+  static Future<Rest?> take() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rest = await _read(prefs);
+    await prefs.remove(_key);
+    return rest;
   }
 }

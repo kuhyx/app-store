@@ -19,6 +19,12 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   one notification names the rest. An auto install must never open a dialog or a settings page.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
+- A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the
+  list and tapped installs; automatic updates stay on Wi-Fi. Android allows it only because focus-owner's DNS filter
+  VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
+- No dialogs (kuhy 2026-12-22): apps the store did not install go through focus-owner, the device owner
+  (`Owner.kt` -> its `StoreInstallProvider.kt`), which hands them to the store. Mass updates take the store FIRST;
+  `Rest` (Dart prefs) + `ReplacedReceiver` reopen the store and go on.
 - Public shelf (kuhy 2026-12-16): apps of public GitHub repos whose kept builds have no private inputs
   (dart-defines, gitignored lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by
   `public/index.json`, served with no login by kuhyx/dufs-cloud's read-only `dufs-apps-public` unit. The rest

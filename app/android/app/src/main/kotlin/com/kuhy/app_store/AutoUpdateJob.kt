@@ -19,6 +19,7 @@ import io.flutter.embedding.engine.dart.DartExecutor
 class AutoUpdateJob : JobService() {
     companion object {
         private const val ID = 1
+        private const val REST_ID = 2
         private const val PERIOD_MS = 60 * 60 * 1000L
 
         /** Idempotent: scheduling again would restart the period, so a job already there stays. */
@@ -33,11 +34,23 @@ class AutoUpdateJob : JobService() {
                     .build(),
             )
         }
+
+        /** The rest of an update run that began with the store itself, soon; `metered`: kuhy started it. */
+        fun rest(context: Context, metered: Boolean) {
+            val network = if (metered) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(REST_ID, ComponentName(context, AutoUpdateJob::class.java))
+                    .setRequiredNetworkType(network)
+                    .setOverrideDeadline(10_000L)
+                    .build(),
+            )
+        }
     }
 
     private var engine: FlutterEngine? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (engine != null) return false // The hourly run and `rest` at once: one does it all.
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
@@ -78,6 +91,12 @@ class AutoUpdateJob : JobService() {
 /** A new build of the store keeps the updates coming before anyone opens it. */
 class ReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) AutoUpdateJob.schedule(context)
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        AutoUpdateJob.schedule(context)
+        // Written by Dart (lib/store/auto_update.dart) before the store updated itself; Dart also clears it.
+        val rest = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.rest_of_updates", null) ?: return
+        val window = rest.startsWith("window")
+        if (!window || !Owner.reopen(context)) AutoUpdateJob.rest(context, metered = rest.startsWith("window all"))
     }
 }

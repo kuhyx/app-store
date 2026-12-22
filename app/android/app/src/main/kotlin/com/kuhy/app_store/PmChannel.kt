@@ -1,5 +1,6 @@
 package com.kuhy.app_store
 
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,12 +12,16 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.security.MessageDigest
+import kotlin.concurrent.thread
 
 /**
  * The package-manager half of the store (channel `app_store/pm`): what is installed, what a downloaded APK
@@ -29,6 +34,9 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
         const val NOTE_CHANNEL = "updates"
         const val NOTE_ID = 1
         const val IDLE_TIMEOUT_MS = 60_000L
+        const val WATCH_MS = 1_500L
+        const val GONE_LOOKS = 3
+        const val DISMISSED_LOOKS = 20
     }
 
     private val packageManager = context.packageManager
@@ -64,6 +72,13 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
                 result.success(intent != null)
             }
             "unmetered" -> result.success(!connectivity().isActiveNetworkMetered)
+            "holdMobileData" -> MobileData.hold(context) { result.success(it) }
+            "canReopen" -> result.success(Owner.ready(context))
+            "onMobileData" -> result.success(MobileData.bound)
+            "releaseMobileData" -> {
+                MobileData.release()
+                result.success(null)
+            }
             "notifyTapNeeded" -> {
                 notifyTapNeeded(call.argument<List<String>>("names") ?: emptyList())
                 result.success(null)
@@ -78,10 +93,11 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
 
     private fun installed(packages: List<String>): Map<String, Map<String, Any?>> {
         val out = HashMap<String, Map<String, Any?>>()
+        val owner = Owner.ready(context)
         for (pkg in packages) {
             try {
                 val info = packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-                out[pkg] = mapOf("code" to code(info), "name" to info.versionName, "signer" to signer(info), "silent" to silent(pkg))
+                out[pkg] = mapOf("code" to code(info), "name" to info.versionName, "signer" to signer(info), "silent" to silent(pkg, owner))
             } catch (_: PackageManager.NameNotFoundException) {
                 // not installed
             }
@@ -91,9 +107,13 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
 
     private fun connectivity() = context.getSystemService(ConnectivityManager::class.java)
 
-    /** Whether Android lets the store update `pkg` with no dialog: its own installs and itself, from API 31. */
-    private fun silent(pkg: String): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (pkg == packageName || installedByUs(pkg))
+    /**
+     * Whether `pkg` updates with no dialog: the store's own installs and itself from API 31, and the rest through
+     * the device owner, all but the owner itself.
+     */
+    private fun silent(pkg: String, owner: Boolean): Boolean =
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (pkg == packageName || installedByUs(pkg))) ||
+            (owner && pkg != Owner.PACKAGE)
 
     private fun installedByUs(pkg: String): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
         packageManager.getInstallSourceInfo(pkg).installingPackageName == packageName
@@ -170,11 +190,63 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
     /**
+     * An app the store did not install: the device owner puts it in with no dialog and makes it the store's. It
+     * cannot wait for the app to be unused, so an `auto` one goes in only with the store open or the screen off.
+     */
+    private fun installByOwner(file: File, auto: Boolean, result: MethodChannel.Result) {
+        val screenOn = context.getSystemService(PowerManager::class.java).isInteractive
+        if (auto && screenOn && context !is Activity) {
+            result.success(mapOf("ok" to false, "message" to "waits until the phone is not in use"))
+            return
+        }
+        val main = Handler(Looper.getMainLooper())
+        thread {
+            val done = runCatching { Owner.install(context, file) }
+            main.post {
+                val message = done.exceptionOrNull()?.message ?: done.getOrNull()?.getString("message")
+                result.success(mapOf("ok" to (done.getOrNull()?.getBoolean("ok") == true), "message" to message))
+            }
+        }
+    }
+
+    /**
+     * Android's final word can get lost (Homer, 2026-12-22: installed, yet "installing" for good). So look: a
+     * session that is gone is over, and one whose dialog has long been gone with the store in front was not
+     * confirmed. `gone` and `dismissed` count the looks in a row that found that: the usual answer comes first,
+     * and a big app may still be going in after its dialog closed.
+     */
+    private fun watch(id: Int, target: String?, started: Long, gone: Int = 0, dismissed: Int = 0) {
+        Handler(Looper.getMainLooper()).postDelayed({
+            val waiting = InstallReceiver.pending[id] ?: return@postDelayed
+            val isGone = packageManager.packageInstaller.getSessionInfo(id) == null
+            val isDismissed = !isGone && waiting.asked && (context as? Activity)?.hasWindowFocus() == true
+            val goneNow = if (isGone) gone + 1 else 0
+            val dismissedNow = if (isDismissed) dismissed + 1 else 0
+            if (goneNow < GONE_LOOKS && dismissedNow < DISMISSED_LOOKS) {
+                watch(id, target, started, goneNow, dismissedNow)
+                return@postDelayed
+            }
+            InstallReceiver.pending.remove(id) ?: return@postDelayed
+            if (isDismissed) runCatching { packageManager.packageInstaller.abandonSession(id) }
+            val ok = isGone && target != null &&
+                runCatching { packageManager.getPackageInfo(target, 0).lastUpdateTime >= started }.getOrDefault(false)
+            waiting.result.success(mapOf("ok" to ok, "message" to if (ok) null else "not installed: tap again"))
+        }, WATCH_MS)
+    }
+
+    /**
      * One PackageInstaller session; the result arrives once Android reports the final status. An `auto` install
      * never opens a dialog, and from API 34 waits until the app is not in use (an update closes it).
      */
     private fun install(path: String, auto: Boolean, result: MethodChannel.Result) {
         val file = File(path)
+        val target = packageManager.getPackageArchiveInfo(path, 0)?.packageName
+        val ours = target == null || target == packageName || target == Owner.PACKAGE ||
+            runCatching { installedByUs(target) }.getOrDefault(false)
+        if (!ours && Owner.ready(context)) {
+            installByOwner(file, auto, result)
+            return
+        }
         val installer = packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setSize(file.length())
@@ -194,10 +266,11 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
                 val intent = Intent(context, InstallReceiver::class.java).setAction(InstallReceiver.ACTION)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 val sender = PendingIntent.getBroadcast(context, id, intent, flags).intentSender
-                val pkg = packageManager.getPackageArchiveInfo(path, 0)?.packageName
+                // The store's own update from its window: it is in front by definition, and Focuser opens it again.
+                val ownWindow = target == packageName && context is Activity
                 // Only the installer of record may ask whether an app is in use.
-                if (auto && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                    pkg != null && installedByUs(pkg)
+                if (auto && !ownWindow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                    target != null && installedByUs(target)
                 ) {
                     // Not the GENTLE_UPDATE preset: it also counts an app that is not even running as in use at
                     // times (seen on API 36), and the update then never goes in. A foreground service (music, a
@@ -208,6 +281,7 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
                     session.commit(sender)
                 }
             }
+            watch(id, target, file.lastModified())
         } catch (e: Exception) {
             InstallReceiver.pending.remove(id)
             installer.abandonSession(id)

@@ -68,10 +68,10 @@ void main() {
     bridge = ShelfBridge();
   });
 
-  test('the background installs every silent update, the store last, and names the ones that need a tap', () async {
+  test('the background installs every silent update, the store first, and names the ones that need a tap', () async {
     bridge.have = {selfPackage: old, 'com.kuhy.demo': old, 'com.kuhy.other': byHand};
     await backgroundUpdate(make());
-    expect(bridge.installs, ['com.kuhy.demo', selfPackage]);
+    expect(bridge.installs, [selfPackage, 'com.kuhy.demo']);
     expect(bridge.autos, everyElement(isTrue));
     expect(bridge.notes, [
       ['Other'],
@@ -119,7 +119,83 @@ void main() {
     expect(bridge.notes, isEmpty);
   });
 
-  test('opening the store updates the apps but never the store itself, and only on Wi-Fi', () async {
+  test('Update all takes the store first, then goes on after the restart, on any network', () async {
+    bridge
+      ..have = {selfPackage: old, 'com.kuhy.demo': old, 'com.kuhy.other': old}
+      ..wifi = false;
+    // The store's update ends the process: the next start finds the note.
+    await Rest.all.save();
+    bridge.have[selfPackage] = const Installed(code: 2, signer: kuhySigner, silent: true);
+    await openStore(make());
+    expect(bridge.installs, unorderedEquals(['com.kuhy.demo', 'com.kuhy.other']));
+    expect(await Rest.take(), isNull);
+
+    bridge
+      ..installs.clear()
+      ..have = {selfPackage: old, 'com.kuhy.demo': old};
+    final c = make();
+    await c.refresh();
+    await c.updateAll();
+    expect(bridge.installs, [selfPackage, 'com.kuhy.demo']);
+  });
+
+  test('opening the store updates the store first when it can open again', () async {
+    bridge
+      ..have = {selfPackage: old, 'com.kuhy.demo': old}
+      ..reopens = true;
+    await openStore(make());
+    expect(bridge.installs, [selfPackage, 'com.kuhy.demo']);
+  });
+
+  group('on a Wi-Fi that blocks the store', () {
+    StoreController blocked() => StoreController(
+      settings: settings,
+      bridge: bridge,
+      client: ShelfClient(
+        settings,
+        client: MockClient((req) async {
+          if (!await bridge.onMobileData()) throw const SocketException('blocked');
+          return req.url.path.endsWith('index.json')
+              ? http.Response(jsonEncode(body), 200)
+              : http.Response('apk!', 200);
+        }),
+      ),
+      cacheDir: () async => Directory.systemTemp.createTempSync('store'),
+    );
+
+    test('the open store reads and installs on a tap over mobile data, but updates nothing by itself', () async {
+      bridge
+        ..have = {'com.kuhy.demo': old}
+        ..mobileData = true;
+      final c = blocked();
+      await openStore(c);
+      expect(c.error, isNull);
+      expect(c.catalog!.notice, contains('using mobile data'));
+      expect(bridge.installs, isEmpty);
+      final app = c.updatable.single;
+      expect(await c.install(app, app.latest!), isNull);
+      expect(bridge.installs, ['com.kuhy.demo']);
+      expect((bridge.holds, bridge.releases), (2, 2));
+    });
+
+    test('the background run never uses mobile data', () async {
+      bridge
+        ..have = {'com.kuhy.demo': old}
+        ..mobileData = true;
+      await backgroundUpdate(blocked());
+      expect(bridge.holds, 0);
+      expect(bridge.installs, isEmpty);
+    });
+
+    test('without mobile data the reason stays on screen', () async {
+      final c = blocked();
+      await openStore(c);
+      expect(c.error, contains('blocked'));
+      expect(c.viaMobile, isFalse);
+    });
+  });
+
+  test('opening the store that cannot open again updates the apps but never itself, and only on Wi-Fi', () async {
     bridge
       ..have = {selfPackage: old, 'com.kuhy.demo': old}
       ..wifi = false;
@@ -143,5 +219,16 @@ void main() {
     bridge.have['com.kuhy.other'] = const Installed(code: 2, signer: kuhySigner);
     await c.refreshInstalled();
     expect(c.apps.map((a) => a.name), ['A Store', 'Absent', 'Demo', 'Other']);
+  });
+
+  test('the background run leaves the note of an open window alone', () async {
+    SharedPreferences.setMockInitialValues({});
+    await Rest.opening.save();
+    await Rest.background.save();
+    await Rest.background.clear();
+    expect(await Rest.take(), Rest.opening);
+    expect(await Rest.take(), isNull);
+    await Rest.background.save();
+    expect(await Rest.take(), Rest.background);
   });
 }

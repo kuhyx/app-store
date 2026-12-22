@@ -1,4 +1,3 @@
-import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/ui/app_page.dart';
 import 'package:app_store/ui/app_tile.dart';
@@ -47,7 +46,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           actions: [
             if (updates > 0)
               TextButton.icon(
-                onPressed: !c.busy ? () => c.updateAll(selfPackage) : null,
+                onPressed: !c.busy ? () => c.updateAll() : null,
                 icon: const Icon(Icons.system_update),
                 label: Text('Update $updates'),
               ),

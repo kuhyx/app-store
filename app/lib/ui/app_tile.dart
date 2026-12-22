@@ -57,7 +57,9 @@ class ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final job = controller.jobs[app.package];
-    if (job != null && job.error == null) {
+    final running = job != null && job.error == null;
+    // One install, one bar: a row of the version list only goes grey meanwhile.
+    if (running && version == null) {
       return SizedBox(
         width: compact ? 80 : 96,
         child: Column(
@@ -81,6 +83,7 @@ class ActionButton extends StatelessWidget {
     }
     final have = controller.installed[app.package];
     final blocked =
+        running ||
         target == null ||
         (have != null && target.code <= have.code) ||
         status.state == AppState.otherKey ||

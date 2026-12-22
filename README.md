@@ -171,7 +171,13 @@ You tap an app and see its page.
 - The store does the same at once when you start it.
 - It never installs an app that the phone lacks.
 - From Android 14 on, the job skips an app that you use at that time.
-- The job updates the store app last.
+- The job updates the store app first, then starts again for the rest.
+
+`Focuser` is the device owner of the phone.
+It installs an app for the store with no tap (`Owner.kt`).
+The job does this just while the screen is off.
+`Focuser` can not do this for its own app.
+The next part holds for `Focuser`, and for a phone with no `Focuser`.
 
 Android knows which apps the store did not install.
 Android wants one tap for the first update of such an app.
@@ -190,7 +196,8 @@ Then `PackageInstaller` puts the APK on the phone.
 The app calls it through `PmChannel.kt` on the channel `app_store/pm`.
 From Android 12 on, Android asks you once, at the first install of an app.
 No update of that app needs a tap from then on.
-`Update all` gets the update of the store app last.
+`Update all` gets the update of the store app first.
+The store closes, opens again and goes on with the rest.
 
 ## These commands run the tests
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 import 'package:app_store/store/controller.dart';
+import 'package:app_store/ui/app_page.dart';
 import 'package:app_store/ui/home_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -92,6 +93,26 @@ void main() {
     );
     expect(find.widgetWithText(OutlinedButton, 'Open'), findsOneWidget);
     expect(find.text('Update'), findsNothing);
+  });
+
+  testWidgets('an install in flight shows one bar on the app page, not one per version', (tester) async {
+    bridge.have['com.kuhy.demo'] = Installed(code: 1, name: '1.0.1', signer: kuhySigner);
+    final c = await pump(
+      tester,
+      index([
+        demo([version(3), version(2)]),
+      ]),
+    );
+    c.jobs['com.kuhy.demo'] = const Job('installing');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppPage(controller: c, app: c.catalog!.apps.single),
+      ),
+    );
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    final rows = tester.widgetList<FilledButton>(find.byType(FilledButton));
+    expect(rows, hasLength(2));
+    expect(rows.every((b) => b.onPressed == null), isTrue);
   });
 
   for (final (size, scale) in [

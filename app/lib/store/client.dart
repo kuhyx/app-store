@@ -76,6 +76,11 @@ String? foreignNetwork(String? issuer) {
   return 'Turn Wi-Fi off and pull down to refresh: this network blocks the store ("$who" answered in its place).';
 }
 
+/// No answer from the shelf itself on this network: another network may do better.
+class ShelfUnreachable extends ShelfError {
+  ShelfUnreachable(super.message);
+}
+
 /// Reads the shelf over HTTP(S) with Basic auth.
 class ShelfClient {
   ShelfClient(this.settings, {http.Client? client}) {
@@ -114,9 +119,9 @@ class ShelfClient {
           .get(settings.resolve(path), headers: {...settings.headersFor(path), 'cache-control': 'no-cache'})
           .timeout(const Duration(seconds: 20));
     } on HandshakeException catch (e) {
-      throw ShelfError(foreignNetwork(_refusedIssuer) ?? 'shelf unreachable: $e');
+      throw ShelfUnreachable(foreignNetwork(_refusedIssuer) ?? 'shelf unreachable: $e');
     } on Exception catch (e) {
-      throw ShelfError('shelf unreachable: $e');
+      throw ShelfUnreachable('shelf unreachable: $e');
     }
     if (res.statusCode == 401 || res.statusCode == 403) throw _Refused(res.statusCode);
     if (res.statusCode == 404) return const Catalog(apps: []);
@@ -197,6 +202,18 @@ class PackageBridge {
 
   /// On a network where a download costs nothing (Wi-Fi).
   Future<bool> unmetered() async => await _ch.invokeMethod<bool>('unmetered') ?? false;
+
+  /// Sends the store's traffic over mobile data although the phone is on Wi-Fi, until [releaseMobileData]; false
+  /// when that is not possible (then nothing is held).
+  Future<bool> holdMobileData() async => await _ch.invokeMethod<bool>('holdMobileData') ?? false;
+
+  /// The device owner opens the store again after its own update closed it.
+  Future<bool> canReopen() async => await _ch.invokeMethod<bool>('canReopen') ?? false;
+
+  /// The store's traffic goes over mobile data right now.
+  Future<bool> onMobileData() async => await _ch.invokeMethod<bool>('onMobileData') ?? false;
+
+  Future<void> releaseMobileData() => _ch.invokeMethod<void>('releaseMobileData');
 
   /// One notification naming the updates that wait for a tap; an empty list takes it away.
   Future<void> notifyTapNeeded(List<String> names) => _ch.invokeMethod<void>('notifyTapNeeded', {'names': names});
