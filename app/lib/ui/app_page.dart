@@ -1,3 +1,4 @@
+import 'package:app_store/site/site_controller.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/ui/app_tile.dart';
@@ -6,10 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// One app: its status, and every version the shelf keeps with what changed.
 class AppPage extends StatelessWidget {
-  const AppPage({required this.controller, required this.app, super.key});
+  const AppPage({required this.controller, required this.app, this.actions, super.key});
 
   final StoreController controller;
   final StoreApp app;
+  final List<Widget> Function(BuildContext, StoreApp)? actions;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -19,7 +21,7 @@ class AppPage extends StatelessWidget {
       final error = controller.jobs[app.package]?.error;
       final text = Theme.of(context).textTheme;
       return Scaffold(
-        appBar: AppBar(title: Text(app.name)),
+        appBar: AppBar(title: Text(app.name), actions: actions?.call(context, app)),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
@@ -32,7 +34,8 @@ class AppPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(app.name, style: text.titleLarge),
-                      Text(app.package, style: text.bodySmall),
+                      // A visitor's own link has no package, only an internal id.
+                      if (!app.package.startsWith(ownPrefix)) Text(app.package, style: text.bodySmall),
                       if (app.repo != null) Text(app.repo!, style: text.bodySmall),
                     ],
                   ),
@@ -68,7 +71,7 @@ class _VersionCard extends StatelessWidget {
         : '${added.year}-${_two(added.month)}-${_two(added.day)} ${_two(added.hour)}:${_two(added.minute)}';
     final meta = [
       when,
-      '${(version.size / (1 << 20)).toStringAsFixed(1)} MB',
+      if (version.size > 0) '${(version.size / (1 << 20)).toStringAsFixed(1)} MB',
       ?version.commit,
     ].where((s) => s.isNotEmpty).join(' · ');
     return Card(

@@ -48,7 +48,8 @@ class StoreVersion {
   final String? commit;
   final String notes;
 
-  String get label => '$name ($code)';
+  /// A link the visitor of the browser build added has no build number.
+  String get label => code > 0 ? '$name ($code)' : name;
 }
 
 class StoreApp {
@@ -88,6 +89,9 @@ class Catalog {
     ].where((a) => isKuhys(a.package) && a.versions.isNotEmpty).toList()..sort(_shelfOrder);
     return Catalog(apps: apps, updated: DateTime.tryParse(j['updated'] as String? ?? ''));
   }
+
+  /// `apps` in the shelf's order.
+  static List<StoreApp> ordered(Iterable<StoreApp> apps) => apps.toList()..sort(_shelfOrder);
 
   /// The store itself first, then the latest updated first; the name breaks a tie.
   static int _shelfOrder(StoreApp a, StoreApp b) {

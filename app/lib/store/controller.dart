@@ -46,6 +46,15 @@ class StoreController extends ChangeNotifier {
 
   AppStatus statusFor(StoreApp app) => statusOf(app, installed[app.package], sdkInt);
 
+  // What the buttons say and do: the browser build (`site/site_controller.dart`) differs.
+  String installLabel(StoreApp app) => 'Install';
+  String currentLabel(StoreApp app) => 'Open';
+  Future<void> open(StoreApp app) => bridge.launch(app.package);
+
+  /// Whether an older or the same build of the version list can be fetched again.
+  bool get anyVersion => false;
+  bool get canUpdateAll => true;
+
   bool get busy => jobs.values.any((j) => j.error == null);
 
   /// The order on screen: the store, then apps with an update waiting or an install in flight, then the rest;

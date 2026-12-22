@@ -1,0 +1,11 @@
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "app-store"
+title = "App Store"
+summary = "A shelf of Android apps: download their public releases, or keep links of your own in your browser."
+kind = "tool"
+build = "scripts/build_site_app.sh"
+dist = "build/site"
+limits = "A browser cannot install or update apps: it downloads the APK and you open it. No private apps. The list is as new as the last build of the page."

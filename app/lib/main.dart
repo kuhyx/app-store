@@ -1,3 +1,7 @@
+import 'package:app_store/site/open_link.dart';
+import 'package:app_store/site/site_controller.dart';
+import 'package:app_store/site/site_pages.dart';
+import 'package:app_store/site_app.dart';
 import 'package:app_store/store/auto_update.dart';
 import 'package:app_store/store/client.dart';
 import 'package:app_store/store/controller.dart';
@@ -7,6 +11,11 @@ import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (siteApp) {
+    final site = SiteStoreController(openLink: openLink);
+    runApp(SiteStore(controller: site));
+    return site.refresh();
+  }
   final controller = StoreController(settings: await ShelfSettings.load());
   runApp(StoreApp(controller: controller));
   await openStore(controller);

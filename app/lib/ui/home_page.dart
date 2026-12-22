@@ -1,3 +1,4 @@
+import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/ui/app_page.dart';
 import 'package:app_store/ui/app_tile.dart';
@@ -6,9 +7,15 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({required this.controller, super.key});
+  const HomePage({required this.controller, this.toolbar, this.pageActions, super.key});
 
   final StoreController controller;
+
+  /// The app bar's button in place of Settings (the browser build's "add your own").
+  final Widget? toolbar;
+
+  /// Extra buttons on one app's page.
+  final List<Widget> Function(BuildContext, StoreApp)? pageActions;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -44,18 +51,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         appBar: AppBar(
           title: const Text('App Store'),
           actions: [
-            if (updates > 0)
+            if (updates > 0 && c.canUpdateAll)
               TextButton.icon(
                 onPressed: !c.busy ? () => c.updateAll() : null,
                 icon: const Icon(Icons.system_update),
                 label: Text('Update $updates'),
               ),
-            IconButton(
-              tooltip: 'Settings',
-              icon: const Icon(Icons.settings),
-              onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(controller: c))),
-            ),
+            widget.toolbar ??
+                IconButton(
+                  tooltip: 'Settings',
+                  icon: const Icon(Icons.settings),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(controller: c))),
+                ),
           ],
           bottom: c.loading
               ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
@@ -106,7 +114,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     apps: apps,
                     onOpen: (app) => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => AppPage(controller: c, app: app),
+                        builder: (_) => AppPage(controller: c, app: app, actions: widget.pageActions),
                       ),
                     ),
                   ),

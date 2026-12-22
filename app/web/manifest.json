@@ -1,0 +1,10 @@
+{
+  "name": "App Store",
+  "short_name": "App Store",
+  "description": "A shelf of Android apps: download their public releases, or keep links of your own.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#211D1B",
+  "theme_color": "#211D1B",
+  "icons": [{ "src": "favicon.png", "sizes": "any", "type": "image/png" }]
+}

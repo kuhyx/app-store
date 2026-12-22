@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app_store/site_app.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -12,7 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ShelfSettings {
   const ShelfSettings({required this.url, required this.user, required this.password});
 
-  static const defaultUrl = String.fromEnvironment('STORE_URL', defaultValue: 'https://kuhy-cloud.duckdns.org/apps/');
+  /// Empty in the public browser build, which knows no shelf.
+  static const defaultUrl = siteApp
+      ? ''
+      : String.fromEnvironment('STORE_URL', defaultValue: 'https://kuhy-cloud.duckdns.org/apps/');
   static const defaultUser = String.fromEnvironment('STORE_USER', defaultValue: 'appstore');
   static const defaultPassword = String.fromEnvironment('STORE_PASS');
 

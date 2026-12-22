@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:app_store/site_app.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/store/status.dart';
@@ -50,7 +51,8 @@ class ActionButton extends StatelessWidget {
   static final _small = ButtonStyle(
     padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: AppSpacing.sm)),
     minimumSize: WidgetStateProperty.all(const Size(72, 26)),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    // A browser is touched: the small button keeps its look and takes a finger-sized target.
+    tapTargetSize: siteApp ? MaterialTapTargetSize.padded : MaterialTapTargetSize.shrinkWrap,
     textStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12)),
   );
 
@@ -77,22 +79,24 @@ class ActionButton extends StatelessWidget {
     if (version == null && (status.state == AppState.current || status.state == AppState.newerInstalled)) {
       return OutlinedButton(
         style: compact ? _small : null,
-        onPressed: () => controller.bridge.launch(app.package),
-        child: const Text('Open'),
+        onPressed: () => controller.open(app),
+        child: Text(controller.currentLabel(app)),
       );
     }
     final have = controller.installed[app.package];
     final blocked =
         running ||
         target == null ||
-        (have != null && target.code <= have.code) ||
+        (!controller.anyVersion && have != null && target.code <= have.code) ||
         status.state == AppState.otherKey ||
         status.state == AppState.tooNew;
     final label = switch (status.state) {
       AppState.otherKey when compact => 'Other key',
       AppState.tooNew when compact => 'Old Android',
       _ when job?.error != null && compact => 'Retry',
-      _ => have == null ? 'Install' : 'Update',
+      _ when have == null => controller.installLabel(app),
+      _ when target != null && target.code <= have.code => controller.currentLabel(app),
+      _ => 'Update',
     };
     return FilledButton(
       style: compact ? _small : null,
@@ -112,7 +116,10 @@ class AppTile extends StatelessWidget {
   const AppTile({required this.controller, required this.app, required this.onOpen, super.key});
 
   /// What a tile needs at full size; a smaller cell scales it down.
-  static const size = Size(96, 96);
+  static const size = Size(96, siteApp ? 112 : 96);
+
+  /// The room of the tile's button.
+  static const double buttonHeight = siteApp ? 44 : 28;
 
   final StoreController controller;
   final StoreApp app;
@@ -139,7 +146,7 @@ class AppTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             SizedBox(
-              height: 28,
+              height: buttonHeight,
               child: MediaQuery.withNoTextScaling(
                 child: ActionButton(controller: controller, app: app, compact: true),
               ),
