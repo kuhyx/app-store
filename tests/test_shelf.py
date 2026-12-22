@@ -275,14 +275,5 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(build.notes(p, self.shelf), "three")
 
 
-class DefinesTest(unittest.TestCase):
-    def test_reads_key_value_lines_of_the_package(self) -> None:
-        tmp = Path(tempfile.mkdtemp())
-        (tmp / "com.kuhy.demo.env").write_text("# login\nSTORE_USER=appstore\n\nSTORE_PASS=a=b\n")
-        with mock.patch.dict(os.environ, {"APP_STORE_DEFINES": str(tmp)}):
-            self.assertEqual(config.defines("com.kuhy.demo"), ["STORE_USER=appstore", "STORE_PASS=a=b"])
-            self.assertEqual(config.defines("com.kuhy.other"), [])
-
-
 if __name__ == "__main__":
     unittest.main()

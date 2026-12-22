@@ -87,14 +87,24 @@ def defines(package: str) -> list[str]:
     """Return `KEY=VALUE` dart-defines for `package` from `~/.config/app-store/defines/<package>.env`.
 
     Machine-local build inputs a worktree cannot carry (the store app's own shelf login). Blank lines and
-    `#` comments are skipped.
+    `#` comments are skipped. `APP_STORE_EXTRA_DEFINES` adds more for one run (phone_deploy.sh --dart-define).
     """
+    extra = [ln.strip() for ln in os.environ.get("APP_STORE_EXTRA_DEFINES", "").splitlines() if "=" in ln]
     base = Path(os.environ.get("APP_STORE_DEFINES", HOME / ".config/app-store/defines"))
     try:
         lines = (base / f"{package}.env").read_text(encoding="utf-8").splitlines()
     except OSError:
-        return []
-    return [ln.strip() for ln in lines if "=" in ln and not ln.lstrip().startswith("#")]
+        return extra
+    return [ln.strip() for ln in lines if "=" in ln and not ln.lstrip().startswith("#")] + extra
+
+
+def phone_code(package: str) -> int:
+    """Return the versionCode phone_deploy.sh last saw on the phone for `package`, 0 when it never did."""
+    state = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state"))
+    try:
+        return int((state / "app-store/phone-codes" / package).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
 
 
 @functools.cache

@@ -26,7 +26,12 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   own build bakes in no login (so it is public); kuhy types the password in Settings once.
 - `release-all` builds every app under ~/src from its pushed default branch in a throwaway worktree
   (`~/.cache/app-store/worktrees`); `sync` re-checks visibility and moves apps.
-- versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest, at most +50 over that count.
+- versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest and the code last seen on
+  the phone (`~/.local/state/app-store/phone-codes/<package>`, written by `phone_deploy.sh`), at most +50 over that count.
+- Every production build goes through this store (kuhy 2026-12-22): `~/.claude/scripts/phone_deploy.sh` calls
+  `store.sh release --detach` and parses its `started <unit>` / `log: <path>` lines and the log's `on the shelf: <file>`
+  and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a
+  stopgap: fix it here, rerun until 0 (`~/.local/state/app-store/fallbacks.log` lists each case).
 
 ## Commands
 
@@ -34,7 +39,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - lint: `cd app && flutter analyze && dart format --output=none --set-exit-if-changed lib test`
 - build: `scripts/store.sh release . --detach` (the store itself goes on its own shelf; follow the printed log)
 - deploy: `git -C ~/src/app-store pull --ff-only && ~/src/app-store/scripts/store.sh release ~/src/app-store --detach`;
-  the phone then updates the store from itself (first install: `~/.claude/scripts/phone_deploy.sh ~/src/app-store/app --release`).
+  the phone then updates the store from itself (first install on a new phone: the APK on the GitHub release page).
 - run: `cd app && flutter run` (phone attached; the shelf side is `scripts/store.sh list`)
 - test-changed: `scripts/test_changed.sh`
 - coverage: n/a: dropped (kuhy, 2026-11-27)

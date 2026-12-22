@@ -113,7 +113,7 @@ def plan(path: Path, shelf: Path) -> Plan:
     commit = git(root, "rev-parse", "--short", "HEAD")
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         commit += "-dirty"
-    number = build_number(root, catalog.latest_code(shelf, package))
+    number = build_number(root, max(catalog.latest_code(shelf, package), config.phone_code(package)))
     return Plan(app_dir, root, package, pubspec_version(app_dir), number, repo_name(root), commit, flavor(root))
 
 

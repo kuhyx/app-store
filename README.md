@@ -55,6 +55,7 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - CI and `phone_deploy` count it the same way.
 - The shelf may hold a code that is the same or more.
 - Then `release` sets the code to one past the top code on the shelf.
+- It also goes past the last code that `phone_deploy` saw on the phone.
 - It never sets the code more than 50 past the CI count.
 - Past that, the phone could not take a CI build again.
 
@@ -66,6 +67,19 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - `~/.config/app-store/defines/<package>.env` holds `KEY=VALUE` lines.
 - `release` gives each line to the build through `--dart-define`.
 - The build log shows each key but hides its value.
+- `APP_STORE_EXTRA_DEFINES` adds more such lines for one run.
+
+### Every app build goes through the shelf
+
+- `~/.claude/scripts/phone_deploy.sh <app> --release` calls `release` for you.
+- It waits for the build and checks that the server gives out the APK.
+- The phone needs no cable.
+- Exit code `0` means the shelf holds the build.
+- Exit code `34` means the app does not build.
+- Exit code `48` means the store broke.
+- Then the script tries `adb` once and still fails.
+- Fix the store and run the script again until it gives `0`.
+- `~/.local/state/app-store/fallbacks.log` lists each such case.
 
 ## The shelf takes just kuhy's own builds
 
@@ -161,7 +175,7 @@ You tap an app and see its page.
 
 Android knows which apps the store did not install.
 Android wants one tap for the first update of such an app.
-`phone_deploy` puts such apps on the phone.
+A PC or a file manager put such apps on the phone.
 You tap `Update` once, and the next update needs no tap.
 The store shows a note on the phone with the names of these apps.
 
