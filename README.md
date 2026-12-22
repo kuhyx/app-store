@@ -154,6 +154,7 @@ Each app on the shelf shows one of these.
   - Android would take that update only once you drop the app.
   - That would wipe the data of the app.
   - The app needs a later Android than the one on the phone.
+- `Hidden` is grey too: `Focuser` hides that app now, and the phone still has it.
 
 The app shows all the apps on one screen.
 The store app has the first place.
@@ -163,21 +164,26 @@ You tap an app and see its page.
 
 ### The store installs each update for you
 
-- Android runs the job `AutoUpdateJob.kt` about once an hour.
+- Each release tells the phone at once: `shelf/push.py` sends one short message through Firebase.
+- The message wakes the phone, and the job `AutoUpdateJob.kt` runs within seconds.
+- Android also runs the job about once in 15 minutes, in case a message gets lost.
 - The job needs a network that costs you nothing.
 - The job reads the shelf, then gets and installs each update.
 - You do not need to tap.
-- Android can start the job late while the phone sleeps.
+- With no message, Android can start the job late while the phone sleeps.
 - The store does the same at once when you start it.
 - It never installs an app that the phone lacks.
-- From Android 14 on, the job skips an app that you use at that time.
+- The job waits with an app that you use at that time, and looks again 5 minutes later (`InUse.kt`).
 - The job updates the store app first, then starts again for the rest.
 
 `Focuser` is the device owner of the phone.
-It installs an app for the store with no tap (`Owner.kt`).
-The job does this just while the screen is off.
-`Focuser` can not do this for its own app.
-The next part holds for `Focuser`, and for a phone with no `Focuser`.
+It installs an app for the store with no tap (`Owner.kt`), its own app too.
+It also keeps Android from stopping the job after it hid the store for a night.
+The next part holds just for a phone with no `Focuser`.
+
+The file `push.json` on the shelf names the Firebase app and the topic of the message.
+The file needs the password, so just a phone with the password gets the message.
+With no such file, the shelf sends nothing, and the phone still looks on its own.
 
 Android knows which apps the store did not install.
 Android wants one tap for the first update of such an app.

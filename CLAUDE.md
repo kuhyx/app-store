@@ -14,16 +14,24 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
   `lib/ui/` pages. Kotlin `PmChannel.kt` is the PackageInstaller bridge, channel `app_store/pm`;
-  `AutoUpdateJob.kt` (hourly JobScheduler job, unmetered) runs Dart's `autoUpdateMain` in a windowless engine
-  (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store, or itself),
-  one notification names the rest. An auto install must never open a dialog or a settings page.
+  `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, unmetered; at once on a push) runs Dart's `autoUpdateMain` in a
+  windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
+  or itself), one notification names the rest. An auto install must never open a dialog or a settings page.
+  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
 - A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the
   list and tapped installs; automatic updates stay on Wi-Fi. Android allows it only because focus-owner's DNS filter
   VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
+- Push (kuhy 2026-12-22: "in the background on their own"): `release`, `release-all`, `add` end in `shelf/push.py`,
+  one FCM message to the topic in `<shelf>/push.json` (Firebase app `com.kuhy.app_store` in kuhy-syncs; key
+  `~/.config/todoImplementer/fcm-service-account.json`). Its ids stay out of the repo and the APK: the app reads the
+  file with the login (`Push.kt`). Seconds on an emulator, dozing or with the store's process gone.
+- A lockdown hides the store: Android then files it under standby bucket NEVER (50) and runs none of its jobs until it
+  is opened. focus-owner lists it in `USER_CONTROL_DISABLED_PACKAGES`, which exempts it; keep it there.
 - No dialogs (kuhy 2026-12-22): apps the store did not install go through focus-owner, the device owner
-  (`Owner.kt` -> its `StoreInstallProvider.kt`), which hands them to the store. Mass updates take the store FIRST;
+  (`Owner.kt` -> its `StoreInstallProvider.kt`), which hands them to the store. It installs its own update too
+  (its process dies first: `Owner.install` then watches the installed version). Mass updates take the store FIRST;
   `Rest` (Dart prefs) + `ReplacedReceiver` reopen the store and go on.
 - Public shelf (kuhy 2026-12-16): apps of public GitHub repos whose kept builds have no private inputs
   (dart-defines, gitignored lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by

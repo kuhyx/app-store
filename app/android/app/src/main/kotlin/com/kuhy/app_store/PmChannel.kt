@@ -121,11 +121,11 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
 
     /**
      * Whether `pkg` updates with no dialog: the store's own installs and itself from API 31, and the rest through
-     * the device owner, all but the owner itself.
+     * the device owner.
      */
     private fun silent(pkg: String, owner: Boolean): Boolean =
         (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (pkg == packageName || installedByUs(pkg))) ||
-            (owner && pkg != Owner.PACKAGE)
+            owner
 
     private fun installedByUs(pkg: String): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
         packageManager.getInstallSourceInfo(pkg).installingPackageName == packageName
@@ -170,15 +170,17 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
 
     /**
      * An app the store did not install: the device owner puts it in with no dialog and makes it the store's. It
-     * cannot wait for the app to be unused: the Dart side asks `free` ([InUse]) first.
+     * cannot wait for the app to be unused: the Dart side asks `free` ([InUse]) first. A Focuser before
+     * 2026-12-23 refuses its own update: `refused` then does it Android's way, with a tap.
      */
-    private fun installByOwner(file: File, result: MethodChannel.Result) {
+    private fun installByOwner(file: File, target: String?, result: MethodChannel.Result, refused: () -> Unit) {
         val main = Handler(Looper.getMainLooper())
         thread {
-            val done = runCatching { Owner.install(context, file) }
+            val done = runCatching { Owner.install(context, file, target) }
             main.post {
+                val ok = done.getOrNull()?.getBoolean("ok") == true
                 val message = done.exceptionOrNull()?.message ?: done.getOrNull()?.getString("message")
-                result.success(mapOf("ok" to (done.getOrNull()?.getBoolean("ok") == true), "message" to message))
+                if (!ok && target == Owner.PACKAGE) refused() else result.success(mapOf("ok" to ok, "message" to message))
             }
         }
     }
@@ -233,12 +235,18 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
         val file = File(path)
         // A lockdown of Focuser hides the store, and Android then forgets that it may install apps: Focuser does it.
         val allowed = packageManager.canRequestPackageInstalls()
-        val ours = target == null || target == Owner.PACKAGE ||
-            allowed && runCatching { installedByUs(target) }.getOrDefault(false)
-        if (!ours && Owner.ready(context)) {
-            installByOwner(file, result)
-            return
+        val ours = target == null || allowed && runCatching { installedByUs(target) }.getOrDefault(false)
+        if (ours || !Owner.ready(context)) return session(file, target, auto, result)
+        installByOwner(file, target, result) {
+            try {
+                session(file, target, auto, result)
+            } catch (e: Exception) {
+                result.error("pm", e.message ?: e.javaClass.simpleName, null)
+            }
         }
+    }
+
+    private fun session(file: File, target: String?, auto: Boolean, result: MethodChannel.Result) {
         val installer = packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setSize(file.length())

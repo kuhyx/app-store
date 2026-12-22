@@ -3,6 +3,7 @@ package com.kuhy.app_store
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
 import java.io.File
 
@@ -13,18 +14,45 @@ import java.io.File
  */
 object Owner {
     const val PACKAGE = "com.kuhy.focus_owner"
+    private const val LOOKS = 30
     private val uri = Uri.parse("content://$PACKAGE.store")
 
     fun ready(context: Context): Boolean = ask(context, "ready")
 
     fun reopen(context: Context): Boolean = ask(context, "reopen")
 
+    /** Whether Focuser's own window is not in front; false from a Focuser that does not know the question. */
+    fun closed(context: Context): Boolean = ask(context, "closed")
+
     /** Blocks until Android is done: not on the main thread. */
-    fun install(context: Context, apk: File): Bundle =
-        ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-            context.contentResolver.call(uri, "install", null, Bundle().apply { putParcelable("apk", fd) })
-        } ?: Bundle()
+    fun install(context: Context, apk: File, pkg: String?): Bundle {
+        val before = updated(context)
+        return try {
+            ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                call(context, "install", Bundle().apply { putParcelable("apk", fd) })
+            } ?: Bundle()
+        } catch (e: DeadObjectException) {
+            // Its own update ends Focuser before it can answer.
+            if (pkg != PACKAGE || !changed(context, before)) throw e
+            Bundle().apply { putBoolean("ok", true) }
+        }
+    }
+
+    private fun updated(context: Context): Long =
+        runCatching { context.packageManager.getPackageInfo(PACKAGE, 0).lastUpdateTime }.getOrDefault(0)
+
+    private fun changed(context: Context, before: Long): Boolean {
+        repeat(LOOKS) {
+            if (updated(context) > before) return true
+            Thread.sleep(1_000)
+        }
+        return false
+    }
+
+    /** Unstable: over the usual connection, Android ends the store together with a Focuser that updates itself. */
+    private fun call(context: Context, method: String, extras: Bundle?): Bundle? =
+        context.contentResolver.acquireUnstableContentProviderClient(uri)?.use { it.call(method, null, extras) }
 
     private fun ask(context: Context, method: String): Boolean =
-        runCatching { context.contentResolver.call(uri, method, null, null)?.getBoolean("ok") }.getOrNull() == true
+        runCatching { call(context, method, null)?.getBoolean("ok") }.getOrNull() == true
 }

@@ -22,17 +22,20 @@ class InUse(private val context: Context) {
             context.packageName
         when {
             pkg == context.packageName -> answer(true)
+            // Android counts who holds a service of the app, and it holds Focuser's VPN for good: always "in use".
+            // Focuser starts again on its own, so only its open window counts, and it knows that itself.
+            pkg == Owner.PACKAGE -> answer(context is Activity || !screenOn || Owner.closed(context))
             // With the store in front, nothing else is on screen. Else: Android tells only the installer of record
             // whether an app is in use.
             !ours -> answer(context is Activity || !screenOn)
             else -> met(pkg, InstallConstraints.Builder().setAppNotForegroundRequired().build()) { unused ->
-                // A foreground service is at work (music, a workout). Focuser's never ends, and it starts again on
-                // its own; any other waits for a charging phone with a dark screen and no sound.
+                // A foreground service is at work (music, a workout): it waits for a charging phone with a dark
+                // screen and no sound.
                 val quiet = !screenOn && context.getSystemService(BatteryManager::class.java).isCharging &&
                     !context.getSystemService(AudioManager::class.java).isMusicActive
                 when {
                     unused -> answer(true)
-                    pkg != Owner.PACKAGE && !quiet -> answer(false)
+                    !quiet -> answer(false)
                     else -> met(pkg, InstallConstraints.Builder().setAppNotTopVisibleRequired().build(), answer)
                 }
             }
