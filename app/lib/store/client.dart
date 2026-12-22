@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:app_store/store/catalog.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Where the shelf is and the read-only login for it. Build-time defaults (`store.sh release` passes them from
@@ -65,12 +66,35 @@ class ShelfError implements Exception {
   String toString() => message;
 }
 
+/// What to say when the certificate came from someone else than the shelf: a Wi-Fi that filters or has a login
+/// page answers in its place (kuhy's phone, 2026-12-22). Null when it is the shelf's own (Let's Encrypt), say
+/// expired, or when none was seen: the raw error says more then.
+String? foreignNetwork(String? issuer) {
+  if (issuer == null || issuer.contains("Let's Encrypt")) return null;
+  final names = {for (final m in RegExp('(?:^|/)(O|CN)=([^/]+)').allMatches(issuer)) m[1]!: m[2]!.trim()};
+  final who = names['O'] ?? names['CN'] ?? issuer;
+  return 'Turn Wi-Fi off and pull down to refresh: this network blocks the store ("$who" answered in its place).';
+}
+
 /// Reads the shelf over HTTP(S) with Basic auth.
 class ShelfClient {
-  ShelfClient(this.settings, {http.Client? client}) : _http = client ?? http.Client();
+  ShelfClient(this.settings, {http.Client? client}) {
+    _http =
+        client ??
+        IOClient(
+          HttpClient()
+            ..badCertificateCallback = (cert, _, _) {
+              _refusedIssuer = cert.issuer;
+              return false; // Only noted for the message: the connection is still refused.
+            },
+        );
+  }
 
   final ShelfSettings settings;
-  final http.Client _http;
+  late final http.Client _http;
+
+  /// Who signed the certificate of the last connection refused for it.
+  String? _refusedIssuer;
 
   /// Every app with the login; the public apps alone without one, or when the login is refused.
   Future<Catalog> fetch() async {
@@ -89,6 +113,8 @@ class ShelfClient {
       res = await _http
           .get(settings.resolve(path), headers: {...settings.headersFor(path), 'cache-control': 'no-cache'})
           .timeout(const Duration(seconds: 20));
+    } on HandshakeException catch (e) {
+      throw ShelfError(foreignNetwork(_refusedIssuer) ?? 'shelf unreachable: $e');
     } on Exception catch (e) {
       throw ShelfError('shelf unreachable: $e');
     }
