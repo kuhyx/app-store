@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import os
 import re
 import shutil
 import subprocess
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -174,6 +177,24 @@ def notes(p: Plan, shelf: Path) -> str:
     return "\n".join(s if len(s) <= 160 else s[:157] + "..." for s in subjects)
 
 
+@contextlib.contextmanager
+def build_turn(log) -> Iterator[None]:
+    """Hold the machine's one store-build slot.
+
+    Every app builds the shared Flutter SDK's own Gradle plugin in place, so two at once can read a half-written jar
+    ("Could not find implementation class FlutterAppPluginLoaderPlugin", three apps at once on 2026-12-22).
+    """
+    path = config.state() / "build.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("another store build is running: waiting for it")
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
 def flutter(p: Plan, abi: str, log) -> Path:
     """Run `flutter build apk --release` for one ABI; return the APK."""
     args = [
@@ -203,7 +224,8 @@ def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None
     try:
         private = private_inputs(p)
         log("private inputs (keeps it off the public shelf): " + (", ".join(private) or "none"))
-        apk = flutter(p, abi, log)
+        with build_turn(log):
+            apk = flutter(p, abi, log)
     finally:
         for f in copied:
             f.unlink(missing_ok=True)

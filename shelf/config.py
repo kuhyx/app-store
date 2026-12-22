@@ -98,11 +98,15 @@ def defines(package: str) -> list[str]:
     return [ln.strip() for ln in lines if "=" in ln and not ln.lstrip().startswith("#")] + extra
 
 
+def state() -> Path:
+    """Return this machine's own state folder: the phone's versionCodes, the build lock."""
+    return Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "app-store"
+
+
 def phone_code(package: str) -> int:
     """Return the versionCode phone_deploy.sh last saw on the phone for `package`, 0 when it never did."""
-    state = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state"))
     try:
-        return int((state / "app-store/phone-codes" / package).read_text(encoding="utf-8"))
+        return int((state() / "phone-codes" / package).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return 0
 
