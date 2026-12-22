@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,7 @@ Future<void> openStore(StoreController c) async {
   await c.refresh();
   final rest = await Rest.take();
   if (c.error != null) return;
+  await listenToShelf(c, again: true);
   if (rest == Rest.all) return c.updateAll();
   if (c.viaMobile || !await c.bridge.unmetered()) return;
   await c.autoUpdate(rest: await c.bridge.canReopen() ? Rest.opening : null);
@@ -20,10 +22,24 @@ Future<void> backgroundUpdate(StoreController c) async {
   await c.refresh(mobile: false);
   await Rest.background.clear();
   if (c.error != null) return;
+  await listenToShelf(c, again: false);
   await _note(c, await c.autoUpdate(rest: Rest.background));
 }
 
-/// Shows the note only when the list changed: one kuhy swiped away does not come back every hour. Android
+/// Has the phone told of each change of the shelf (Push.kt). Without it the background run looks every 15 minutes, so
+/// a failure here is no error to show. `again`: also when it is set up already, as the ids may have changed.
+Future<void> listenToShelf(StoreController c, {required bool again}) async {
+  if (c.viaMobile) return;
+  try {
+    if (!again && await c.bridge.pushReady()) return;
+    final config = await c.client.pushConfig();
+    if (config != null) await c.bridge.configurePush(config);
+  } on Exception catch (e) {
+    debugPrint('no push: $e');
+  }
+}
+
+/// Shows the note only when the list changed: one kuhy swiped away does not come back at every run. Android
 /// drops the note when the store itself is updated, so a new build of the store shows it again.
 Future<void> _note(StoreController c, List<StoreApp> needTap) async {
   final prefs = await SharedPreferences.getInstance();

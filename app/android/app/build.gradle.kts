@@ -65,3 +65,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Push.kt. No google-services plugin: the ids come from the private shelf at run time.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
+}

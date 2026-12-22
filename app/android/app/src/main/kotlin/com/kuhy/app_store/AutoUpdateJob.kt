@@ -8,6 +8,9 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -24,6 +27,11 @@ class AutoUpdateJob : JobService() {
         private const val PERIOD_MS = 15 * 60 * 1000L
         private const val AGAIN_ID = 3
         private const val AGAIN_MS = 5 * 60 * 1000L
+        private const val NOW_ID = 4
+
+        // Only touched on the main thread: a run is going, and what it had already read has changed since.
+        private var running = false
+        private var missed = false
 
         /** Idempotent: scheduling again would restart the period, so a job already there stays. */
         fun schedule(context: Context) {
@@ -36,6 +44,28 @@ class AutoUpdateJob : JobService() {
                     .setPersisted(true)
                     .build(),
             )
+        }
+
+        /**
+         * The shelf just changed: look at once, dozing or not. Scheduling a job that runs would stop it, so a run
+         * that is going is followed by another one.
+         */
+        fun now(context: Context) {
+            val app = context.applicationContext
+            Handler(Looper.getMainLooper()).post { if (running) missed = true else start(app) }
+        }
+
+        private fun start(context: Context) {
+            missed = false
+            val job = JobInfo.Builder(NOW_ID, ComponentName(context, AutoUpdateJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+            val scheduler = context.getSystemService(JobScheduler::class.java)
+            val expedited = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                scheduler.schedule(job.setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS
+            if (expedited) return
+            // Its quota of expedited jobs is used up.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) job.setExpedited(false)
+            scheduler.schedule(job.build())
         }
 
         /** The rest of an update run that began with the store itself, soon; `metered`: kuhy started it. */
@@ -52,8 +82,8 @@ class AutoUpdateJob : JobService() {
 
     /** An app was in use: try again soon, not only at the next period. */
     private fun again() {
-        getSystemService(JobScheduler::class.java).schedule(
-            JobInfo.Builder(AGAIN_ID, ComponentName(this, AutoUpdateJob::class.java))
+        applicationContext.getSystemService(JobScheduler::class.java).schedule(
+            JobInfo.Builder(AGAIN_ID, ComponentName(applicationContext, AutoUpdateJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
                 .setMinimumLatency(AGAIN_MS)
                 .build(),
@@ -63,19 +93,24 @@ class AutoUpdateJob : JobService() {
     private var engine: FlutterEngine? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
-        if (engine != null) return false // Two of the jobs at once: one does it all.
+        if (running) { // Two of the jobs at once: one does it all.
+            missed = missed || params.jobId == NOW_ID
+            return false
+        }
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
         val e = FlutterEngine(applicationContext)
         engine = e
+        running = true
         PmChannel(applicationContext) { again ->
             // Not inside the engine's own channel call.
             mainHandler().post {
                 if (engine === e) {
                     stopEngine()
                     jobFinished(params, false)
-                    if (again) again()
+                    // jobFinished is a message on this same handler: the job has to be over before it is scheduled.
+                    mainHandler().post { if (missed) start(applicationContext) else if (again) again() }
                 }
             }
         }.attach(e)
@@ -86,6 +121,7 @@ class AutoUpdateJob : JobService() {
     /** Out of time or off the network: the next run starts with the apps still old. */
     override fun onStopJob(params: JobParameters): Boolean {
         stopEngine()
+        missed = false // The run that Android repeats reads the shelf again.
         return true
     }
 
@@ -94,11 +130,13 @@ class AutoUpdateJob : JobService() {
         super.onDestroy()
     }
 
-    private fun mainHandler() = android.os.Handler(mainLooper)
+    private fun mainHandler() = Handler(mainLooper)
 
     private fun stopEngine() {
+        if (engine == null) return
         engine?.destroy()
         engine = null
+        running = false
     }
 }
 

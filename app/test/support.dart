@@ -67,6 +67,12 @@ class FakeBridge extends PackageBridge {
   @override
   Future<bool> free(String package) async => !inUse.contains(package);
 
+  String? push;
+  @override
+  Future<bool> pushReady() async => push != null;
+  @override
+  Future<void> configurePush(String json) async => push = json;
+
   bool reopens = false;
   @override
   Future<bool> canReopen() async => reopens;

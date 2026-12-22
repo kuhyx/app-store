@@ -271,4 +271,42 @@ void main() {
     await Rest.background.save();
     expect(await Rest.take(), Rest.background);
   });
+
+  group('to hear of a new build at once', () {
+    late List<String> asked;
+    var answer = http.Response('{"topic": "t"}', 200);
+
+    StoreController signedIn({String password = 'secret'}) {
+      final s = ShelfSettings(url: 'https://cloud.test/apps', user: 'appstore', password: password);
+      asked = [];
+      final client = MockClient((req) async {
+        asked.add(req.url.path);
+        return req.url.path.endsWith('push.json') ? answer : http.Response(jsonEncode(index([])), 200);
+      });
+      return StoreController(
+        settings: s,
+        bridge: bridge,
+        client: ShelfClient(s, client: client),
+      );
+    }
+
+    test('the background run sets the phone up once, the window each time', () async {
+      await backgroundUpdate(signedIn());
+      expect(bridge.push, '{"topic": "t"}');
+      await backgroundUpdate(signedIn());
+      expect(asked, ['/apps/index.json']);
+      await openStore(signedIn());
+      expect(asked, contains('/apps/push.json'));
+    });
+
+    test('no login, no push file: nothing is set up and nothing shows', () async {
+      final c = signedIn(password: '');
+      await openStore(c);
+      expect(asked, ['/apps/public/index.json']);
+      answer = http.Response('gone', 404);
+      final d = signedIn();
+      await openStore(d);
+      expect((bridge.push, c.error, d.error), (null, null, null));
+    });
+  });
 }

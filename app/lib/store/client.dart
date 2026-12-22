@@ -116,6 +116,16 @@ class ShelfClient {
     }
   }
 
+  /// What the phone needs to hear of a new build at once (`push.json`, private shelf only), or null.
+  Future<String?> pushConfig() async {
+    if (!settings.signedIn) return null;
+    const file = 'push.json';
+    final res = await _http
+        .get(settings.resolve(file), headers: settings.headersFor(file))
+        .timeout(const Duration(seconds: 20));
+    return res.statusCode == 200 ? utf8.decode(res.bodyBytes) : null;
+  }
+
   Future<Catalog> _index(String path) async {
     final http.Response res;
     try {
@@ -228,6 +238,11 @@ class PackageBridge {
 
   /// Whether an update may close this app now: nobody uses it.
   Future<bool> free(String package) async => await _ch.invokeMethod<bool>('free', {'package': package}) ?? false;
+
+  /// Whether the phone already listens for the shelf's changes.
+  Future<bool> pushReady() async => await _ch.invokeMethod<bool>('pushReady') ?? false;
+
+  Future<void> configurePush(String json) => _ch.invokeMethod<void>('configurePush', {'json': json});
 
   /// Ends the background job that runs `autoUpdateMain`; `again`: an app was in use, so come back soon.
   Future<void> autoDone({bool again = false}) => _ch.invokeMethod<void>('autoDone', {'again': again});
