@@ -16,12 +16,21 @@ import java.util.concurrent.ConcurrentHashMap
 class InstallReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION = "com.kuhy.app_store.INSTALL_STATUS"
-        val pending = ConcurrentHashMap<Int, MethodChannel.Result>()
+        val pending = ConcurrentHashMap<Int, Pending>()
     }
+
+    /** `auto`: nobody asked for this install, so it never opens a dialog. */
+    class Pending(val result: MethodChannel.Result, val auto: Boolean)
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && pending[id]?.auto == true) {
+            // Android wants a tap after all (such as an app built for an old API).
+            pending.remove(id)?.result?.success(mapOf("ok" to false, "status" to status, "message" to null))
+            runCatching { context.packageManager.packageInstaller.abandonSession(id) }
+            return
+        }
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -35,7 +44,12 @@ class InstallReceiver : BroadcastReceiver() {
             }
         }
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        pending.remove(id)?.success(
+        val done = pending.remove(id)
+        if (done?.auto == true && status != PackageInstaller.STATUS_SUCCESS) {
+            // A wait that ran out (the app was in use) leaves its session open.
+            runCatching { context.packageManager.packageInstaller.abandonSession(id) }
+        }
+        done?.result?.success(
             mapOf("ok" to (status == PackageInstaller.STATUS_SUCCESS), "status" to status, "message" to message),
         )
     }

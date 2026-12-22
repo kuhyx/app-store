@@ -13,7 +13,11 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` go on the shelf; keep both checks (the store must never
   become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
-  `lib/ui/` pages. Kotlin `MainActivity.kt` is the PackageInstaller bridge, channel `app_store/pm`;
+  `lib/ui/` pages. Kotlin `PmChannel.kt` is the PackageInstaller bridge, channel `app_store/pm`;
+  `AutoUpdateJob.kt` (hourly JobScheduler job, unmetered) runs Dart's `autoUpdateMain` in a windowless engine
+  (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store, or itself),
+  one notification names the rest. An auto install must never open a dialog or a settings page.
+  Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
 - Public shelf (kuhy 2026-12-16): apps of public GitHub repos whose kept builds have no private inputs
   (dart-defines, gitignored lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by

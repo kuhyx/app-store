@@ -124,7 +124,13 @@ class ShelfClient {
   }
 }
 
-/// The Kotlin side (`MainActivity.kt`, channel `app_store/pm`).
+/// What an automatic install says when Android insists on its dialog.
+const tapNeeded = 'Android wants a tap for this update';
+
+/// PackageInstaller.STATUS_PENDING_USER_ACTION.
+const _statusPendingUserAction = -1;
+
+/// The Kotlin side (`PmChannel.kt`, channel `app_store/pm`).
 class PackageBridge {
   const PackageBridge([this._ch = const MethodChannel('app_store/pm')]);
 
@@ -138,7 +144,12 @@ class PackageBridge {
       final m = Map<String, dynamic>.from(v as Map);
       return MapEntry(
         pkg,
-        Installed(code: (m['code'] as num).toInt(), name: m['name'] as String?, signer: m['signer'] as String?),
+        Installed(
+          code: (m['code'] as num).toInt(),
+          name: m['name'] as String?,
+          signer: m['signer'] as String?,
+          silent: m['silent'] == true,
+        ),
       );
     });
   }
@@ -150,11 +161,22 @@ class PackageBridge {
   Future<Map<String, Object?>> checkApk(String path) async =>
       await _ch.invokeMapMethod<String, Object?>('checkApk', {'path': path}) ?? {};
 
-  /// Installs and waits for Android's final word: null on success, else its message.
-  Future<String?> install(String path) async {
-    final r = await _ch.invokeMapMethod<String, Object?>('install', {'path': path}) ?? {};
+  /// Installs and waits for Android's final word: null on success, else its message. `auto` never opens
+  /// Android's dialog: [tapNeeded] when it wants one.
+  Future<String?> install(String path, {bool auto = false}) async {
+    final r = await _ch.invokeMapMethod<String, Object?>('install', {'path': path, 'auto': auto}) ?? {};
+    if (auto && r['status'] == _statusPendingUserAction) return tapNeeded;
     return r['ok'] == true ? null : (r['message'] as String? ?? 'install failed (status ${r['status']})');
   }
+
+  /// On a network where a download costs nothing (Wi-Fi).
+  Future<bool> unmetered() async => await _ch.invokeMethod<bool>('unmetered') ?? false;
+
+  /// One notification naming the updates that wait for a tap; an empty list takes it away.
+  Future<void> notifyTapNeeded(List<String> names) => _ch.invokeMethod<void>('notifyTapNeeded', {'names': names});
+
+  /// Ends the background job that runs `autoUpdateMain`.
+  Future<void> autoDone() => _ch.invokeMethod<void>('autoDone');
 
   Future<bool> launch(String package) async => await _ch.invokeMethod<bool>('launch', {'package': package}) ?? false;
 }

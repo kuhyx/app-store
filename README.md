@@ -11,7 +11,8 @@ It has three parts.
 - todoImplementer runs it when a task has changed an Android app.
 - `app/` holds the store app for the phone (`Flutter`, `com.kuhy.app_store`).
 - The app lists the shelf and shows what the phone has.
-- It can install an app or get the update.
+- It can install an app.
+- It gets and installs each update on its own.
 
 ## `store.sh` puts a build on the shelf
 
@@ -133,13 +134,36 @@ Each app on the shelf shows one of these.
 
 - `Install`: the phone lacks the app.
 - `Update`: the shelf has a `versionCode` past the phone's.
-- `Open`: the phone has the last build.
-- The app shows no button, but says why, in three ways:
-  - The phone has a build that is past the shelf's.
+- `Open`: the phone has the last build, or one past the shelf's.
+- A grey button says why the app can do no more, in two ways:
   - Some other key signed the app on the phone, such as a debug build.
   - Android would take that update only once you drop the app.
   - That would wipe the data of the app.
   - The app needs a later Android than the one on the phone.
+
+The app shows all the apps on one screen.
+The store app has the first place.
+Then the app shows each app that has an update or installs one now.
+Then it shows the rest, with the last build on the shelf first.
+You tap an app and see its page.
+
+### The store installs each update for you
+
+- Android runs the job `AutoUpdateJob.kt` about once an hour.
+- The job needs a network that costs you nothing.
+- The job reads the shelf, then gets and installs each update.
+- You do not need to tap.
+- Android can start the job late while the phone sleeps.
+- The store does the same at once when you start it.
+- It never installs an app that the phone lacks.
+- From Android 14 on, the job skips an app that you use at that time.
+- The job updates the store app last.
+
+Android knows which apps the store did not install.
+Android wants one tap for the first update of such an app.
+`phone_deploy` puts such apps on the phone.
+You tap `Update` once, and the next update needs no tap.
+The store shows a note on the phone with the names of these apps.
 
 The page of an app lists each build that the shelf keeps.
 It shows the commit notes of each build.
@@ -149,7 +173,7 @@ Its code must still pass the code on the phone.
 The app first gets the APK and checks it.
 The package, the `versionCode`, the `SHA-256` hash and the signer must match `index.json`.
 Then `PackageInstaller` puts the APK on the phone.
-The app calls it through `MainActivity.kt` on the channel `app_store/pm`.
+The app calls it through `PmChannel.kt` on the channel `app_store/pm`.
 From Android 12 on, Android asks you once, at the first install of an app.
 No update of that app needs a tap from then on.
 `Update all` gets the update of the store app last.

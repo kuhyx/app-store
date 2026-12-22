@@ -2,7 +2,13 @@
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 
-Map<String, dynamic> version(int code, {String sha = 'h', int? minSdk, String? file}) => {
+Map<String, dynamic> version(
+  int code, {
+  String sha = 'h',
+  int? minSdk,
+  String? file,
+  String added = '2026-12-16T08:00:00Z',
+}) => {
   'version_name': '1.0.$code',
   'version_code': code,
   'file': file ?? 'com.kuhy.demo/com.kuhy.demo-1.0.$code+$code.apk',
@@ -10,7 +16,7 @@ Map<String, dynamic> version(int code, {String sha = 'h', int? minSdk, String? f
   'sha256': sha,
   'signer_sha256': kuhySigner,
   'min_sdk': minSdk,
-  'added': '2026-12-16T08:00:00Z',
+  'added': added,
   'commit': 'abc1234',
   'notes': 'one\ntwo',
 };
@@ -29,6 +35,9 @@ class FakeBridge extends PackageBridge {
   Map<String, Object?> apk = {};
   String? installResult;
   final installs = <String>[];
+  final autos = <bool>[];
+  final notes = <List<String>>[];
+  bool wifi = true;
 
   @override
   Future<int> sdkInt() async => 36;
@@ -44,8 +53,13 @@ class FakeBridge extends PackageBridge {
   @override
   Future<Map<String, Object?>> checkApk(String path) async => apk;
   @override
-  Future<String?> install(String path) async {
+  Future<bool> unmetered() async => wifi;
+  @override
+  Future<void> notifyTapNeeded(List<String> names) async => notes.add(names);
+  @override
+  Future<String?> install(String path, {bool auto = false}) async {
     installs.add(path);
+    autos.add(auto);
     if (installResult == null) have['com.kuhy.demo'] = Installed(code: apk['code']! as int, signer: kuhySigner);
     return installResult;
   }

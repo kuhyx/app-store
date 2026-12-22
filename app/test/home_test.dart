@@ -51,7 +51,6 @@ void main() {
     expect(find.text('Other'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Install'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Open'), findsOneWidget);
-    expect(find.textContaining('not installed'), findsOneWidget);
   });
 
   testWidgets('an older build on the phone shows Update', (tester) async {
@@ -63,6 +62,8 @@ void main() {
       ]),
     );
     expect(find.widgetWithText(FilledButton, 'Update'), findsWidgets);
+    await tester.tap(find.text('Demo'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('installed 1.0.2 (2)'), findsOneWidget);
   });
 
@@ -74,8 +75,50 @@ void main() {
         demo([version(3)]),
       ]),
     );
-    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Update'));
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Other key'));
     expect(button.onPressed, isNull);
+    await tester.tap(find.text('Demo'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('signed with another key'), findsOneWidget);
   });
+
+  testWidgets('a build newer than the shelf shows Open, not a dead Update', (tester) async {
+    bridge.have['com.kuhy.demo'] = Installed(code: 9, name: '1.0.9', signer: kuhySigner);
+    await pump(
+      tester,
+      index([
+        demo([version(3)]),
+      ]),
+    );
+    expect(find.widgetWithText(OutlinedButton, 'Open'), findsOneWidget);
+    expect(find.text('Update'), findsNothing);
+  });
+
+  for (final (size, scale) in [
+    (const Size(360, 640), 1.0),
+    (const Size(412, 915), 1.0),
+    (const Size(412, 915), 2.0),
+    (const Size(915, 412), 1.0),
+  ]) {
+    testWidgets('40 apps all show on a $size screen at text scale $scale, nothing to scroll', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(
+        tester,
+        index([
+          for (var i = 0; i < 40; i++) demo([version(3)], pkg: 'com.kuhy.a$i', name: 'App $i'),
+        ]),
+      );
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 40; i++) {
+        final r = tester.getRect(find.text('App $i'));
+        expect(r.top >= 0 && r.left >= 0 && r.bottom <= size.height && r.right <= size.width, isTrue, reason: '$i $r');
+      }
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
+    });
+  }
 }

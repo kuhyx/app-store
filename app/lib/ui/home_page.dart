@@ -1,11 +1,10 @@
+import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/ui/app_page.dart';
 import 'package:app_store/ui/app_tile.dart';
 import 'package:app_store/ui/settings_page.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-
-const selfPackage = 'com.kuhy.app_store';
 
 class HomePage extends StatefulWidget {
   const HomePage({required this.controller, super.key});
@@ -48,7 +47,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           actions: [
             if (updates > 0)
               TextButton.icon(
-                onPressed: c.jobs.isEmpty ? () => c.updateAll(selfPackage) : null,
+                onPressed: !c.busy ? () => c.updateAll(selfPackage) : null,
                 icon: const Icon(Icons.system_update),
                 label: Text('Update $updates'),
               ),
@@ -69,7 +68,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   );
 
   Widget _body(BuildContext context) {
-    final apps = c.catalog?.apps ?? const [];
+    final apps = c.apps;
     if (apps.isEmpty) {
       final title = c.error != null ? 'Shelf not reachable' : (c.loading ? 'Loading the shelf' : 'The shelf is empty');
       final message =
@@ -86,29 +85,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
     }
     final notice = c.catalog?.notice;
-    return ListView(
-      children: [
-        if (notice != null)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(notice, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ),
-        if (c.error != null)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(c.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ),
-        for (final app in apps)
-          AppTile(
-            controller: c,
-            app: app,
-            onOpen: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AppPage(controller: c, app: app),
-              ),
+    final error = TextStyle(color: Theme.of(context).colorScheme.error);
+    // One screen high: nothing to scroll, but a pull still refreshes.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SizedBox(
+          height: box.maxHeight,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                for (final line in [?notice, ?c.error])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                    child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: error),
+                  ),
+                Expanded(
+                  child: AppGrid(
+                    controller: c,
+                    apps: apps,
+                    onOpen: (app) => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => AppPage(controller: c, app: app),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

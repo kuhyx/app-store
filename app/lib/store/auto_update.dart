@@ -1,0 +1,43 @@
+import 'dart:io';
+
+import 'package:app_store/store/catalog.dart';
+import 'package:app_store/store/controller.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// When the store opens: read the shelf, then update what needs no tap. Off Wi-Fi it only reads.
+Future<void> openStore(StoreController c) async {
+  await c.refresh();
+  if (c.error == null && await c.bridge.unmetered()) await c.autoUpdate(selfPackage, updateSelf: false);
+}
+
+/// The background run: update everything Android allows, and name the rest in one notification.
+Future<void> backgroundUpdate(StoreController c) async {
+  await c.refresh();
+  if (c.error != null) return;
+  await _note(c, await c.autoUpdate(selfPackage, updateSelf: true));
+}
+
+/// Shows the note only when the list changed: one kuhy swiped away does not come back every hour. Android
+/// drops the note when the store itself is updated, so a new build of the store shows it again.
+Future<void> _note(StoreController c, List<StoreApp> needTap) async {
+  final prefs = await SharedPreferences.getInstance();
+  final own = c.installed[selfPackage]?.code;
+  final now = needTap.isEmpty ? '' : [own, for (final a in needTap) '${a.package} ${a.latest!.code}'].join(',');
+  if (now == (prefs.getString(_notedKey) ?? '')) return;
+  await c.bridge.notifyTapNeeded([for (final a in needTap) a.name]);
+  await prefs.setString(_notedKey, now);
+}
+
+const _notedKey = 'tap_needed';
+
+/// The background run's own download folder, apart from the window's, cleared of what a stopped run left.
+Future<Directory> backgroundDir() async {
+  final dir = Directory('${(await getTemporaryDirectory()).path}/background');
+  return dir.create();
+}
+
+Future<void> clearBackgroundDir() async {
+  final dir = await backgroundDir();
+  if (dir.existsSync()) dir.deleteSync(recursive: true);
+}

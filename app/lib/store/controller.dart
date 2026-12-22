@@ -42,6 +42,23 @@ class StoreController extends ChangeNotifier {
 
   AppStatus statusFor(StoreApp app) => statusOf(app, installed[app.package], sdkInt);
 
+  bool get busy => jobs.values.any((j) => j.error == null);
+
+  /// The order on screen: the store, then apps with an update waiting or an install in flight, then the rest;
+  /// the catalog has each part latest updated first.
+  List<StoreApp> get apps {
+    int part(StoreApp a) {
+      if (a.package == selfPackage) return 0;
+      final running = jobs.containsKey(a.package) && jobs[a.package]!.error == null;
+      return running || statusFor(a).state == AppState.update ? 1 : 2;
+    }
+
+    final all = catalog?.apps ?? const <StoreApp>[];
+    return [
+      for (final p in [0, 1, 2]) ...all.where((a) => part(a) == p),
+    ];
+  }
+
   List<StoreApp> get updatable => [...?catalog?.apps.where((a) => statusFor(a).state == AppState.update)];
 
   Future<void> refresh() async {
@@ -76,11 +93,12 @@ class StoreController extends ChangeNotifier {
   }
 
   /// Download, check and install `version` of `app`. Returns null on success, else the reason it stopped.
-  Future<String?> install(StoreApp app, StoreVersion version) async {
+  /// `auto`: nobody tapped, so it opens no dialog and no settings page.
+  Future<String?> install(StoreApp app, StoreVersion version, {bool auto = false}) async {
     if (jobs[app.package]?.error == null && jobs.containsKey(app.package)) return 'already running';
     if (!isKuhys(app.package)) return '${app.package} is not one of kuhy\'s apps';
     if (!await bridge.canInstall()) {
-      await bridge.openInstallSettings();
+      if (!auto) await bridge.openInstallSettings();
       _set(app.package, const Job('', error: 'allow App Store to install apps, then tap again'));
       return jobs[app.package]!.error;
     }
@@ -93,7 +111,7 @@ class StoreController extends ChangeNotifier {
       final problem = apkProblem(version, app.package, await bridge.checkApk(file.path));
       if (problem != null) throw ShelfError(problem);
       _set(app.package, const Job('installing'));
-      final failed = await bridge.install(file.path);
+      final failed = await bridge.install(file.path, auto: auto);
       if (failed != null) throw ShelfError(failed);
       _set(app.package, null);
       await refreshInstalled();
@@ -108,9 +126,31 @@ class StoreController extends ChangeNotifier {
 
   /// Update every app the shelf has newer, one at a time (the store itself last: its update restarts it).
   Future<void> updateAll(String selfPackage) async {
-    final apps = updatable..sort((a, b) => (a.package == selfPackage ? 1 : 0) - (b.package == selfPackage ? 1 : 0));
-    for (final app in apps) {
+    for (final app in _selfLast(selfPackage)) {
       await install(app, app.latest!);
     }
+  }
+
+  List<StoreApp> _selfLast(String selfPackage) =>
+      updatable..sort((a, b) => (a.package == selfPackage ? 1 : 0) - (b.package == selfPackage ? 1 : 0));
+
+  /// Installs, with nobody tapping, every update Android allows without its dialog; returns the apps whose
+  /// update needs a tap (on the store's own update, which comes last, this process ends instead).
+  /// `updateSelf` is for the background: it would close the store under kuhy's finger.
+  Future<List<StoreApp>> autoUpdate(String selfPackage, {required bool updateSelf}) async {
+    final granted = await bridge.canInstall();
+    final needTap = <StoreApp>[];
+    for (final app in _selfLast(selfPackage)) {
+      if (app.package == selfPackage && !updateSelf) continue;
+      // The window and the background job may both be at it: skip what the other one just did.
+      await refreshInstalled();
+      if (statusFor(app).state != AppState.update) continue;
+      if (!granted || !installed[app.package]!.silent) {
+        needTap.add(app);
+        continue;
+      }
+      if (await install(app, app.latest!, auto: true) == tapNeeded) needTap.add(app);
+    }
+    return needTap;
   }
 }

@@ -13,7 +13,7 @@ import 'support.dart';
 
 void main() {
   group('catalog', () {
-    test('parses apps, newest version first, sorted by name, foreign packages dropped', () {
+    test('parses apps, newest version first, foreign packages dropped', () {
       final c = Catalog.fromJson(
         index([
           demo([version(1), version(3)], name: 'zed'),
@@ -25,6 +25,23 @@ void main() {
       expect(c.apps.map((a) => a.name), ['Alpha', 'zed']);
       expect(c.apps[1].latest!.code, 3);
       expect(c.apps[1].latest!.notes, 'one\ntwo');
+    });
+
+    test('the store comes first, then the latest updated, then by name', () {
+      Map<String, dynamic> on(String day, String pkg, String name) => demo(
+        [version(1, added: '2026-12-${day}T08:00:00Z')],
+        pkg: pkg,
+        name: name,
+      );
+      final c = Catalog.fromJson(
+        index([
+          on('20', 'com.kuhy.b', 'B'),
+          on('10', selfPackage, 'AppStore'),
+          on('22', 'com.kuhy.z', 'Z'),
+          on('20', 'com.kuhy.a', 'A'),
+        ]),
+      );
+      expect(c.apps.map((a) => a.name), ['AppStore', 'Z', 'A', 'B']);
     });
 
     test('another schema is refused', () {

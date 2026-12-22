@@ -7,6 +7,9 @@ const kuhySigner = '9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98
 /// Package prefixes the store will install: kuhy's own apps only, never a way around focus mode.
 const kuhyPrefixes = ['com.kuhy.', 'dev.kuhy.', 'com.kadonoakari'];
 
+/// The store itself, on its own shelf.
+const selfPackage = 'com.kuhy.app_store';
+
 class StoreVersion {
   const StoreVersion({
     required this.name,
@@ -80,12 +83,18 @@ class Catalog {
   factory Catalog.fromJson(Map<String, dynamic> j) {
     final schema = j['schema'];
     if (schema != 1) throw FormatException('index.json schema $schema, this app reads 1');
-    final apps =
-        [for (final a in (j['apps'] as List<dynamic>? ?? const [])) StoreApp.fromJson(a as Map<String, dynamic>)]
-            .where((a) => isKuhys(a.package) && a.versions.isNotEmpty)
-            .toList()
-          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final apps = [
+      for (final a in (j['apps'] as List<dynamic>? ?? const [])) StoreApp.fromJson(a as Map<String, dynamic>),
+    ].where((a) => isKuhys(a.package) && a.versions.isNotEmpty).toList()..sort(_shelfOrder);
     return Catalog(apps: apps, updated: DateTime.tryParse(j['updated'] as String? ?? ''));
+  }
+
+  /// The store itself first, then the latest updated first; the name breaks a tie.
+  static int _shelfOrder(StoreApp a, StoreApp b) {
+    if (a.package == selfPackage || b.package == selfPackage) return a.package == selfPackage ? -1 : 1;
+    final never = DateTime.utc(0);
+    final byDate = (b.latest!.added ?? never).compareTo(a.latest!.added ?? never);
+    return byDate != 0 ? byDate : a.name.toLowerCase().compareTo(b.name.toLowerCase());
   }
 
   final List<StoreApp> apps;
@@ -101,9 +110,12 @@ bool isKuhys(String package) => kuhyPrefixes.any(package.startsWith);
 
 /// What the phone has of one app (from the package manager).
 class Installed {
-  const Installed({required this.code, this.name, this.signer});
+  const Installed({required this.code, this.name, this.signer, this.silent = false});
 
   final int code;
   final String? name;
   final String? signer;
+
+  /// Android lets the store update it with no dialog (the store installed it, or is it).
+  final bool silent;
 }
