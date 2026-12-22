@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import apk, build, catalog, config, fleet
+from . import apk, build, catalog, config, fleet, push
 
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "app-store"
 # What a detached build needs from the caller's shell (the build-lock shims are on its PATH).
@@ -28,13 +28,16 @@ def cmd_release(args: argparse.Namespace) -> int:
         return _detach(path, args)
     entry = build.release(path, abi=args.abi, log=_say)
     _say(f"on the shelf: {entry['file']} ({entry['size'] // 1024} KiB)")
+    push.announce(_say)
     return 0
 
 
 def cmd_release_all(args: argparse.Namespace) -> int:
     if args.detach:
         return _detach(Path.cwd(), args, ["release-all", "--abi", args.abi, *args.only], "all")
-    return 1 if fleet.release_all(args.only, abi=args.abi, log=_say) else 0
+    failed = fleet.release_all(args.only, abi=args.abi, log=_say)
+    push.announce(_say)
+    return 1 if failed else 0
 
 
 def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None, slug: str = "") -> int:
@@ -64,6 +67,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     private = [] if args.nothing_private else None
     entry = catalog.add(Path(args.apk), repo=args.repo, commit=args.commit, notes=args.notes or "", private_inputs=private)
     _say(f"on the shelf: {entry['file']}")
+    push.announce(_say)
     return 0
 
 
