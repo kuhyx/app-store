@@ -56,7 +56,7 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
         when (call.method) {
             "sdkInt" -> result.success(Build.VERSION.SDK_INT)
             "installed" -> result.success(installed(call.argument<List<String>>("packages") ?: emptyList()))
-            "canInstall" -> result.success(packageManager.canRequestPackageInstalls())
+            "canInstall" -> result.success(packageManager.canRequestPackageInstalls() || Owner.ready(context))
             "openInstallSettings" -> {
                 context.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
@@ -241,8 +241,10 @@ class PmChannel(private val context: Context, private val onAutoDone: () -> Unit
     private fun install(path: String, auto: Boolean, result: MethodChannel.Result) {
         val file = File(path)
         val target = packageManager.getPackageArchiveInfo(path, 0)?.packageName
-        val ours = target == null || target == packageName || target == Owner.PACKAGE ||
-            runCatching { installedByUs(target) }.getOrDefault(false)
+        // A lockdown of Focuser hides the store, and Android then forgets that it may install apps: Focuser does it.
+        val allowed = packageManager.canRequestPackageInstalls()
+        val ours = target == null || target == Owner.PACKAGE ||
+            allowed && runCatching { installedByUs(target) }.getOrDefault(false)
         if (!ours && Owner.ready(context)) {
             installByOwner(file, auto, result)
             return
