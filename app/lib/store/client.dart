@@ -162,6 +162,9 @@ class ShelfClient {
 /// What an automatic install says when Android insists on its dialog.
 const tapNeeded = 'Android wants a tap for this update';
 
+/// What it says when the app came into use during the download (`PmChannel.kt` sends the same words).
+const appInUse = 'in use';
+
 /// PackageInstaller.STATUS_PENDING_USER_ACTION.
 const _statusPendingUserAction = -1;
 
@@ -184,6 +187,7 @@ class PackageBridge {
           name: m['name'] as String?,
           signer: m['signer'] as String?,
           silent: m['silent'] == true,
+          hidden: m['hidden'] == true,
         ),
       );
     });
@@ -222,8 +226,11 @@ class PackageBridge {
   /// One notification naming the updates that wait for a tap; an empty list takes it away.
   Future<void> notifyTapNeeded(List<String> names) => _ch.invokeMethod<void>('notifyTapNeeded', {'names': names});
 
-  /// Ends the background job that runs `autoUpdateMain`.
-  Future<void> autoDone() => _ch.invokeMethod<void>('autoDone');
+  /// Whether an update may close this app now: nobody uses it.
+  Future<bool> free(String package) async => await _ch.invokeMethod<bool>('free', {'package': package}) ?? false;
+
+  /// Ends the background job that runs `autoUpdateMain`; `again`: an app was in use, so come back soon.
+  Future<void> autoDone({bool again = false}) => _ch.invokeMethod<void>('autoDone', {'again': again});
 
   Future<bool> launch(String package) async => await _ch.invokeMethod<bool>('launch', {'package': package}) ?? false;
 }

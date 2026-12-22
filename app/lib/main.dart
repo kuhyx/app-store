@@ -21,16 +21,19 @@ Future<void> main() async {
   await openStore(controller);
 }
 
-/// Runs with no window, started by `AutoUpdateJob.kt` about every hour on Wi-Fi.
+/// Runs with no window, started by `AutoUpdateJob.kt` about every 15 minutes on Wi-Fi.
 @pragma('vm:entry-point')
 Future<void> autoUpdateMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   const bridge = PackageBridge();
+  var again = false;
   try {
     await clearBackgroundDir();
-    await backgroundUpdate(StoreController(settings: await ShelfSettings.load(), cacheDir: backgroundDir));
+    final controller = StoreController(settings: await ShelfSettings.load(), cacheDir: backgroundDir);
+    await backgroundUpdate(controller);
+    again = controller.waiting;
   } finally {
-    await bridge.autoDone();
+    await bridge.autoDone(again: again);
   }
 }
 

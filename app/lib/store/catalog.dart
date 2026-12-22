@@ -114,7 +114,7 @@ bool isKuhys(String package) => kuhyPrefixes.any(package.startsWith);
 
 /// What the phone has of one app (from the package manager).
 class Installed {
-  const Installed({required this.code, this.name, this.signer, this.silent = false});
+  const Installed({required this.code, this.name, this.signer, this.silent = false, this.hidden = false});
 
   final int code;
   final String? name;
@@ -122,4 +122,7 @@ class Installed {
 
   /// Android lets the store update it with no dialog (the store installed it, or is it).
   final bool silent;
+
+  /// On the phone, but Focuser hides it for now (Cloud, every night): Android then answers as if it were gone.
+  final bool hidden;
 }

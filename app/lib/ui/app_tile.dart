@@ -88,9 +88,11 @@ class ActionButton extends StatelessWidget {
         running ||
         target == null ||
         (!controller.anyVersion && have != null && target.code <= have.code) ||
+        status.state == AppState.hidden ||
         status.state == AppState.otherKey ||
         status.state == AppState.tooNew;
     final label = switch (status.state) {
+      AppState.hidden => 'Hidden',
       AppState.otherKey when compact => 'Other key',
       AppState.tooNew when compact => 'Old Android',
       _ when job?.error != null && compact => 'Retry',

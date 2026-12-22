@@ -5,6 +5,7 @@ import 'package:app_store/store/auto_update.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 import 'package:app_store/store/controller.dart';
+import 'package:app_store/store/status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -100,6 +101,45 @@ void main() {
     expect(bridge.notes, [
       ['Demo'],
     ]);
+  });
+
+  test('an app in use is neither downloaded nor installed; the run asks to come again and names nothing', () async {
+    bridge
+      ..have = {'com.kuhy.demo': old, 'com.kuhy.other': old}
+      ..inUse.add('com.kuhy.demo');
+    final c = make();
+    await backgroundUpdate(c);
+    expect(bridge.installs, ['com.kuhy.other']);
+    expect(c.waiting, isTrue);
+    expect(c.jobs, isEmpty);
+    expect(bridge.notes, isEmpty);
+
+    bridge.inUse.clear();
+    await backgroundUpdate(c);
+    expect(bridge.installs, ['com.kuhy.other', 'com.kuhy.demo']);
+    expect(c.waiting, isFalse);
+  });
+
+  test('an app opened during the download waits too, and shows no error', () async {
+    bridge
+      ..have = {'com.kuhy.demo': old}
+      ..installResult = appInUse;
+    final c = make();
+    await backgroundUpdate(c);
+    expect(c.waiting, isTrue);
+    expect(c.jobs, isEmpty);
+    expect(bridge.notes, isEmpty);
+  });
+
+  test('an app Focuser hides is on the phone: no Install, and no update until it is back', () async {
+    bridge.have = {'com.kuhy.demo': const Installed(code: 1, signer: kuhySigner, hidden: true)};
+    final c = make();
+    await backgroundUpdate(c);
+    expect(bridge.installs, isEmpty);
+    expect(bridge.notes, isEmpty);
+    final status = c.statusFor(c.catalog!.apps.firstWhere((a) => a.package == 'com.kuhy.demo'));
+    expect(status.state, AppState.hidden);
+    expect(status.actionable, isFalse);
   });
 
   test('without the install grant nothing is installed and no settings page opens', () async {

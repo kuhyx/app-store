@@ -13,14 +13,17 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 
 /**
- * About every hour on an unmetered network: runs Dart's `autoUpdateMain` in an engine with no window, which
- * downloads, checks and installs what the shelf has newer. Android delays it while the phone sleeps.
+ * About every 15 minutes (the least Android allows) on an unmetered network: runs Dart's `autoUpdateMain` in an
+ * engine with no window, which downloads, checks and installs what the shelf has newer. Android delays it while
+ * the phone sleeps.
  */
 class AutoUpdateJob : JobService() {
     companion object {
         private const val ID = 1
         private const val REST_ID = 2
-        private const val PERIOD_MS = 60 * 60 * 1000L
+        private const val PERIOD_MS = 15 * 60 * 1000L
+        private const val AGAIN_ID = 3
+        private const val AGAIN_MS = 5 * 60 * 1000L
 
         /** Idempotent: scheduling again would restart the period, so a job already there stays. */
         fun schedule(context: Context) {
@@ -47,21 +50,32 @@ class AutoUpdateJob : JobService() {
         }
     }
 
+    /** An app was in use: try again soon, not only at the next period. */
+    private fun again() {
+        getSystemService(JobScheduler::class.java).schedule(
+            JobInfo.Builder(AGAIN_ID, ComponentName(this, AutoUpdateJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setMinimumLatency(AGAIN_MS)
+                .build(),
+        )
+    }
+
     private var engine: FlutterEngine? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
-        if (engine != null) return false // The hourly run and `rest` at once: one does it all.
+        if (engine != null) return false // Two of the jobs at once: one does it all.
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
         val e = FlutterEngine(applicationContext)
         engine = e
-        PmChannel(applicationContext) {
+        PmChannel(applicationContext) { again ->
             // Not inside the engine's own channel call.
             mainHandler().post {
                 if (engine === e) {
                     stopEngine()
                     jobFinished(params, false)
+                    if (again) again()
                 }
             }
         }.attach(e)

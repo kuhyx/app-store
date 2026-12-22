@@ -180,12 +180,16 @@ class StoreController extends ChangeNotifier {
     }
   }
 
+  /// An automatic update held back because its app is in use: the background run comes again soon.
+  bool waiting = false;
+
   /// Installs, with nobody tapping, every update that needs no dialog, the store itself first; returns the
   /// apps whose update needs a tap. `rest`: how to go on once the store's own update ended this process; null
   /// leaves the store alone, since it would close under kuhy's finger and stay closed.
   Future<List<StoreApp>> autoUpdate({required Rest? rest}) async {
     final granted = await bridge.canInstall();
     final needTap = <StoreApp>[];
+    waiting = false;
     if (rest != null && granted && (installed[selfPackage]?.silent ?? false)) await _selfFirst(rest, auto: true);
     for (final app in [...updatable]) {
       if (app.package == selfPackage) {
@@ -201,7 +205,17 @@ class StoreController extends ChangeNotifier {
         needTap.add(app);
         continue;
       }
-      if (await install(app, app.latest!, auto: true) == tapNeeded) needTap.add(app);
+      // Asked before the download, so an app in use costs no traffic at each try.
+      if (!await bridge.free(app.package)) {
+        waiting = true;
+        continue;
+      }
+      final failed = await install(app, app.latest!, auto: true);
+      if (failed == tapNeeded) needTap.add(app);
+      if (failed == appInUse) {
+        waiting = true;
+        _set(app.package, null); // Not a failure to show.
+      }
     }
     return needTap;
   }

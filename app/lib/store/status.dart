@@ -13,6 +13,9 @@ enum AppState {
   /// The phone's build is higher than anything on the shelf (a phone_deploy or CI build): nothing to do.
   newerInstalled,
 
+  /// Installed, but hidden by Focuser for now: the store leaves it alone until it is back.
+  hidden,
+
   /// Installed with another key (a debug build): Android would refuse the update without an uninstall,
   /// which wipes the app's data, so the store never offers it.
   otherKey,
@@ -46,6 +49,9 @@ AppStatus statusOf(StoreApp app, Installed? installed, int sdkInt) {
     return AppStatus(AppState.notInstalled, latest, 'not installed');
   }
   final have = '${installed.name ?? '?'} (${installed.code})';
+  if (installed.hidden) {
+    return AppStatus(AppState.hidden, null, 'installed $have; Focuser hides it for now, updates wait until it is back');
+  }
   if (installed.signer != null && installed.signer != latest.signer) {
     return AppStatus(AppState.otherKey, null, 'installed $have is signed with another key');
   }

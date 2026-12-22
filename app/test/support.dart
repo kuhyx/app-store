@@ -63,6 +63,10 @@ class FakeBridge extends PackageBridge {
     return mobileData;
   }
 
+  final Set<String> inUse = {};
+  @override
+  Future<bool> free(String package) async => !inUse.contains(package);
+
   bool reopens = false;
   @override
   Future<bool> canReopen() async => reopens;
