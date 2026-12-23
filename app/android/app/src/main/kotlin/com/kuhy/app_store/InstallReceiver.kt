@@ -30,12 +30,13 @@ class InstallReceiver : BroadcastReceiver() {
             val installer = context.packageManager.packageInstaller
             val now = System.currentTimeMillis()
             for (session in installer.mySessions) {
-                // The getter by name: `session.createdMillis` compiles to a field Android 17 no longer has.
+                // Getters by name: `session.createdMillis` compiles to a field, and Android 17 has none of them.
+                val id = session.getSessionId()
                 val age = now - session.getCreatedMillis()
-                if (pending.containsKey(session.sessionId) || age < LEFTOVER_MS) continue
-                runCatching { installer.abandonSession(session.sessionId) }
-                    .onSuccess { Log.i("AppStore", "dropped session ${session.sessionId}, ${age / 60000} min old") }
-                    .onFailure { Log.w("AppStore", "session ${session.sessionId} stays", it) }
+                if (pending.containsKey(id) || age < LEFTOVER_MS) continue
+                runCatching { installer.abandonSession(id) }
+                    .onSuccess { Log.i("AppStore", "dropped session $id, ${age / 60000} min old") }
+                    .onFailure { Log.w("AppStore", "session $id stays", it) }
             }
         }
     }
