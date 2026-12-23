@@ -10,8 +10,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - `shelf/godot.py`: games (kuhy 2026-12-23: "i dont see games available in app store"). Found by an Android preset in
   `export_presets.cfg`; versionCode stamped there for the build; a repo's `tools/export_build.sh --android` wins over
   plain `godot`; repacked (engine uncompressed) and signed here, whatever key Godot used. A phone copy signed with a debug
-  key takes no shelf build: never uninstall it (saves), `adb install -r` once an APK signed with both keys and a
-  lineage (`~/.android/release/*-to-release.lineage`, `apksigner sign --lineage`), versionCode below the shelf's.
+  key takes no shelf build: never uninstall it (saves), `adb install -r -i com.kuhy.app_store` once its own APK
+  signed again with both keys and a lineage (`~/.android/release/*-to-release.lineage`, `apksigner sign --lineage`).
+  Without `-i` the store's first update waits for a dark screen, which a phone on USB with "stay awake" never has.
 - Shelf: `<dufs serve-path>/apps` (= `/home/kuhy/data/cloud/apps`), served at `https://kuhy-cloud.duckdns.org/apps/`.
   `APP_STORE_SHELF`, `APP_STORE_SIGNER=any`, `APP_STORE_DEFINES` override it in tests.
 - Only APKs signed with kuhy's release key (`9dcc2e6c...f846`, same as `phone_deploy.sh`) and packages
@@ -27,6 +28,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   `InstallReceiver.kt` takes the session result; each background run drops the store's sessions left over 10 minutes.
+  Read framework objects through getters by name (`getSessionId()`): SDK 36's jar has fields that Android 17 lacks.
   Tests share fakes in `test/support.dart`.
 - A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the
   list and tapped installs; automatic updates stay on Wi-Fi. Android allows it only because focus-owner's DNS filter
