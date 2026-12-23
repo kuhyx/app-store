@@ -2,7 +2,8 @@
 """Writes the browser store's list: the APKs on the releases of kuhy's PUBLIC GitHub repos, with their icons.
 
 Run by `scripts/build_site_app.sh` with the build folder. It asks GitHub only for repos `--visibility public`
-lists, so nothing private can get into the public page.
+lists, so nothing private can get into the public page. Numbers and names come from the shelf's ledger
+(`shelf/releases.py`), so a release is called the same here and on the phone.
 """
 
 import json
@@ -10,6 +11,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from shelf import catalog, config
+from shelf import releases as ledger_of
 
 OWNER = "kuhyx"
 KEEP = 5
@@ -53,16 +58,39 @@ def version(release: dict, asset: dict) -> dict:
     }
 
 
-def app(repo: str, releases: list[dict]) -> dict | None:
+def number(repo: str, found: list[tuple[dict, dict]], shelf: Path) -> None:
+    """Give each (release, version) its number and name from the shelf's ledger; one it lacks takes the next number.
+
+    A repo with no app on the shelf, or with several, keeps the versions of its tags.
+    """
+    if not (shelf / config.INDEX).is_file():
+        return
+    with catalog.locked(shelf):
+        packages = [a["package"] for a in catalog.load(shelf)["apps"] if a.get("repo") == f"{OWNER}/{repo}"]
+        if len(packages) != 1:
+            return
+        ledger = ledger_of.load(shelf)
+        for release, entry in found:
+            got = ledger_of.of_tag(
+                ledger, packages[0], tag=release["tag_name"], commit=release.get("target_commitish") or "",
+                at=entry["added"], was=entry["version_name"],
+            )  # fmt: skip
+            entry |= {"version_name": got["version_name"], "release_name": got["release_name"]}
+        ledger_of.save(shelf, ledger)
+
+
+def app(repo: str, releases: list[dict], shelf: Path | None = None) -> dict | None:
     """The repo's entry, or None when no release of it carries an APK."""
-    versions = []
+    found = []
     for release in releases:
         apk = next((a for a in release["assets"] if a["name"].endswith(".apk")), None)
         if apk and not release["draft"]:
-            versions.append(version(release, apk))
-    if not versions:
+            found.append((release, version(release, apk)))
+    if not found:
         return None
-    versions.sort(key=lambda v: v["added"], reverse=True)
+    found.sort(key=lambda pair: pair[1]["added"])
+    number(repo, found, shelf or config.shelf())
+    versions = [entry for _, entry in reversed(found)]
     return {
         "package": PACKAGES.get(repo, repo),
         "name": title(repo),

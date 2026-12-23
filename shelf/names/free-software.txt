@@ -1,0 +1,85 @@
+# Free software by first release
+BSD
+TeX
+X Window System
+GNU Emacs
+Minix
+GCC
+Perl
+Ghostscript
+Bash
+Zsh
+Linux
+Vim
+Samba
+NetBSD
+Wine
+Slackware
+Debian
+FreeBSD
+Apache
+MySQL
+GIMP
+PostgreSQL
+OpenBSD
+Nmap
+curl
+KDE
+Mozilla
+GNOME
+OpenSSH
+Audacity
+SQLite
+Subversion
+FFmpeg
+VLC
+Eclipse
+MediaWiki
+Arch Linux
+Blender
+WordPress
+LLVM
+Fedora
+Inkscape
+Ruby on Rails
+nginx
+Ubuntu
+Firefox
+Git
+Mercurial
+Krita
+Django
+Hadoop
+qBittorrent
+jQuery
+Chromium
+Android
+Bitcoin
+MongoDB
+Redis
+Homebrew
+Node.js
+Elasticsearch
+AngularJS
+LibreOffice
+Ansible
+OBS Studio
+Docker
+React
+Godot
+Kubernetes
+Signal
+Jupyter
+VS Code
+TensorFlow
+Neovim
+PyTorch
+Mastodon
+Flutter
+Deno
+Pleroma
+WireGuard
+Stable Diffusion
+Whisper
+llama.cpp
+uv

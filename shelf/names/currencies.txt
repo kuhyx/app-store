@@ -1,0 +1,166 @@
+# Currencies, A to Z
+Afghan Afghani
+Albanian Lek
+Algerian Dinar
+Angolan Kwanza
+Armenian Dram
+Aruban Florin
+Australian Dollar
+Austrian Schilling
+Azerbaijani Manat
+Bahamian Dollar
+Bahraini Dinar
+Bangladeshi Taka
+Barbadian Dollar
+Belarusian Ruble
+Belgian Franc
+Belize Dollar
+Bermudian Dollar
+Bhutanese Ngultrum
+Bolivian Boliviano
+Botswana Pula
+Brazilian Real
+Brunei Dollar
+Bulgarian Lev
+Burmese Kyat
+Burundian Franc
+Cambodian Riel
+Canadian Dollar
+Cape Verdean Escudo
+Central African CFA Franc
+CFP Franc
+Chilean Peso
+Chinese Yuan
+Colombian Peso
+Comorian Franc
+Congolese Franc
+Costa Rican Colón
+Croatian Kuna
+Cuban Peso
+Cypriot Pound
+Czech Koruna
+Danish Krone
+Deutsche Mark
+Djiboutian Franc
+Dominican Peso
+Dutch Guilder
+Eastern Caribbean Dollar
+Egyptian Pound
+Emirati Dirham
+Eritrean Nakfa
+Estonian Kroon
+Ethiopian Birr
+Euro
+Fijian Dollar
+Finnish Markka
+French Franc
+Gambian Dalasi
+Georgian Lari
+Ghanaian Cedi
+Gibraltar Pound
+Greek Drachma
+Guatemalan Quetzal
+Guinean Franc
+Guyanese Dollar
+Haitian Gourde
+Honduran Lempira
+Hong Kong Dollar
+Hungarian Forint
+Icelandic Króna
+Indian Rupee
+Indonesian Rupiah
+Iranian Rial
+Iraqi Dinar
+Irish Pound
+Israeli Shekel
+Italian Lira
+Jamaican Dollar
+Japanese Yen
+Jordanian Dinar
+Kazakhstani Tenge
+Kenyan Shilling
+Kuwaiti Dinar
+Kyrgyz Som
+Lao Kip
+Latvian Lats
+Lebanese Pound
+Lesotho Loti
+Liberian Dollar
+Libyan Dinar
+Lithuanian Litas
+Macanese Pataca
+Macedonian Denar
+Malagasy Ariary
+Malawian Kwacha
+Malaysian Ringgit
+Maldivian Rufiyaa
+Mauritanian Ouguiya
+Mauritian Rupee
+Moldovan Leu
+Mongolian Tögrög
+Moroccan Dirham
+Mozambican Metical
+Namibian Dollar
+Nepalese Rupee
+New Taiwan Dollar
+New Zealand Dollar
+Nicaraguan Córdoba
+Nigerian Naira
+North Korean Won
+Norwegian Krone
+Omani Rial
+Pakistani Rupee
+Panamanian Balboa
+Papua New Guinean Kina
+Paraguayan Guaraní
+Peruvian Sol
+Philippine Peso
+Polish Złoty
+Pound Sterling
+Qatari Riyal
+Romanian Leu
+Russian Ruble
+Rwandan Franc
+Samoan Tālā
+Saudi Riyal
+Serbian Dinar
+Seychellois Rupee
+Sierra Leonean Leone
+Singapore Dollar
+Slovak Koruna
+Slovenian Tolar
+Solomon Islands Dollar
+Somali Shilling
+South African Rand
+South Korean Won
+South Sudanese Pound
+Soviet Ruble
+Spanish Peseta
+Sri Lankan Rupee
+Sudanese Pound
+Surinamese Dollar
+Swazi Lilangeni
+Swedish Krona
+Swiss Franc
+Syrian Pound
+São Tomé and Príncipe Dobra
+Tajikistani Somoni
+Tanzanian Shilling
+Thai Baht
+Tongan Paʻanga
+Trinidad and Tobago Dollar
+Tunisian Dinar
+Turkish Lira
+Turkmen Manat
+Ugandan Shilling
+Ukrainian Hryvnia
+United States Dollar
+Uruguayan Peso
+Uzbek Som
+Vanuatu Vatu
+Venezuelan Bolívar
+Vietnamese Đồng
+West African CFA Franc
+Yemeni Rial
+Zambian Kwacha
+Zimbabwean Dollar

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from . import apk as apkmod
-from . import config
+from . import config, releases
 
 SCHEMA = 1
 
@@ -233,11 +233,16 @@ def add(
             "notes": notes.strip(),
             "private_inputs": None if private_inputs is None else sorted(private_inputs),
         }
+        ledger = releases.load(shelf)
+        entry |= releases.record(
+            ledger, info.package, code=info.version_code, commit=commit, at=entry["added"], was=info.version_name
+        )
         app["name"] = info.label
         app["versions"].insert(0, entry)
         app["versions"].sort(key=lambda v: v["version_code"], reverse=True)
         _prune(shelf, app)
         stale = place(shelf, app)
+        releases.save(shelf, ledger)
         save(shelf, data)
         _drop(shelf, stale)
         return entry

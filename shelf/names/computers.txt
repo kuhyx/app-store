@@ -1,0 +1,87 @@
+# Computers by year
+Antikythera Mechanism
+Pascaline
+Difference Engine
+Analytical Engine
+Z1
+Z3
+Atanasoff-Berry Computer
+Colossus
+Harvard Mark I
+ENIAC
+Manchester Baby
+EDSAC
+CSIRAC
+UNIVAC I
+Whirlwind I
+LEO I
+IBM 701
+IBM 650
+IBM 704
+TX-0
+IBM 1401
+PDP-1
+LINC
+Atlas
+CDC 6600
+IBM System/360
+PDP-8
+Programma 101
+Apollo Guidance Computer
+HP 9100A
+Data General Nova
+PDP-11
+Kenbak-1
+K-202
+Xerox Alto
+Altair 8800
+Cray-1
+KIM-1
+Apple I
+Commodore PET
+Apple II
+TRS-80
+VAX-11/780
+Atari 800
+ZX80
+VIC-20
+ZX81
+Osborne 1
+IBM PC
+BBC Micro
+ZX Spectrum
+Commodore 64
+Apple Lisa
+Compaq Portable
+MSX
+Macintosh
+Amstrad CPC
+Atari ST
+Amiga 1000
+Connection Machine
+Amiga 500
+Acorn Archimedes
+NeXT Computer
+ThinkPad 700C
+SGI Indy
+Deep Blue
+PalmPilot
+iMac G3
+Power Mac G4 Cube
+Earth Simulator
+Blue Gene
+iPhone
+Asus Eee PC
+MacBook Air
+Roadrunner
+iPad
+Watson
+Raspberry Pi
+Tianhe-2
+Apple Watch
+Summit
+Sycamore
+Fugaku
+Steam Deck
+Frontier
+El Capitan

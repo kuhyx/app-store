@@ -1,0 +1,85 @@
+# Roman emperors by the start of their reign
+Augustus
+Tiberius
+Caligula
+Claudius
+Nero
+Galba
+Otho
+Vitellius
+Vespasian
+Titus
+Domitian
+Nerva
+Trajan
+Hadrian
+Antoninus Pius
+Marcus Aurelius
+Lucius Verus
+Commodus
+Pertinax
+Didius Julianus
+Septimius Severus
+Caracalla
+Geta
+Macrinus
+Elagabalus
+Severus Alexander
+Maximinus Thrax
+Gordian I
+Gordian II
+Pupienus
+Balbinus
+Gordian III
+Philip the Arab
+Decius
+Trebonianus Gallus
+Aemilian
+Valerian
+Gallienus
+Claudius Gothicus
+Quintillus
+Aurelian
+Tacitus
+Florian
+Probus
+Carus
+Carinus
+Numerian
+Diocletian
+Maximian
+Constantius Chlorus
+Galerius
+Severus II
+Maxentius
+Constantine the Great
+Licinius
+Constantine II
+Constans
+Constantius II
+Julian the Apostate
+Jovian
+Valentinian I
+Valens
+Gratian
+Valentinian II
+Theodosius I
+Honorius
+Arcadius
+Theodosius II
+Valentinian III
+Marcian
+Petronius Maximus
+Avitus
+Majorian
+Leo I
+Libius Severus
+Anthemius
+Olybrius
+Glycerius
+Julius Nepos
+Zeno
+Romulus Augustulus
+Anastasius I
+Justin I
+Justinian I

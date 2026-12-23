@@ -70,6 +70,22 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - It never sets the code more than 50 past the CI count.
 - Past that, the phone could not take a CI build again.
 
+### Each release has its own number and name
+
+- `release` counts the releases of each app.
+- The digits of that count make the version: release 128 is `1.2.8`, and release 129 is `1.2.9`.
+- So each release changes the version, and the `version` in `pubspec.yaml` plays no part.
+- Each app has a list of names in `shelf/names/`, and release 128 takes name 128.
+- `Workout` takes mountains from the top down: `Everest`, `K2`, and so on.
+- After the last name the list starts again, as `Everest II`.
+- `shelf/names/apps.json` says which app has which list.
+- A new app that this file lacks takes a free list on its own.
+- To choose a list for a new app, add it to that file before the first release.
+- `releases.json` on the shelf holds each release of each app, and the web can not read it.
+- A build that fails takes no number.
+
+### A repo can pick its kind of build
+
 - A repo can name the kind of build it ships in `.phone-deploy-flavor`.
 - `release` then builds that kind, as `phone_deploy` does.
 
@@ -131,10 +147,14 @@ So the phone never reads half a file.
 
 ```json
 {"schema": 1, "updated": "...", "apps": [{"package": "com.kuhy.x", "name": "X", "repo": "kuhyx/x", "public": false,
-  "icon": "com.kuhy.x/icon.png", "versions": [{"version_name": "1.0.0", "version_code": 42, "private_inputs": [],
-  "file": "com.kuhy.x/com.kuhy.x-1.0.0+42.apk", "size": 0, "sha256": "...", "signer_sha256": "...",
+  "icon": "com.kuhy.x/icon.png", "versions": [{"version_name": "1.2.8", "release": 128, "release_name": "Nemesis",
+  "built_as": "1.2.8", "version_code": 42, "private_inputs": [],
+  "file": "com.kuhy.x/com.kuhy.x-1.2.8+42.apk", "size": 0, "sha256": "...", "signer_sha256": "...",
   "min_sdk": 26, "added": "...", "commit": "abc1234", "notes": "commit subjects since the last build"}]}]}
 ```
+
+`built_as` is the version that the APK itself shows in the Android settings.
+The builds from before 2026-12-23 show their old version there.
 
 ## The phone runs the store app
 

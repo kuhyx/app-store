@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, godot
+from . import catalog, config, godot, releases
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -35,6 +35,7 @@ class Plan:
     repo: str
     commit: str
     flavor: str = ""
+    release_name: str = ""
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -69,12 +70,6 @@ def application_id(app_dir: Path) -> str:
             if match:
                 return match.group(1)
     raise BuildError(f"no applicationId in {app_dir}/android/app/build.gradle(.kts)")
-
-
-def pubspec_version(app_dir: Path) -> str:
-    text = (app_dir / "pubspec.yaml").read_text(encoding="utf-8")
-    match = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)", text, re.MULTILINE)
-    return match.group(1) if match else "1.0.0"
 
 
 def repo_name(root: Path) -> str:
@@ -123,8 +118,8 @@ def plan(path: Path, shelf: Path) -> Plan:
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         commit += "-dirty"
     number = build_number(root, max(catalog.latest_code(shelf, package), config.phone_code(package)))
-    version = godot.version(app_dir) if godot.is_game(app_dir) else pubspec_version(app_dir)
-    return Plan(app_dir, root, package, version, number, repo_name(root), commit, flavor(root))
+    _, version, name = releases.upcoming(shelf, package)  # never the repo's own version: it stood still for months
+    return Plan(app_dir, root, package, version, number, repo_name(root), commit, flavor(root), name)
 
 
 def main_checkout(root: Path) -> Path | None:
@@ -232,7 +227,8 @@ def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None
     """Build the app at `path` and put it on the shelf; return the shelf entry."""
     shelf = shelf or config.shelf()
     p = plan(path, shelf)
-    log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit}" + (f" flavor {p.flavor}" if p.flavor else ""))
+    flavored = f" flavor {p.flavor}" if p.flavor else ""
+    log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit} ({p.release_name}){flavored}")
     copied = carry(p)
     out = Path(tempfile.mkdtemp(prefix="app-store-game-"))
     try:

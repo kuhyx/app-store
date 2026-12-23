@@ -1,0 +1,79 @@
+# Lakes, largest first
+Caspian Sea
+Lake Superior
+Lake Victoria
+Lake Huron
+Lake Michigan
+Lake Tanganyika
+Lake Baikal
+Great Bear Lake
+Lake Malawi
+Lake Erie
+Lake Winnipeg
+Lake Balkhash
+Lake Ontario
+Lake Ladoga
+Lake Maracaibo
+Lake Bangweulu
+Lake Onega
+Lake Eyre
+Lake Titicaca
+Lake Nicaragua
+Lake Athabasca
+Issyk-Kul
+Vänern
+Lake Albert
+Poyang Lake
+Lake Mweru
+Lake Taymyr
+Qinghai Lake
+Saimaa
+Dongting Lake
+Lake Khanka
+Sarygamysh Lake
+Lake Tana
+Lake Peipus
+Lake Kivu
+Tonle Sap
+Lake Tai
+Lake Edward
+Namtso
+Vättern
+Lake Zaysan
+Lake Chad
+Lake Poopó
+Lake Sevan
+Lake Champlain
+Lake Inari
+Mälaren
+Lake Managua
+Ilmen
+Pangong Tso
+Lake Balaton
+Lake Manasarovar
+Lough Neagh
+Lake Garda
+Mjøsa
+Lake Ohrid
+Lake Prespa
+Teletskoye
+Lake Neuchâtel
+Lake Maggiore
+Lake Trasimeno
+Śniardwy
+Lake Lucerne
+Lake Zurich
+Chiemsee
+Loch Lomond
+Lake Iseo
+Loch Ness
+Lake Starnberg
+Crater Lake
+Lake Lugano
+Lake Thun
+Mývatn
+West Lake
+Königssee
+Lake Nyos
+Ritsa
+Lake Bled

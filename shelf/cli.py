@@ -87,7 +87,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         return 0
     for app in data["apps"]:
         v = app["versions"][0] if app["versions"] else None
-        newest = f"{v['version_name']}+{v['version_code']} {v['added']} {v.get('commit') or ''}" if v else "-"
+        newest = f"{v['version_name']} {v.get('release_name', '')} ({v['version_code']}) {v['added']} {v.get('commit') or ''}" if v else "-"
         _say(f"{app['name']:<24} {app['package']:<36} {'public ' if app.get('public') else 'private'} {newest}")
     return 0
 

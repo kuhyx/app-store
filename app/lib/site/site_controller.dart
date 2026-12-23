@@ -48,7 +48,7 @@ class SiteStoreController extends StoreController {
     final got = installed[app.package];
     if (isOwn(app)) return AppStatus(AppState.notInstalled, latest, 'your own link');
     if (got == null) return AppStatus(AppState.notInstalled, latest, 'not downloaded yet');
-    final have = '${got.name ?? '?'} (${got.code})';
+    final have = app.labelOf(got);
     if (got.code < latest.code) return AppStatus(AppState.update, latest, 'you downloaded $have');
     return AppStatus(AppState.current, null, 'you downloaded the newest: $have');
   }

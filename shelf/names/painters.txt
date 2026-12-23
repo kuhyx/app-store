@@ -1,0 +1,73 @@
+# Painters by birth year
+Giotto
+Jan van Eyck
+Sandro Botticelli
+Hieronymus Bosch
+Leonardo da Vinci
+Albrecht Dürer
+Michelangelo
+Raphael
+Titian
+Hans Holbein
+Pieter Bruegel
+El Greco
+Caravaggio
+Peter Paul Rubens
+Frans Hals
+Artemisia Gentileschi
+Diego Velázquez
+Rembrandt
+Johannes Vermeer
+Canaletto
+Francisco Goya
+William Blake
+Katsushika Hokusai
+Caspar David Friedrich
+J. M. W. Turner
+John Constable
+Ingres
+Hiroshige
+Eugène Delacroix
+Gustave Courbet
+Édouard Manet
+James Whistler
+Edgar Degas
+Jan Matejko
+Paul Cézanne
+Claude Monet
+Berthe Morisot
+Pierre-Auguste Renoir
+Henri Rousseau
+Paul Gauguin
+Vincent van Gogh
+Georges Seurat
+Alphonse Mucha
+Gustav Klimt
+Edvard Munch
+Toulouse-Lautrec
+Wassily Kandinsky
+Henri Matisse
+Piet Mondrian
+Paul Klee
+Kazimir Malevich
+Pablo Picasso
+Edward Hopper
+Amedeo Modigliani
+Marc Chagall
+Georgia O'Keeffe
+Egon Schiele
+Joan Miró
+René Magritte
+Tamara de Lempicka
+Mark Rothko
+Salvador Dalí
+Frida Kahlo
+Francis Bacon
+Jackson Pollock
+Roy Lichtenstein
+Andy Warhol
+Yayoi Kusama
+Zdzisław Beksiński
+David Hockney
+Keith Haring
+Jean-Michel Basquiat

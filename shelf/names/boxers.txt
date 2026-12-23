@@ -1,0 +1,102 @@
+# Boxers by birth year
+John L. Sullivan
+Bob Fitzsimmons
+James J. Corbett
+Joe Gans
+James J. Jeffries
+Jack Johnson
+Jess Willard
+Sam Langford
+Stanley Ketchel
+Georges Carpentier
+Harry Greb
+Jack Dempsey
+Benny Leonard
+Gene Tunney
+Mickey Walker
+Max Schmeling
+James J. Braddock
+Primo Carnera
+Tony Canzoneri
+Max Baer
+Barney Ross
+Henry Armstrong
+Tony Zale
+Archie Moore
+Jersey Joe Walcott
+Joe Louis
+Billy Conn
+Rocky Graziano
+Sugar Ray Robinson
+Ezzard Charles
+Jake LaMotta
+Willie Pep
+Rocky Marciano
+László Papp
+Carmen Basilio
+Sonny Liston
+Ingemar Johansson
+Floyd Patterson
+Emile Griffith
+Nino Benvenuti
+Jerzy Kulej
+Muhammad Ali
+Carlos Monzón
+Ken Norton
+Joe Frazier
+George Foreman
+Larry Holmes
+Roberto Durán
+Teófilo Stevenson
+Alexis Argüello
+Leon Spinks
+Marvin Hagler
+Sugar Ray Leonard
+Michael Spinks
+Thomas Hearns
+Salvador Sánchez
+Frank Bruno
+Julio César Chávez
+Evander Holyfield
+Pernell Whitaker
+Bernard Hopkins
+Lennox Lewis
+Mike Tyson
+Chris Eubank
+Riddick Bowe
+Félix Savón
+Andrew Golota
+Roy Jones Jr.
+Kostya Tszyu
+Vitali Klitschko
+Shane Mosley
+Arturo Gatti
+Joe Calzaghe
+Félix Trinidad
+Oscar De La Hoya
+Nikolai Valuev
+Juan Manuel Márquez
+Naseem Hamed
+Wladimir Klitschko
+Erik Morales
+Tomasz Adamek
+Floyd Mayweather
+Laila Ali
+Carl Froch
+Manny Pacquiao
+Miguel Cotto
+Gennady Golovkin
+Mary Kom
+Nicola Adams
+Andre Ward
+Deontay Wilder
+Katie Taylor
+Oleksandr Usyk
+Terence Crawford
+Vasyl Lomachenko
+Tyson Fury
+Anthony Joshua
+Canelo Álvarez
+Naoya Inoue
+Gervonta Davis
+Claressa Shields

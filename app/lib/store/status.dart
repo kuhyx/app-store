@@ -48,7 +48,7 @@ AppStatus statusOf(StoreApp app, Installed? installed, int sdkInt) {
   if (installed == null) {
     return AppStatus(AppState.notInstalled, latest, 'not installed');
   }
-  final have = '${installed.name ?? '?'} (${installed.code})';
+  final have = app.labelOf(installed);
   if (installed.hidden) {
     return AppStatus(AppState.hidden, null, 'installed $have; Focuser hides it for now, updates wait until it is back');
   }

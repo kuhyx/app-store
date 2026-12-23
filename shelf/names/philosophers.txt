@@ -1,0 +1,83 @@
+# Philosophers by birth year
+Thales
+Pythagoras
+Laozi
+Confucius
+Sun Tzu
+Heraclitus
+The Buddha
+Socrates
+Democritus
+Xenophon
+Plato
+Diogenes
+Aristotle
+Chanakya
+Epicurus
+Cicero
+Lucretius
+Seneca
+Plutarch
+Marcus Aurelius
+Nagarjuna
+Augustine of Hippo
+Avicenna
+Al-Ghazali
+Averroes
+Zhu Xi
+Rumi
+Thomas Aquinas
+Ibn Khaldun
+Erasmus
+Niccolò Machiavelli
+Thomas More
+Michel de Montaigne
+Giordano Bruno
+Francis Bacon
+Thomas Hobbes
+René Descartes
+Blaise Pascal
+Baruch Spinoza
+John Locke
+Gottfried Wilhelm Leibniz
+Voltaire
+David Hume
+Jean-Jacques Rousseau
+Denis Diderot
+Adam Smith
+Immanuel Kant
+Edmund Burke
+Thomas Paine
+Friedrich Schiller
+Mary Wollstonecraft
+Hegel
+Arthur Schopenhauer
+Thomas Carlyle
+Auguste Comte
+Ralph Waldo Emerson
+John Stuart Mill
+Søren Kierkegaard
+Mikhail Bakunin
+Henry David Thoreau
+Karl Marx
+Friedrich Engels
+Herbert Spencer
+Peter Kropotkin
+William James
+Friedrich Nietzsche
+Émile Durkheim
+Henri Bergson
+Swami Vivekananda
+Max Weber
+Mahatma Gandhi
+Rosa Luxemburg
+Bertrand Russell
+Ludwig Wittgenstein
+Martin Heidegger
+Antonio Gramsci
+Jean-Paul Sartre
+Hannah Arendt
+Simone de Beauvoir
+Albert Camus
+Noam Chomsky
+Umberto Eco

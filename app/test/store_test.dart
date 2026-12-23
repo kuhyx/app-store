@@ -70,6 +70,20 @@ void main() {
       expect(statusOf(tooNew, null, 36).state, AppState.tooNew);
     });
 
+    test('a build is called by its release name, looked up by code: an old APK carries an old version name', () {
+      final app = StoreApp.fromJson(
+        demo([
+          {...version(5), 'version_name': '1.2.8', 'release_name': 'Nemesis'},
+          version(4),
+        ]),
+      );
+      String reason(int code) => statusOf(app, Installed(code: code, name: '1.0.0', signer: kuhySigner), 36).reason;
+      expect(app.latest!.label, '1.2.8 Nemesis (5)');
+      expect(reason(5), 'up to date: 1.2.8 Nemesis (5)');
+      expect(reason(4), 'installed 1.0.4 (4)');
+      expect(reason(2), 'installed 1.0.0 (2)');
+    });
+
     test('only install and update offer an action', () {
       expect(statusOf(app, null, 36).target!.code, 5);
       expect(statusOf(app, const Installed(code: 4, signer: kuhySigner), 36).actionable, isTrue);

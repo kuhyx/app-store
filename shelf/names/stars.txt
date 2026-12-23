@@ -1,0 +1,449 @@
+# Stars, nearest first
+Sun
+Proxima Centauri
+Alpha Centauri
+Barnard's Star
+Luhman 16
+Wolf 359
+Lalande 21185
+Sirius
+Luyten 726-8
+Ross 154
+Ross 248
+Epsilon Eridani
+Lacaille 9352
+Ross 128
+EZ Aquarii
+61 Cygni
+Procyon
+Struve 2398
+Groombridge 34
+Epsilon Indi
+Tau Ceti
+Luyten's Star
+Kapteyn's Star
+Lacaille 8760
+Kruger 60
+Ross 614
+Van Maanen's Star
+Wolf 1061
+Keid
+Altair
+Alsafi
+Guniibuu
+Achird
+Vega
+Fomalhaut
+Tabit
+Gar
+Chara
+Rana
+Groombridge 1830
+Añañuca
+Noquisi
+Pollux
+Alula Australis
+Zavijava
+Denebola
+Arcturus
+Muphrid
+Porrima
+Deneb Algedi
+Copernicus
+Onkaria
+Capella
+Titawin
+Alshain
+Chalawan
+Errai
+Dalim
+Sharjah
+Talitha
+Rasalhague
+Alchiba
+Alderamin
+Cervantes
+Castor
+Helvetios
+Caph
+Diadem
+Zosma
+Sheratan
+Alzirr
+Menkent
+Wasat
+Mothallah
+Tureis
+Larawag
+Hamal
+Aldebaran
+Ross 687
+Syrma
+Aljanah
+Unukalhai
+Heze
+Dziban
+Alphecca
+Koeia
+Sarin
+Zubenelgenubi
+Alrakis
+Kaewkosin
+Maru
+Kaus Borealis
+Regulus
+Graffias
+Kaffaljidhma
+Merak
+Ross 686
+Megrez
+Alsephina
+Menkalinan
+Alcor
+Tegmine
+Cebalrai
+Alioth
+Okab
+Phecda
+Ankaa
+Terebellum
+Mizar
+Danfeng
+Seginus
+Algorab
+Wazn
+Ascella
+Sabik
+Gacrux
+Cursa
+Gumala
+Algol
+Macondo
+Athebyne
+Biham
+Ebla
+Citalá
+Praecipua
+Taiyi
+Diphda
+Kurhah
+Flegetonte
+Alnasl
+Alpheratz
+Altais
+Xuange
+Ruchbah
+Rotanev
+Alnair
+Edasich
+Mönch
+Alkaid
+Cocibolca
+Natasha
+Algedi
+Sadalbari
+Yed Posterior
+Tapecue
+Alhena
+Vindemiatrix
+Zibal
+Sceptrum
+Tupi
+Nusakan
+Lusitânia
+Grumium
+Ceibo
+Misam
+Alkalurops
+Miaplacidus
+Cor Caroli
+Emiw
+Felixvarela
+Elgafar
+Beid
+Dubhe
+Dofida
+Rasalas
+Tupã
+Bubup
+Meridiana
+Fuyue
+Karaka
+Ashlesha
+Uklun
+Algieba
+Subra
+Asellus Australis
+Kochab
+Markab
+Elnath
+Pincoya
+Arkab Posterior
+Kalausi
+Nenque
+Azha
+Tania Borealis
+Kornephoros
+Alasia
+Achernar
+Kaus Australis
+Nervia
+Bélénos
+Kraz
+Ain
+Itonda
+Chamukuy
+Alrescha
+Intan
+Gienah
+Eltanin
+Alya
+Secunda Hyadum
+Nashira
+Solaris
+Alkes
+Lucilinburhuc
+Merga
+Nihal
+Skat
+Acamar
+Prima Hyadum
+Rapeto
+Gomeisa
+Salm
+Sagarmatha
+Shama
+Zubenelhakrabi
+Sadachbia
+Mesarthim
+Fawaris
+Chertan
+Mahasim
+Bharani
+Jishui
+Botein
+Alkarab
+Yed Prior
+Lilii Borea
+Yildun
+Marfik
+Revati
+Tiaki
+Nembus
+Násti
+Bunda
+Inquill
+Peacock
+Muscida
+Alphard
+Poerava
+Asellus Borealis
+Rukbat
+Libertas
+Amadioha
+Taiyangshou
+Zubeneschamali
+Khambalia
+Angetenar
+Ancha
+Acubens
+Buna
+Sika
+Kitalpha
+Timir
+Scheat
+Mirach
+Minelauva
+Castula
+Rosalíadecastro
+Izar
+Zaurak
+Homam
+Albali
+Aldhanab
+Situla
+Theemin
+Chechia
+Matar
+Adhil
+Funi
+Nekkar
+Nunki
+Schedar
+Ginan
+Tania Australis
+Tejat
+Baten Kaitos
+Haedus
+Nushagak
+Musica
+Ras Elased Australis
+Stribor
+Menkar
+Spica
+Cujam
+Uúba
+Bellatrix
+Alshat
+Sualocin
+Kang
+Veritate
+Ogma
+Phact
+Ukdah
+Zhang
+Gakyid
+Zaniah
+Adhafera
+Mimosa
+Nosaxa
+Torcular
+Intercrus
+Polaris Australis
+Brachium
+Liesma
+Aiolos
+Beemim
+Anser
+Wurren
+Mira
+Sargas
+Thuban
+Tarf
+Canopus
+Bibhā
+Arkab Prior
+Fafnir
+Tonatiuh
+Matza
+Nikawiy
+Axólotl
+Acrux
+Dabih
+Aldhibah
+Alterf
+Aldulfin
+Giausar
+Imai
+Kaus Media
+Alpherg
+Sāmaya
+Alkaphrah
+Arcalís
+Rasalgethi
+Belel
+Furud
+Marsic
+Maasym
+Asterope
+Minchir
+Hunor
+Nahn
+Celaeno
+Merope
+Rastaban
+Gudja
+Pleione
+Alsciaukat
+Atlas
+Maia
+Propus
+Mouhoun
+Uruk
+Atria
+Algenib
+Hadar
+Almach
+Mago
+Tarazed
+Formosa
+Alula Borealis
+Alcyone
+Acrab
+Electra
+Adhara
+Fumalsamakah
+Kamuy
+Illyrian
+Taygeta
+Aniara
+Segin
+Kaveh
+Sham
+Lionrock
+Polaris
+Albireo
+Hunahpú
+Ayeyarwady
+Muliphein
+Tianguan
+Xihe
+Piautos
+Iklil
+Jabbah
+Paikauhale
+Pipirima
+Pherkad
+Dschubba
+Mirzam
+Hassaleh
+Betelgeuse
+Xamidimura
+Mirfak
+Albaldah
+Dingolay
+Citadelle
+Baekdu
+Sadalmelik
+Alruba
+Sadalsuud
+Suhail
+Cih
+Antares
+Shaula
+Markeb
+Lesath
+Fang
+Meleph
+Fulu
+Avior
+Mahsati
+Felis
+Sulafat
+Bosona
+Saiph
+Alfirk
+Enif
+Mintaka
+Alniyat
+Elkurud
+Alnitak
+Hoggar
+Tianyi
+Aspidiske
+Saclateni
+Mebsuta
+Rigel
+Miram
+Sheliak
+La Superba
+Naos
+Meissa
+Atik
+Nganurganity
+Ainalrami
+Azmidi
+Menkib
+Mekbuda
+Aladfar
+Deneb
+Red Rectangle
+Wezen
+Azelfafage
+Sadr
+Cygnus X-1
+Alnilam
+Aludra
+Almaaz
+Arneb
+Hatysa

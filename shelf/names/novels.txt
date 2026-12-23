@@ -1,0 +1,137 @@
+# Novels by publication year
+The Tale of Genji
+Romance of the Three Kingdoms
+Journey to the West
+Don Quixote
+Robinson Crusoe
+Gulliver's Travels
+Candide
+The Sorrows of Young Werther
+Dangerous Liaisons
+Dream of the Red Chamber
+Sense and Sensibility
+Pride and Prejudice
+Emma
+Frankenstein
+Ivanhoe
+The Last of the Mohicans
+The Red and the Black
+The Hunchback of Notre-Dame
+Eugene Onegin
+Oliver Twist
+Dead Souls
+The Three Musketeers
+The Count of Monte Cristo
+Jane Eyre
+Wuthering Heights
+Vanity Fair
+David Copperfield
+Moby-Dick
+Uncle Tom's Cabin
+Madame Bovary
+A Tale of Two Cities
+Great Expectations
+Les Misérables
+Fathers and Sons
+Alice in Wonderland
+Crime and Punishment
+Little Women
+The Idiot
+War and Peace
+Twenty Thousand Leagues
+Middlemarch
+Around the World in Eighty Days
+The Adventures of Tom Sawyer
+Anna Karenina
+The Brothers Karamazov
+Treasure Island
+Huckleberry Finn
+Germinal
+Jekyll and Hyde
+The Doll
+The Picture of Dorian Gray
+The Time Machine
+Quo Vadis
+Dracula
+The War of the Worlds
+Heart of Darkness
+The Wizard of Oz
+The Hound of the Baskervilles
+The Call of the Wild
+Anne of Green Gables
+The Secret Garden
+In Search of Lost Time
+Ulysses
+Siddhartha
+The Magic Mountain
+The Great Gatsby
+Mrs Dalloway
+The Trial
+The Castle
+Lady Chatterley's Lover
+A Farewell to Arms
+All Quiet on the Western Front
+Brave New World
+Gone with the Wind
+The Hobbit
+Of Mice and Men
+Rebecca
+The Grapes of Wrath
+And Then There Were None
+For Whom the Bell Tolls
+The Stranger
+The Little Prince
+Animal Farm
+The Plague
+Nineteen Eighty-Four
+Narnia
+The Catcher in the Rye
+The Old Man and the Sea
+Fahrenheit 451
+Lord of the Flies
+The Lord of the Rings
+Lolita
+Doctor Zhivago
+On the Road
+Things Fall Apart
+To Kill a Mockingbird
+Catch-22
+Solaris
+A Clockwork Orange
+The Bell Jar
+Dune
+The Master and Margarita
+One Hundred Years of Solitude
+The Godfather
+Slaughterhouse-Five
+Watership Down
+Carrie
+The Shining
+The Hitchhiker's Guide
+The Neverending Story
+The Name of the Rose
+Neuromancer
+Perfume
+The Handmaid's Tale
+It
+Norwegian Wood
+The Alchemist
+The Remains of the Day
+Jurassic Park
+American Psycho
+Trainspotting
+Blood of Elves
+Fight Club
+A Game of Thrones
+Harry Potter
+Life of Pi
+The Da Vinci Code
+The Kite Runner
+Twilight
+The Girl with the Dragon Tattoo
+The Book Thief
+The Road
+Flights
+The Hunger Games
+The Martian
+Gone Girl

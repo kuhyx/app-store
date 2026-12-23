@@ -1,0 +1,48 @@
+# Newspapers by founding year
+The London Gazette
+Neue Zürcher Zeitung
+The Times
+The Observer
+New York Post
+The Guardian
+The Sunday Times
+Le Figaro
+The Times of India
+News of the World
+Chicago Tribune
+The New York Times
+The Daily Telegraph
+The Boston Globe
+Yomiuri Shimbun
+Corriere della Sera
+The Washington Post
+The Hindu
+Asahi Shimbun
+Los Angeles Times
+Financial Times
+The Wall Street Journal
+Daily Mail
+La Gazzetta dello Sport
+Daily Mirror
+Pravda
+Izvestia
+Haaretz
+Hindustan Times
+The Jerusalem Post
+Le Monde
+Süddeutsche Zeitung
+Die Welt
+Die Zeit
+L'Équipe
+Şalom
+People's Daily
+Frankfurter Allgemeine Zeitung
+Bild
+The Sun
+Charlie Hebdo
+Libération
+El País
+La Repubblica
+USA Today
+The Independent
+Novaya Gazeta

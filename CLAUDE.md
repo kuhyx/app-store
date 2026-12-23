@@ -52,6 +52,12 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   (`~/.cache/app-store/worktrees`); `sync` re-checks visibility and moves apps.
 - versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest and the code last seen on
   the phone (`~/.local/state/app-store/phone-codes/<package>`, written by `phone_deploy.sh`), at most +50 over that count.
+- Versions (kuhy 2026-12-23: "on each version release at least one digit ... shpuld chang"): `shelf/releases.py`.
+  Release n = x.y.z digits of n (128 = 1.2.8) + entry n of the app's own list (`shelf/names/*.txt`, map in
+  `names/apps.json`). pubspec's version is ignored. A new app takes a spare list by itself; better: give it a fitting
+  one in apps.json before its first release, and add a spare file when fewer than 5 are left (a test counts them).
+  Never reorder or insert in a list in use: it renames shown releases. Ledger `<shelf>/releases.json` (private), written
+  under the shelf's lock; the public page (`scripts/site_releases.py`) numbers GitHub releases from it too, by commit.
 - Every production build goes through this store (kuhy 2026-12-22): `~/.claude/scripts/phone_deploy.sh` calls
   `store.sh release --detach` and parses its `started <unit>` / `log: <path>` lines and the log's `on the shelf: <file>`
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a

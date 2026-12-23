@@ -1,0 +1,167 @@
+# Mountains, highest first
+Everest
+K2
+Kanchenjunga
+Lhotse
+Makalu
+Cho Oyu
+Dhaulagiri
+Manaslu
+Nanga Parbat
+Gasherbrum I
+Broad Peak
+Gasherbrum II
+Shishapangma
+Gyachung Kang
+Gasherbrum III
+Gasherbrum IV
+Nuptse
+Masherbrum
+Nanda Devi
+Rakaposhi
+Namcha Barwa
+Kamet
+Terich Mir
+Kongur Tagh
+Gangkhar Puensum
+Muztagh Ata
+Ismoil Somoni
+Noshaq
+Jengish Chokusu
+Chomolhari
+Pumori
+Lenin Peak
+Khan Tengri
+Machhapuchhre
+Aconcagua
+Ama Dablam
+Huascarán
+Mount Kailash
+Nevado Sajama
+Illimani
+Janq'u Uma
+Denali
+Mount Logan
+Hkakabo Razi
+Pico Cristóbal Colón
+Mount Elbrus
+Pico de Orizaba
+Mount Saint Elias
+Nevado del Huila
+Dykh-Tau
+Mount Kenya
+Shkhara
+Pico Bolívar
+Puncak Jaya
+Sabalan
+Mont Blanc
+Dufourspitze
+Mount Meru
+Dom
+Ras Dashen
+Weisshorn
+Mount Wilhelm
+Belukha Mountain
+Matterhorn
+Mount Bazardüzü
+Mount Whitney
+Mount Elbert
+Finsteraarhorn
+Aletschhorn
+Jungfrau
+Toubkal
+Mönch
+Mount Kinabalu
+Mount Aragats
+Gran Paradiso
+Piz Bernina
+Eiger
+Yushan
+Aiguille du Midi
+Monte Viso
+Cerro Chirripó
+Grossglockner
+Wildspitze
+Mount Cook
+Gunnbjørn
+Mulhacén
+Fitz Roy
+Aneto
+Monte Perdido
+Fansipan
+Cerro Torre
+Mount Emei
+Mount Wutai
+Mount Tahat
+Hoher Dachstein
+Pico da Neblina
+Zugspitze
+Ol Doinyo Lengai
+Musala
+Mount Olympus
+Corno Grande
+Maromokotro
+Triglav
+Phou Bia
+Mount Hermon
+Mount Roraima
+Korab
+Jezercë
+Half Dome
+Gjeravica
+Gerlachovský štít
+Mount Catherine
+Grauspitz
+Doi Inthanon
+Moldoveanu Peak
+Uludağ
+Rysy
+Galdhøpiggen
+Mount Ida
+Mount Parnassus
+Maglić
+Vitosha
+Mount Sinai
+Adam's Peak
+Mount Kosciuszko
+Mount Nemrut
+Kebnekaise
+Mount Pilatus
+Hoverla
+Mount Mitchell
+Mount Athos
+Mont Ventoux
+Mount Narodnaya
+Lovćen
+Mount Helicon
+Mount Amiata
+Mount Yamantau
+Mount Kumgang
+Sněžka
+Devils Tower
+Mount Tai
+Roman-Kosh
+Mount Song
+Feldberg
+Mount Lu
+Ben Nevis
+Brocken
+Sulaiman-Too
+Monte San Giorgio
+Snowdon
+Table Mountain
+Carrauntoohil
+Mount Gerizim
+Mount Hiei
+Mount of Olives
+Mount Nebo
+Monte Titano
+Corcovado
+Jabal al-Nour
+Le Morne Brabant
+Mount Tabor
+Monte Cassino
+Mount Arafat
+Sugarloaf Mountain
+Jebel Barkal
+Mount Lycabettus

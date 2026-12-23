@@ -1,0 +1,156 @@
+# Metros by opening year
+London Underground
+Athens Metro
+Chicago L
+Budapest Metro
+Glasgow Subway
+Paris Métro
+Berlin U-Bahn
+New York City Subway
+Hamburg U-Bahn
+Buenos Aires Underground
+Madrid Metro
+Barcelona Metro
+Tokyo Metro
+Osaka Metro
+Moscow Metro
+Stockholm Metro
+Toronto Subway
+Rome Metro
+Saint Petersburg Metro
+Nagoya Municipal Subway
+Lisbon Metro
+Kyiv Metro
+Milan Metro
+Montreal Metro
+Oslo Metro
+Tbilisi Metro
+Baku Metro
+Rotterdam Metro
+Beijing Subway
+Mexico City Metro
+Munich U-Bahn
+Sapporo Municipal Subway
+San Francisco BART
+Nuremberg U-Bahn
+Yokohama Municipal Subway
+Pyŏngyang Metro
+Prague Metro
+Seoul Metropolitan Subway
+São Paulo Metrô
+Kharkiv Metro
+Santiago Metro
+Brussels Metro
+Washington Metro
+Amsterdam Metro
+Kobe City Subway
+Marseille Metro
+Tashkent Metro
+Lyon Metro
+Vienna U-Bahn
+Bucharest Metro
+Hong Kong MTR
+Rio de Janeiro Metro
+Kyoto Municipal Subway
+Yerevan Metro
+Helsinki Metro
+Baltimore Metro
+Caracas Metro
+Kolkata Metro
+Miami Metrorail
+Minsk Metro
+Tianjin Metro
+Busan Metro
+Nizhny Novgorod Metro
+Porto Alegre Metro
+Recife Metro
+Belo Horizonte Metro
+Novosibirsk Metro
+Cairo Metro
+Singapore MRT
+Samara Metro
+Sendai Subway
+Valencia Metro
+Istanbul Metro
+Genoa Metro
+Lima and Callao Subway
+Los Angeles Metro Rail
+Lausanne Metro
+Yekaterinburg Metro
+Naples Metro
+Shanghai Metro
+Dnipro Metro
+Medellín Metro
+Bilbao Metro
+Warsaw Metro
+Ankara Metro
+Daegu Metropolitan Subway
+Guangzhou Metro
+Sofia Metro
+Bangkok Skytrain
+Catania Metro
+Incheon Subway
+Tehran Metro
+İzmir Metro
+Brasília Metro
+Delhi Metro
+Dalian Metro
+Chongqing Rail Transit
+Gwangju Metro
+Bangkok MRT
+Shenzhen Metro
+San Juan Tren Urbano
+Wuhan Metro
+Nanjing Metro
+Daejeon Metro
+Palma Metro
+Kaohsiung Metro
+Santo Domingo Metro
+Seville Metro
+Adana Metro
+Chengdu Metro
+Foshan Metro
+Mecca Metro
+Shenyang Metro
+Algiers Metro
+Almaty Metro
+Mashhad Urban Railway
+Bangalore Metro
+Xi'an Metro
+Hangzhou Metro
+Kunming Metro
+Suzhou Metro
+Harbin Metro
+Zhengzhou Metro
+Changsha Metro
+Mumbai Metro
+Ningbo Rail Transit
+Panama Metro
+Wuxi Metro
+Chennai Metro
+Isfahan Metro
+Jaipur Metro
+Nanchang Metro
+Qingdao Metro
+Tabriz Metro
+Dongguan Rail Transit
+Fuzhou Metro
+Hefei Metro
+Nanning Rail Transit
+Guiyang Metro
+Hyderabad Metro
+Lucknow Metro
+Shijiazhuang Metro
+Ürümqi Metro
+Changzhou Metro
+Hohhot Metro
+Jakarta MRT
+Jinan Metro
+Lanzhou Metro
+Xuzhou Metro
+Hanoi Metro
+Dhaka Metro Rail
+Quito Metro
+Ho Chi Minh City Metro
+Riyadh Metro
+Thessaloniki Metro

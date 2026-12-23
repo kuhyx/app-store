@@ -1,0 +1,52 @@
+# Deserts, largest first
+Antarctic Desert
+Arctic Desert
+Sahara
+Arabian Desert
+Gobi
+Kalahari
+Patagonian Desert
+Rub' al Khali
+Syrian Desert
+Great Basin Desert
+Chihuahuan Desert
+Great Victoria Desert
+Karakum
+Sonoran Desert
+Kyzylkum
+Taklamakan
+Great Sandy Desert
+Thar Desert
+Tanami Desert
+Simpson Desert
+Gibson Desert
+Dasht-e Margo
+Danakil Desert
+Mojave Desert
+Little Sandy Desert
+Atacama
+Namib
+Grand Erg Occidental
+Strzelecki Desert
+Dasht-e Kavir
+Betpak-Dala
+Sinai
+Dasht-e Lut
+Badain Jaran Desert
+Gurbantünggüt Desert
+Aralkum
+Tengger Desert
+Sturt Stony Desert
+Cholistan Desert
+Painted Desert
+Tirari Desert
+Negev
+Great Salt Lake Desert
+Judaean Desert
+Black Rock Desert
+Alvord Desert
+Tabernas Desert
+Tatacoa Desert
+Oleshky Sands
+Błędów Desert
+Carcross Desert

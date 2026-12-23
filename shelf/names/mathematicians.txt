@@ -1,0 +1,77 @@
+# Mathematicians and physicists by birth year
+Anaximander
+Pythagoras
+Zeno of Elea
+Euclid
+Archimedes
+Eratosthenes
+Ptolemy
+Hypatia
+Aryabhata
+Brahmagupta
+Al-Khwarizmi
+Ibn al-Haytham
+Al-Biruni
+Omar Khayyám
+Fibonacci
+Leonardo da Vinci
+Nicolaus Copernicus
+Galileo Galilei
+Johannes Kepler
+René Descartes
+Pierre de Fermat
+Evangelista Torricelli
+Blaise Pascal
+Christiaan Huygens
+Isaac Newton
+Gottfried Wilhelm Leibniz
+Edmond Halley
+Leonhard Euler
+Jean Le Rond d'Alembert
+Henry Cavendish
+Joseph-Louis Lagrange
+Pierre-Simon Laplace
+John Dalton
+Joseph Fourier
+André-Marie Ampère
+Carl Friedrich Gauss
+Georg Simon Ohm
+Charles Babbage
+Nikolai Lobachevsky
+Évariste Galois
+Ada Lovelace
+Gustav Kirchhoff
+Lord Kelvin
+Bernhard Riemann
+James Clerk Maxwell
+Lewis Carroll
+Van der Waals
+Lord Rayleigh
+Georg Cantor
+Gottlob Frege
+Sofia Kovalevskaya
+Hendrik Lorentz
+Henri Poincaré
+J. J. Thomson
+Alfred North Whitehead
+David Hilbert
+Bertrand Russell
+Albert Einstein
+Max von Laue
+Emmy Noether
+Max Born
+Erwin Schrödinger
+Srinivasa Ramanujan
+Ludwig Wittgenstein
+Enrico Fermi
+Eugene Wigner
+Paul Dirac
+John von Neumann
+Grace Hopper
+Kurt Gödel
+Subrahmanyan Chandrasekhar
+John Forbes Nash
+Roger Penrose
+Donald Knuth
+Dennis Ritchie
+Maryam Mirzakhani

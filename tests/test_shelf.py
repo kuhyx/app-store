@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from shelf import apk, build, catalog, config
+from shelf import apk, build, catalog, config, releases
 
 BADGING = """package: name='com.kuhy.demo' versionCode='7' versionName='1.2.3' platformBuildVersionName='17'
 minSdkVersion:'24'
@@ -123,6 +123,15 @@ class AddTest(unittest.TestCase):
             self.add(7)
         self.assertFalse((self.shelf / "index.json").exists())
 
+    def test_each_release_gets_the_next_number_and_name(self) -> None:
+        got = [self.add(code) for code in (7, 8)]
+        self.assertEqual([(v["version_name"], v["release"], v["built_as"]) for v in got],
+                         [("0.0.1", 1, "1.2.3"), ("0.0.2", 2, "1.2.3")])  # fmt: skip
+        self.assertNotEqual(got[0]["release_name"], got[1]["release_name"])
+        self.assertEqual(releases.upcoming(self.shelf, "com.kuhy.demo")[:2], (3, "0.0.3"))
+        catalog.remove("com.kuhy.demo", self.shelf)
+        self.assertEqual(self.add(9)["version_name"], "0.0.3")
+
     def test_newest_three_are_kept_and_older_files_deleted(self) -> None:
         for code in (1, 2, 3, 4):
             self.add(code)
@@ -204,11 +213,10 @@ class BuildTest(unittest.TestCase):
             git(self.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", msg)
         self.shelf = self.tmp / "shelf"
 
-    def test_finds_the_app_and_reads_its_id_and_version(self) -> None:
+    def test_finds_the_app_and_reads_its_id(self) -> None:
         app = build.find_app_dir(self.repo)
         self.assertEqual(app, (self.repo / "app").resolve())
         self.assertEqual(build.application_id(app), "com.kuhy.demo")
-        self.assertEqual(build.pubspec_version(app), "2.3.4")
 
     def test_no_app_is_an_error(self) -> None:
         with self.assertRaises(build.BuildError):
@@ -224,7 +232,8 @@ class BuildTest(unittest.TestCase):
 
     def test_plan(self) -> None:
         p = build.plan(self.repo, self.shelf)
-        self.assertEqual((p.package, p.version, p.build_number, p.repo), ("com.kuhy.demo", "2.3.4", 3, "demo"))
+        self.assertEqual((p.package, p.version, p.build_number, p.repo), ("com.kuhy.demo", "0.0.1", 3, "demo"))
+        self.assertTrue(p.release_name)
         self.assertFalse(p.commit.endswith("-dirty"))
 
     def test_worktree_gets_kuhys_ignored_config_and_key_for_the_build(self) -> None:

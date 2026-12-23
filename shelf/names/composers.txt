@@ -1,0 +1,117 @@
+# Composers by birth year
+Hildegard of Bingen
+Palestrina
+Claudio Monteverdi
+Jean-Baptiste Lully
+Dieterich Buxtehude
+Arcangelo Corelli
+Henry Purcell
+Antonio Vivaldi
+Georg Philipp Telemann
+Jean-Philippe Rameau
+George Frideric Handel
+Johann Sebastian Bach
+Domenico Scarlatti
+Christoph Willibald Gluck
+Joseph Haydn
+Luigi Boccherini
+Antonio Salieri
+Muzio Clementi
+Wolfgang Amadeus Mozart
+Ludwig van Beethoven
+Niccolò Paganini
+Carl Maria von Weber
+Gioachino Rossini
+Franz Schubert
+Gaetano Donizetti
+Vincenzo Bellini
+Hector Berlioz
+Mikhail Glinka
+Felix Mendelssohn
+Frédéric Chopin
+Robert Schumann
+Franz Liszt
+Richard Wagner
+Giuseppe Verdi
+Charles Gounod
+Stanisław Moniuszko
+Jacques Offenbach
+Clara Schumann
+César Franck
+Bedřich Smetana
+Anton Bruckner
+Johann Strauss
+Johannes Brahms
+Alexander Borodin
+Henryk Wieniawski
+Camille Saint-Saëns
+Georges Bizet
+Modest Mussorgsky
+Pyotr Tchaikovsky
+Antonín Dvořák
+Jules Massenet
+Edvard Grieg
+Nikolai Rimsky-Korsakov
+Gabriel Fauré
+Leoš Janáček
+Edward Elgar
+Giacomo Puccini
+Gustav Mahler
+Ignacy Jan Paderewski
+Claude Debussy
+Richard Strauss
+Carl Nielsen
+Jean Sibelius
+Erik Satie
+Scott Joplin
+Ralph Vaughan Williams
+Sergei Rachmaninoff
+Arnold Schoenberg
+Gustav Holst
+Charles Ives
+Maurice Ravel
+Manuel de Falla
+Ottorino Respighi
+Béla Bartók
+Igor Stravinsky
+Karol Szymanowski
+Anton Webern
+Alban Berg
+Heitor Villa-Lobos
+Sergei Prokofiev
+Carl Orff
+Paul Hindemith
+George Gershwin
+Francis Poulenc
+Kurt Weill
+Aaron Copland
+Joaquín Rodrigo
+Aram Khachaturian
+Dmitri Shostakovich
+Olivier Messiaen
+Samuel Barber
+John Cage
+Witold Lutosławski
+Benjamin Britten
+Leonard Bernstein
+Astor Piazzolla
+Iannis Xenakis
+György Ligeti
+Pierre Boulez
+Karlheinz Stockhausen
+Ennio Morricone
+Tōru Takemitsu
+John Williams
+Wojciech Kilar
+Krzysztof Penderecki
+Henryk Górecki
+Alfred Schnittke
+Arvo Pärt
+Steve Reich
+Philip Glass
+John Adams
+Zbigniew Preisner
+Ludovico Einaudi
+Hans Zimmer
+Max Richter
+Yann Tiersen

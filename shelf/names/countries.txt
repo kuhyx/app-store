@@ -1,0 +1,197 @@
+# Countries by calling code
+Canada
+United States
+The Bahamas
+Barbados
+Antigua and Barbuda
+Grenada
+Saint Lucia
+Dominica
+Saint Vincent and the Grenadines
+Dominican Republic
+Trinidad and Tobago
+Saint Kitts and Nevis
+Jamaica
+Egypt
+South Sudan
+Morocco
+Algeria
+Tunisia
+Libya
+The Gambia
+Senegal
+Mauritania
+Mali
+Guinea
+Ivory Coast
+Burkina Faso
+Niger
+Togo
+Benin
+Mauritius
+Liberia
+Sierra Leone
+Ghana
+Nigeria
+Chad
+Central African Republic
+Cameroon
+Cape Verde
+São Tomé and Príncipe
+Equatorial Guinea
+Gabon
+Republic of the Congo
+Democratic Republic of the Congo
+Angola
+Guinea-Bissau
+Seychelles
+Sudan
+Rwanda
+Ethiopia
+Somalia
+Djibouti
+Kenya
+Tanzania
+Uganda
+Burundi
+Mozambique
+Zambia
+Madagascar
+Zimbabwe
+Namibia
+Malawi
+Lesotho
+Botswana
+Eswatini
+Comoros
+South Africa
+Eritrea
+Greece
+Netherlands
+Belgium
+France
+Spain
+Portugal
+Luxembourg
+Ireland
+Iceland
+Albania
+Malta
+Cyprus
+Finland
+Bulgaria
+Hungary
+Turkey
+Lithuania
+Latvia
+Estonia
+Moldova
+Armenia
+Belarus
+Andorra
+Monaco
+San Marino
+Vatican City
+Ukraine
+Serbia
+Montenegro
+Kosovo
+Croatia
+Slovenia
+Bosnia and Herzegovina
+North Macedonia
+Italy
+Romania
+Switzerland
+Czech Republic
+Slovakia
+Liechtenstein
+Austria
+United Kingdom
+Sweden
+Norway
+Poland
+Germany
+Belize
+Guatemala
+El Salvador
+Honduras
+Nicaragua
+Costa Rica
+Panama
+Haiti
+Peru
+Mexico
+Cuba
+Argentina
+Brazil
+Chile
+Colombia
+Venezuela
+Bolivia
+Guyana
+Ecuador
+Paraguay
+Suriname
+Uruguay
+Malaysia
+Australia
+Indonesia
+Philippines
+New Zealand
+Singapore
+Thailand
+Timor-Leste
+Brunei
+Nauru
+Papua New Guinea
+Tonga
+Solomon Islands
+Vanuatu
+Fiji
+Palau
+Samoa
+Kiribati
+Tuvalu
+Micronesia
+Marshall Islands
+Kazakhstan
+Russia
+Japan
+South Korea
+Vietnam
+North Korea
+Cambodia
+Laos
+China
+Bangladesh
+Taiwan
+India
+Pakistan
+Afghanistan
+Sri Lanka
+Myanmar
+Maldives
+Lebanon
+Jordan
+Syria
+Iraq
+Kuwait
+Saudi Arabia
+Yemen
+Oman
+Palestine
+United Arab Emirates
+Israel
+Bahrain
+Qatar
+Bhutan
+Mongolia
+Nepal
+Iran
+Tajikistan
+Turkmenistan
+Azerbaijan
+Georgia
+Kyrgyzstan
+Uzbekistan

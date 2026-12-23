@@ -1,0 +1,113 @@
+# Inventors and scientists by birth year
+Archimedes
+Hero of Alexandria
+Cai Lun
+Zhang Heng
+Zhuge Liang
+Ibn al-Haytham
+Guido of Arezzo
+Shen Kuo
+Roger Bacon
+Johannes Gutenberg
+Leonardo da Vinci
+Gerolamo Cardano
+Gerardus Mercator
+John Napier
+Galileo Galilei
+Johannes Kepler
+Athanasius Kircher
+Otto von Guericke
+Evangelista Torricelli
+Christiaan Huygens
+Robert Hooke
+Daniel Gabriel Fahrenheit
+Anders Celsius
+Joseph Priestley
+James Watt
+Luigi Galvani
+Alessandro Volta
+Nicolas Appert
+Nicéphore Niépce
+Robert Fulton
+André-Marie Ampère
+Hans Christian Ørsted
+Humphry Davy
+David Brewster
+George Stephenson
+Charles Babbage
+Michael Faraday
+Samuel Morse
+Justus von Liebig
+Louis Braille
+Robert Bunsen
+Adolphe Sax
+Samuel Colt
+Ada Lovelace
+Werner von Siemens
+James Clerk Maxwell
+Nicolaus Otto
+Alfred Nobel
+Gottlieb Daimler
+Robert Koch
+Carl Benz
+Gabriel Lippmann
+Alexander Graham Bell
+Thomas Edison
+Otto Lilienthal
+Karl Ferdinand Braun
+George Eastman
+Paul Ehrlich
+Nikola Tesla
+Heinrich Hertz
+Konstantin Tsiolkovsky
+Rudolf Diesel
+Aleksandr Popov
+L. L. Zamenhof
+Willem Einthoven
+James Naismith
+Henry Ford
+George Washington Carver
+Gustaf Dalén
+Carl Bosch
+Guglielmo Marconi
+Ferdinand Porsche
+Alexander Fleming
+Robert H. Goddard
+Frits Zernike
+John Logie Baird
+Igor Sikorsky
+Leó Szilárd
+Kōnosuke Matsushita
+Dennis Gabor
+Enrico Fermi
+Walter Brattain
+Howard Hughes
+Ernst Ruska
+John Bardeen
+Jacques Cousteau
+Konrad Zuse
+William Shockley
+Luis Alvarez
+Wernher von Braun
+Hedy Lamarr
+Jonas Salk
+Charles Townes
+Les Paul
+Claude Shannon
+John B. Goodenough
+Jack Kilby
+Willard Boyle
+Douglas Engelbart
+George E. Smith
+Tu Youyou
+Charles K. Kao
+Akira Yoshino
+Steve Wozniak
+Paul Allen
+Shuji Nakamura
+Katalin Karikó
+Steve Jobs
+Tim Berners-Lee
+Frances Arnold
+Andre Geim
+Linus Torvalds

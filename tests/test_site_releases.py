@@ -1,12 +1,14 @@
 """The browser store's list comes from public release files only."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from scripts import site_releases as site
+from shelf import releases
 
 
 def release(tag, *assets, draft=False, body="", published="2026-12-20T00:00:00Z"):
@@ -20,6 +22,33 @@ def release(tag, *assets, draft=False, body="", published="2026-12-20T00:00:00Z"
 
 
 class SiteReleasesTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.shelf = Path(tmp.name)
+        env = mock.patch.dict(os.environ, {"APP_STORE_SHELF": tmp.name})  # never kuhy's own shelf
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_a_release_is_called_as_on_the_phone(self):
+        apps = [{"package": "com.kuhy.workout_app", "repo": "kuhyx/screen-locker", "versions": []}]
+        (self.shelf / "index.json").write_text(json.dumps({"schema": 1, "apps": apps}))
+        ledger: dict = {}
+        releases.record(ledger, "com.kuhy.workout_app", code=5, commit="a" * 7, at="t", was="1.0.0")
+        releases.save(self.shelf, ledger)
+        published = [
+            release("v1.0.0-build.9", "w-build.9.apk", published="2026-12-22T00:00:00Z") | {"target_commitish": "b" * 40},
+            release("v1.0.0-build.7", "w-build.7.apk", published="2026-12-21T00:00:00Z") | {"target_commitish": "a" * 40},
+        ]
+        for _ in range(2):  # the second build of the page takes no new number
+            got = site.app("screen-locker", published)["versions"]
+            self.assertEqual(
+                [(v["version_name"], v["release_name"], v["version_code"]) for v in got],
+                [("0.0.2", "K2", 9), ("0.0.1", "Everest", 7)],
+            )
+        self.assertEqual(len(releases.load(self.shelf)["com.kuhy.workout_app"]["releases"]), 2)
+        self.assertNotIn("release_name", site.app("no-app", published)["versions"][0])
+
     def test_app_takes_apks_of_published_releases(self):
         entry = site.app(
             "diet-guard",

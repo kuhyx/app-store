@@ -1,0 +1,102 @@
+# Economists by birth year
+Chanakya
+Ibn Khaldun
+Luca Pacioli
+Thomas Gresham
+Thomas Mun
+Jean-Baptiste Colbert
+William Petty
+Richard Cantillon
+François Quesnay
+David Hume
+Adam Smith
+Turgot
+Condorcet
+Jeremy Bentham
+Alexander Hamilton
+Thomas Malthus
+Jean-Baptiste Say
+Robert Owen
+Charles Fourier
+David Ricardo
+Sismondi
+Friedrich List
+Frédéric Bastiat
+Antoine Cournot
+John Stuart Mill
+Pierre-Joseph Proudhon
+Karl Marx
+Friedrich Engels
+Léon Walras
+William Stanley Jevons
+Henry George
+Carl Menger
+Alfred Marshall
+Francis Edgeworth
+Vilfredo Pareto
+Eugen Böhm-Bawerk
+Knut Wicksell
+Thorstein Veblen
+Max Weber
+Irving Fisher
+Rosa Luxemburg
+Arthur Pigou
+Ludwig von Mises
+Joseph Schumpeter
+John Maynard Keynes
+Karl Polanyi
+Nikolai Bukharin
+Nikolai Kondratiev
+Ragnar Frisch
+Ludwig Erhard
+Gunnar Myrdal
+Michał Kalecki
+Friedrich Hayek
+Simon Kuznets
+Oskar Morgenstern
+Jan Tinbergen
+Joan Robinson
+John Hicks
+Oskar Lange
+Wassily Leontief
+John Kenneth Galbraith
+Ronald Coase
+Maurice Allais
+Leonid Kantorovich
+Milton Friedman
+Paul Samuelson
+Herbert Simon
+Hyman Minsky
+James Buchanan
+Gérard Debreu
+Kenneth Arrow
+Robert Solow
+Alan Greenspan
+John Nash
+Gary Becker
+Reinhard Selten
+Robert Mundell
+Elinor Ostrom
+Amartya Sen
+Daniel Kahneman
+Robert Lucas
+Eugene Fama
+George Akerlof
+Muhammad Yunus
+Joseph Stiglitz
+Robert Merton
+Richard Thaler
+Robert Shiller
+Claudia Goldin
+Janet Yellen
+Leszek Balcerowicz
+Paul Krugman
+Jean Tirole
+Ben Bernanke
+Dani Rodrik
+Greg Mankiw
+Yanis Varoufakis
+Steven Levitt
+Daron Acemoglu
+Thomas Piketty
+Esther Duflo

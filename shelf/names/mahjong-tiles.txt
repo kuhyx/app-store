@@ -1,0 +1,43 @@
+# Mahjong tiles in the order of the set
+One of Dots
+Two of Dots
+Three of Dots
+Four of Dots
+Five of Dots
+Six of Dots
+Seven of Dots
+Eight of Dots
+Nine of Dots
+One of Bamboo
+Two of Bamboo
+Three of Bamboo
+Four of Bamboo
+Five of Bamboo
+Six of Bamboo
+Seven of Bamboo
+Eight of Bamboo
+Nine of Bamboo
+One of Characters
+Two of Characters
+Three of Characters
+Four of Characters
+Five of Characters
+Six of Characters
+Seven of Characters
+Eight of Characters
+Nine of Characters
+East Wind
+South Wind
+West Wind
+North Wind
+Red Dragon
+Green Dragon
+White Dragon
+Plum
+Orchid
+Chrysanthemum
+Bamboo
+Spring
+Summer
+Autumn
+Winter

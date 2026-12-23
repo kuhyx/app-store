@@ -1,0 +1,85 @@
+# Trees, A to Z
+Acacia
+Alder
+Almond
+Apple
+Araucaria
+Ash
+Aspen
+Balsa
+Banyan
+Baobab
+Bay Laurel
+Beech
+Birch
+Bristlecone Pine
+Cacao
+Camphor
+Cedar
+Cherry
+Chestnut
+Cypress
+Dogwood
+Douglas Fir
+Dragon Tree
+Ebony
+Elder
+Elm
+Eucalyptus
+Fig
+Fir
+Frankincense
+Ginkgo
+Hawthorn
+Hazel
+Hemlock
+Hickory
+Holly
+Hornbeam
+Horse Chestnut
+Ironwood
+Jacaranda
+Joshua Tree
+Judas Tree
+Juniper
+Kapok
+Larch
+Lemon
+Lilac
+Lime
+Magnolia
+Mahogany
+Mango
+Mangrove
+Maple
+Monkey Puzzle
+Mulberry
+Neem
+Oak
+Olive
+Orange
+Palm
+Pear
+Pine
+Plane
+Plum
+Pomegranate
+Poplar
+Redwood
+Rosewood
+Rowan
+Rubber Tree
+Sandalwood
+Sequoia
+Spruce
+Sycamore
+Tamarisk
+Teak
+Thuja
+Tulip Tree
+Walnut
+Wild Service Tree
+Willow
+Wisteria
+Yew
+Zelkova

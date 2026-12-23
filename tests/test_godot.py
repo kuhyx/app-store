@@ -65,10 +65,9 @@ class GodotTest(unittest.TestCase):
         self.game = make_game(self.src / "repo/game")
         subprocess.run(["git", "init", "-q", str(self.src / "repo")], check=True)
 
-    def test_a_game_is_found_with_its_package_and_version(self) -> None:
+    def test_a_game_is_found_with_its_package(self) -> None:
         self.assertEqual(build.find_app_dir(self.src / "repo"), self.game)
         self.assertEqual(build.application_id(self.game), "com.kuhy.game")
-        self.assertEqual(godot.version(self.game), "1.0.0")
         self.assertEqual([t.package for t in fleet.discover(self.src)], ["com.kuhy.game"])
 
     def test_a_game_with_no_android_preset_is_not_an_app(self) -> None:
@@ -83,7 +82,6 @@ class GodotTest(unittest.TestCase):
             self.assertIn('version/code=57\nversion/name="1.2.0"\npackage/unique_name="com.kuhy.game"', text)
             self.assertEqual(text.count("version/code="), 2)
             self.assertIn("version/code=9\n", text)
-            self.assertEqual(godot.version(self.game), "1.2.0")
             raise RuntimeError
         self.assertEqual(path.read_text(), PRESETS)
 

@@ -1,0 +1,165 @@
+# Islands, largest first
+New Guinea
+Borneo
+Baffin Island
+Sumatra
+Great Britain
+Victoria Island
+Ellesmere Island
+Sulawesi
+South Island
+Java
+North Island
+Luzon
+Newfoundland
+Mindanao
+Ireland
+Hispaniola
+Sakhalin
+Seram
+Banks Island
+Devon Island
+Alexander Island
+Axel Heiberg Island
+Melville Island
+Madura
+Marajó
+Spitsbergen
+Kyushu
+New Britain
+Taiwan
+Vancouver Island
+Timor
+Shikoku
+Halmahera
+Sumbawa
+Flores
+Samar
+Negros
+Sumba
+Mindoro
+Viti Levu
+Cape Breton Island
+Bougainville Island
+Cyprus
+Crete
+Wrangel Island
+New Ireland
+Leyte
+Zealand
+Bali
+Lombok
+Macquarie Island
+Guadalcanal
+Trinidad
+Kangaroo Island
+Socotra
+Euboea
+Mallorca
+Long Island
+Funen
+Gotland
+Saaremaa
+Réunion
+Isla de la Juventud
+Bioko
+Maui
+Jeju Island
+K'gari
+Isle of Skye
+Lesbos
+Fuerteventura
+Gran Canaria
+Oahu
+Qeshm
+Kauaʻi
+Rhodes
+Öland
+Lolland
+Okinawa
+Upolu
+Tahiti
+Hiiumaa
+Rügen
+Chios
+Ambon
+Lanzarote
+Anglesey
+São Miguel Island
+Cephalonia
+Menorca
+Terschelling
+Corfu
+Phú Quốc
+Bornholm
+Ibiza
+Guam
+Djerba
+Yakushima
+Lemnos
+Samos
+Usedom
+Naxos
+Krk
+Zakynthos
+Brač
+Komodo
+Kiritimati
+Andros
+Isle of Wight
+Jan Mayen
+Lefkada
+Karpathos
+Vlieland
+Tobago
+Hvar
+Kos
+Antigua
+Icaria
+Ko Samui
+Elba
+Paros
+Schiermonnikoog
+Samothrace
+Peter I Island
+Bear Island
+Easter Island
+Barbuda
+Mahé
+Milos
+Christmas Island
+Nantucket
+Saint Helena
+Ithaca
+Saipan
+Rodrigues
+Mykonos
+Montserrat
+Sylt
+Salamis
+Nevis
+Ascension Island
+Aegina
+Saint Martin
+Hong Kong Island
+Santorini
+Gozo
+Bouvet Island
+Patmos
+Borkum
+Sint Eustatius
+Lampedusa
+Lord Howe Island
+Saba
+Stromboli
+Capri
+Clipperton Island
+Alderney
+Jarvis Island
+Sark
+Robben Island
+Delos
+Comino
+Howland Island
+Surtsey
+Alcatraz

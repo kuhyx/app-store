@@ -1,0 +1,84 @@
+# Dog breeds, A to Z
+Afghan Hound
+Airedale
+Akita
+Alaskan Malamute
+Barbet
+Basenji
+Basset Hound
+Beagle
+Bearded Collie
+Bernese Mountain Dog
+Bichon Frise
+Bloodhound
+Border Collie
+Borzoi
+Boston Terrier
+Boxer
+Briard
+Bull Terrier
+Bulldog
+Cairn Terrier
+Cane Corso
+Chihuahua
+Chow Chow
+Cockapoo
+Cocker Spaniel
+Corgi
+Dachshund
+Dalmatian
+Doberman
+Dogo Argentino
+English Setter
+Finnish Spitz
+Fox Terrier
+French Bulldog
+German Shepherd
+Golden Retriever
+Great Dane
+Great Pyrenees
+Greyhound
+Havanese
+Husky
+Irish Setter
+Irish Wolfhound
+Italian Greyhound
+Jack Russell
+Keeshond
+Komondor
+Kuvasz
+Labrador
+Leonberger
+Lhasa Apso
+Maltese
+Mastiff
+Newfoundland
+Old English Sheepdog
+Papillon
+Pekingese
+Pointer
+Polish Lowland Sheepdog
+Pomeranian
+Poodle
+Pug
+Puli
+Rhodesian Ridgeback
+Rottweiler
+Saint Bernard
+Saluki
+Samoyed
+Schnauzer
+Scottish Terrier
+Shar Pei
+Sheltie
+Shiba Inu
+Shih Tzu
+Spitz
+Staffordshire Terrier
+Tatra Sheepdog
+Tibetan Mastiff
+Vizsla
+Weimaraner
+West Highland Terrier
+Whippet
+Yorkshire Terrier

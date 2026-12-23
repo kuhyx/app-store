@@ -1,0 +1,88 @@
+# Universities by founding year
+University of al-Qarawiyyin
+Al-Azhar University
+University of Bologna
+University of Oxford
+University of Cambridge
+University of Salamanca
+University of Padua
+Sapienza
+Charles University
+Jagiellonian University
+University of Vienna
+Heidelberg University
+Leipzig University
+University of St Andrews
+University of Glasgow
+Istanbul University
+LMU Munich
+University of Tübingen
+Uppsala University
+University of Copenhagen
+University of Geneva
+Leiden University
+University of Edinburgh
+University of Amsterdam
+University of Tartu
+Harvard University
+University of Helsinki
+Lund University
+Yale University
+Saint Petersburg State University
+University of Göttingen
+University of Pennsylvania
+Princeton University
+Columbia University
+Moscow State University
+Brown University
+Dartmouth College
+University of North Carolina
+West Point
+Humboldt University
+University of Oslo
+University of Warsaw
+University of Michigan
+University of Bonn
+University of Virginia
+Indiana University
+McGill University
+University of Buenos Aires
+University of Manchester
+University of Toronto
+King's College London
+New York University
+University of Zurich
+University of Kyiv
+University of London
+Duke University
+University of Sydney
+ETH Zurich
+University of Calcutta
+MIT
+Cornell University
+Technical University of Munich
+University of California
+Berkeley
+Boston University
+Sciences Po
+Johns Hopkins University
+University of Tokyo
+University of Southern California
+Stanford University
+University of Chicago
+Caltech
+London School of Economics
+Kyoto University
+Peking University
+National University of Singapore
+Imperial College London
+Cairo University
+University of British Columbia
+Tsinghua University
+Goethe University Frankfurt
+Hebrew University of Jerusalem
+UCLA
+University of Hamburg
+Central European University
+Nanyang Technological University
+Paris-Saclay University

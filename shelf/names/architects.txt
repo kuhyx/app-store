@@ -1,0 +1,81 @@
+# Architects by birth year
+Imhotep
+Ictinus
+Vitruvius
+Apollodorus of Damascus
+Anthemius of Tralles
+Arnolfo di Cambio
+Filippo Brunelleschi
+Leon Battista Alberti
+Donato Bramante
+Mimar Sinan
+Vignola
+Andrea Palladio
+Inigo Jones
+Gian Lorenzo Bernini
+François Mansart
+Francesco Borromini
+Christopher Wren
+Tylman van Gameren
+Fischer von Erlach
+Nicholas Hawksmoor
+Jacques-Germain Soufflot
+Robert Adam
+Claude Nicolas Ledoux
+John Nash
+John Soane
+Karl Friedrich Schinkel
+Charles Barry
+Gottfried Semper
+Haussmann
+Viollet-le-Duc
+Charles Garnier
+Gustave Eiffel
+Otto Wagner
+Antoni Gaudí
+Louis Sullivan
+Victor Horta
+Frank Lloyd Wright
+Charles Rennie Mackintosh
+Peter Behrens
+Adolf Loos
+Walter Gropius
+Mies van der Rohe
+Erich Mendelsohn
+Le Corbusier
+Gerrit Rietveld
+Alvar Aalto
+Louis Kahn
+Marcel Breuer
+Luis Barragán
+Philip Johnson
+Charles Eames
+Oscar Niemeyer
+Eero Saarinen
+Kenzō Tange
+I. M. Pei
+Jørn Utzon
+Frei Otto
+Hundertwasser
+Frank Gehry
+Arata Isozaki
+Aldo Rossi
+Richard Rogers
+Richard Meier
+Michael Graves
+Norman Foster
+Rafael Moneo
+Renzo Piano
+Tadao Ando
+Peter Zumthor
+Rem Koolhaas
+Daniel Libeskind
+Zaha Hadid
+Jacques Herzog
+Santiago Calatrava
+David Chipperfield
+Kengo Kuma
+Kazuyo Sejima
+Shigeru Ban
+David Adjaye
+Bjarke Ingels

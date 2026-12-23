@@ -18,6 +18,7 @@ class StoreVersion {
     required this.size,
     required this.sha256,
     required this.signer,
+    this.releaseName = '',
     this.minSdk,
     this.added,
     this.commit,
@@ -31,6 +32,7 @@ class StoreVersion {
     size: (j['size'] as num?)?.toInt() ?? 0,
     sha256: j['sha256'] as String? ?? '',
     signer: j['signer_sha256'] as String? ?? '',
+    releaseName: j['release_name'] as String? ?? '',
     minSdk: (j['min_sdk'] as num?)?.toInt(),
     added: DateTime.tryParse(j['added'] as String? ?? ''),
     commit: j['commit'] as String?,
@@ -43,13 +45,16 @@ class StoreVersion {
   final int size;
   final String sha256;
   final String signer;
+
+  /// The release's own name (`shelf/releases.py`), e.g. the 128th asteroid for release 1.2.8 of Todo.
+  final String releaseName;
   final int? minSdk;
   final DateTime? added;
   final String? commit;
   final String notes;
 
   /// A link the visitor of the browser build added has no build number.
-  String get label => code > 0 ? '$name ($code)' : name;
+  String get label => [name, if (releaseName.isNotEmpty) releaseName, if (code > 0) '($code)'].join(' ');
 }
 
 class StoreApp {
@@ -73,6 +78,14 @@ class StoreApp {
   final String? repo;
   final String? icon;
   final List<StoreVersion> versions;
+
+  /// What to call the build on the phone: the shelf's label for its code, since an old APK carries an old version name.
+  String labelOf(Installed installed) {
+    for (final v in versions) {
+      if (v.code == installed.code) return v.label;
+    }
+    return '${installed.name ?? '?'} (${installed.code})';
+  }
 
   StoreVersion? get latest => versions.isEmpty ? null : versions.first;
 }

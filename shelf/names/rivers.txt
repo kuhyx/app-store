@@ -1,0 +1,123 @@
+# Rivers, longest first
+Amazon
+Nile
+Yangtze
+Yellow River
+Paraná
+Congo
+Mekong
+Lena
+Irtysh
+Niger
+Mississippi
+Missouri
+Ob
+Volga
+Yenisei
+Salween
+Yukon
+Indus
+Rio Grande
+Brahmaputra
+Danube
+Amur
+São Francisco
+Euphrates
+Paraguay
+Amu Darya
+White Nile
+Murray
+Ganges
+Tocantins
+Ural
+Pearl River
+Arkansas
+Colorado
+Dnieper
+Kasai
+Rio Negro
+Syr Darya
+Orange River
+Irrawaddy
+Orinoco
+Kolyma
+Columbia
+Chenab
+Don
+Tigris
+Pechora
+Uruguay
+Blue Nile
+Angara
+Limpopo
+Mackenzie
+Indigirka
+Okavango
+Ohio
+Magdalena
+Oka
+Volta
+Darling
+Godavari
+Madeira
+Sutlej
+Yamuna
+Benue
+Kura
+Kızılırmak
+Dniester
+Krishna
+Rhine
+Gambia
+Elbe
+Aras
+Ubangi
+Donets
+Senegal
+Vistula
+Daugava
+Tagus
+Loire
+Tisza
+Prut
+Meuse
+Sava
+Neman
+Ebro
+Douro
+Kuban
+Oder
+Yalu
+Rhône
+Warta
+Seine
+Northern Dvina
+Drava
+Potomac
+Guadalquivir
+Po
+Garonne
+Terek
+Delaware
+Moselle
+Main
+Inn
+Moskva
+Hudson
+Weser
+Vltava
+Adige
+Tiber
+Spree
+Bío Bío
+Chao Phraya
+Neckar
+Scheldt
+Severn
+Thames
+Aare
+Isar
+Jordan River
+Shatt al-Arab
+Neva
+Rubicon

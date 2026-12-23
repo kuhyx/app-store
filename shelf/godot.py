@@ -64,12 +64,6 @@ def package(app_dir: Path) -> str:
     return name
 
 
-def version(app_dir: Path) -> str:
-    """Return the preset's version/name, else project.godot's config/version, else 1.0.0."""
-    project = (app_dir / "project.godot").read_text(encoding="utf-8")
-    return _option(_preset_text(app_dir), "version/name") or _option(project, "config/version") or "1.0.0"
-
-
 @contextlib.contextmanager
 def stamped(app_dir: Path, name: str, code: int) -> Iterator[None]:
     """Hold the versionCode and version name in the Android preset, then put the file's own text back.
