@@ -1,0 +1,9 @@
+[Unit]
+Description=Title kuhy's GitHub app releases with their store version and name
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/src/app-store/scripts/github_titles.py
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=600

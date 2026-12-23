@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from shelf import catalog, config
@@ -58,6 +59,14 @@ def version(release: dict, asset: dict) -> dict:
     }
 
 
+def commit_of(repo: str, release: dict) -> str:
+    """The release's commit. One made by hand names a branch (`main`), which stands for no build: ask for its tag's."""
+    target = release.get("target_commitish") or ""
+    if not target or re.fullmatch(r"[0-9a-f]{40}", target):
+        return target
+    return json.loads(gh("api", f"repos/{OWNER}/{repo}/commits/{quote(release['tag_name'], safe='')}"))["sha"]
+
+
 def number(repo: str, found: list[tuple[dict, dict]], shelf: Path) -> None:
     """Give each (release, version) its number and name from the shelf's ledger; one it lacks takes the next number.
 
@@ -65,14 +74,16 @@ def number(repo: str, found: list[tuple[dict, dict]], shelf: Path) -> None:
     """
     if not (shelf / config.INDEX).is_file():
         return
+    packages = [a["package"] for a in catalog.load(shelf)["apps"] if a.get("repo") == f"{OWNER}/{repo}"]
+    if len(packages) != 1:
+        return
+    known = {r.get("tag") for r in ledger_of.load(shelf).get(packages[0], {}).get("releases", [])}
+    commits = {r["tag_name"]: "" if r["tag_name"] in known else commit_of(repo, r) for r, _ in found}
     with catalog.locked(shelf):
-        packages = [a["package"] for a in catalog.load(shelf)["apps"] if a.get("repo") == f"{OWNER}/{repo}"]
-        if len(packages) != 1:
-            return
         ledger = ledger_of.load(shelf)
         for release, entry in found:
             got = ledger_of.of_tag(
-                ledger, packages[0], tag=release["tag_name"], commit=release.get("target_commitish") or "",
+                ledger, packages[0], tag=release["tag_name"], commit=commits[release["tag_name"]],
                 at=entry["added"], was=entry["version_name"],
             )  # fmt: skip
             entry |= {"version_name": got["version_name"], "release_name": got["release_name"]}

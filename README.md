@@ -83,6 +83,10 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - To choose a list for a new app, add it to that file before the first release.
 - `releases.json` on the shelf holds each release of each app, and the web can not read it.
 - A build that fails takes no number.
+- `scripts/github_titles.py` gives the app releases on GitHub the same number and name as their title.
+- A timer in `systemd/` runs it every 15 minutes, at most 50 titles a run. The tags stay as CI made them.
+- To install it: `systemctl --user enable --now ~/src/app-store/systemd/app-store-github-titles.timer`.
+- Its service needs a link too: `systemctl --user link ~/src/app-store/systemd/app-store-github-titles.service`.
 
 ### A repo can pick its kind of build
 

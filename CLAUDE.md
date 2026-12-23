@@ -58,6 +58,8 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   one in apps.json before its first release, and add a spare file when fewer than 5 are left (a test counts them).
   Never reorder or insert in a list in use: it renames shown releases. Ledger `<shelf>/releases.json` (private), written
   under the shelf's lock; the public page (`scripts/site_releases.py`) numbers GitHub releases from it too, by commit.
+  GitHub titles: `scripts/github_titles.py` (timer `app-store-github-titles`, units linked from `systemd/`) sets
+  `1.2.4 Alkeste (199)` on every APK release of a kuhyx repo; CI keeps making the tags and never knows the number.
 - Every production build goes through this store (kuhy 2026-12-22): `~/.claude/scripts/phone_deploy.sh` calls
   `store.sh release --detach` and parses its `started <unit>` / `log: <path>` lines and the log's `on the shelf: <file>`
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a
