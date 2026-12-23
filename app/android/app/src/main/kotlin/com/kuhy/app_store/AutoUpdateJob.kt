@@ -97,6 +97,7 @@ class AutoUpdateJob : JobService() {
             missed = missed || params.jobId == NOW_ID
             return false
         }
+        runCatching { InstallReceiver.dropLeftovers(applicationContext) }
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)

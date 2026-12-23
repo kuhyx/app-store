@@ -21,7 +21,8 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
   AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
-  `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
+  `InstallReceiver.kt` takes the session result; each background run drops the store's sessions left over 10 minutes.
+  Tests share fakes in `test/support.dart`.
 - A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the
   list and tapped installs; automatic updates stay on Wi-Fi. Android allows it only because focus-owner's DNS filter
   VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).

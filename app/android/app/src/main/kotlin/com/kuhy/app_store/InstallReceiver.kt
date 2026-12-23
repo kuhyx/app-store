@@ -17,6 +17,22 @@ class InstallReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION = "com.kuhy.app_store.INSTALL_STATUS"
         val pending = ConcurrentHashMap<Int, Pending>()
+        private const val LEFTOVER_MS = 10 * 60 * 1000L
+
+        /**
+         * Drops the store's sessions nobody waits for any more: the process ended during the wait, or Android's dialog
+         * was never answered. Each keeps a whole APK on the phone for days (nine of them on kuhy's, 2026-12-23), and
+         * only the app that made a session may drop it. A young one may still be going in.
+         */
+        fun dropLeftovers(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+            val installer = context.packageManager.packageInstaller
+            val now = System.currentTimeMillis()
+            for (session in installer.mySessions) {
+                if (pending.containsKey(session.sessionId) || now - session.createdMillis < LEFTOVER_MS) continue
+                runCatching { installer.abandonSession(session.sessionId) }
+            }
+        }
     }
 
     /** `auto`: nobody asked for this install, so it never opens a dialog. */
