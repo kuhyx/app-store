@@ -46,8 +46,11 @@ def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None,
     slug = slug or re.sub(r"[^a-zA-Z0-9]+", "-", path.name).strip("-") or "app"
     unit = f"app-store-{slug}-{time.strftime('%Y%m%d%H%M%S')}"
     log = STATE / f"{unit}.log"
+    # Behind the desktop for the CPU and the disk: in the default app.slice a release build ran level with
+    # kuhy's own windows (2026-12-23).
     cmd = [
         "systemd-run", "--user", "--collect", f"--unit={unit}", f"--working-directory={path}",
+        "--slice=capped.slice", "--property=Nice=19", "--property=IOSchedulingClass=idle",
         f"--property=StandardOutput=append:{log}", f"--property=StandardError=append:{log}",
         *(f"--setenv={k}={os.environ[k]}" for k in PASS_ENV if k in os.environ),
         *(f"--setenv={k}={v}" for k, v in os.environ.items() if k.startswith(("APP_STORE_", "TODOIMPL_"))),
