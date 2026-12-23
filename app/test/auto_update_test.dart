@@ -131,6 +131,34 @@ void main() {
     expect(bridge.notes, isEmpty);
   });
 
+  test('the background run leaves an open store for later, before the download, and goes on with the apps', () async {
+    bridge
+      ..have = {selfPackage: old, 'com.kuhy.demo': old}
+      ..inUse.add(selfPackage);
+    final c = make();
+    await backgroundUpdate(c);
+    expect(bridge.installs, ['com.kuhy.demo']);
+    expect(c.waiting, isTrue);
+    expect(c.jobs, isEmpty);
+    expect(await Rest.take(), isNull);
+
+    bridge.inUse.clear();
+    await backgroundUpdate(c);
+    expect(bridge.installs, ['com.kuhy.demo', selfPackage]);
+    expect(c.waiting, isFalse);
+  });
+
+  test('a store opened during its own download waits too, and shows no error', () async {
+    bridge
+      ..have = {selfPackage: old}
+      ..installResult = appInUse;
+    final c = make();
+    await backgroundUpdate(c);
+    expect(c.waiting, isTrue);
+    expect(c.jobs, isEmpty);
+    expect(bridge.notes, isEmpty);
+  });
+
   test('an app Focuser hides is on the phone: no Install, and no update until it is back', () async {
     bridge.have = {'com.kuhy.demo': const Installed(code: 1, signer: kuhySigner, hidden: true)};
     final c = make();

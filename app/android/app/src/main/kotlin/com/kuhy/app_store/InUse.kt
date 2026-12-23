@@ -21,7 +21,9 @@ class InUse(private val context: Context) {
             runCatching { context.packageManager.getInstallSourceInfo(pkg).installingPackageName }.getOrNull() ==
             context.packageName
         when {
-            pkg == context.packageName -> answer(true)
+            // From its window: in front by definition, and Focuser opens it again. The background job must not close
+            // a window kuhy is looking at.
+            pkg == context.packageName -> answer(context is Activity || !MainActivity.onScreen)
             // Android counts who holds a service of the app, and it holds Focuser's VPN for good: always "in use".
             // Focuser starts again on its own, so only its open window counts, and it knows that itself.
             pkg == Owner.PACKAGE -> answer(context is Activity || !screenOn || Owner.closed(context))

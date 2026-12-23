@@ -9,6 +9,23 @@ import io.flutter.embedding.engine.FlutterEngine
 
 /** The store's window: serves `app_store/pm` (PmChannel) and keeps the background updates scheduled. */
 class MainActivity : FlutterActivity() {
+    companion object {
+        /** The window can be seen: AutoUpdateJob, in this same process, then leaves the store's own update for later. */
+        @Volatile
+        var onScreen = false
+            private set
+    }
+
+    override fun onStart() {
+        super.onStart()
+        onScreen = true
+    }
+
+    override fun onStop() {
+        onScreen = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AutoUpdateJob.schedule(this)

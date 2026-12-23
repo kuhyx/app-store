@@ -166,9 +166,17 @@ class StoreController extends ChangeNotifier {
   Future<void> _selfFirst(Rest rest, {required bool auto}) async {
     final self = updatable.where((a) => a.package == selfPackage).firstOrNull;
     if (self == null) return;
+    if (auto && !await bridge.free(selfPackage)) {
+      waiting = true;
+      return;
+    }
     await rest.save();
-    await install(self, self.latest!, auto: auto);
+    final failed = await install(self, self.latest!, auto: auto);
     await rest.clear(); // Still here: it did not go in.
+    if (failed == appInUse) {
+      waiting = true;
+      _set(selfPackage, null); // Not a failure to show.
+    }
   }
 
   /// Update every app the shelf has newer, one at a time, the store itself first (kuhy, 2026-12-22): it closes,

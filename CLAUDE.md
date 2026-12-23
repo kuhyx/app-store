@@ -17,9 +17,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, unmetered; at once on a push) runs Dart's `autoUpdateMain` in a
   windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
   or itself), one notification names the rest. An auto install must never open a dialog or a settings page.
-  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). Never ask Android whether
-  focus-owner is in use: it holds the VPN, so the answer is always yes; ask focus-owner
-  (`Owner.closed`). An app Focuser hides shows `Hidden`.
+  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). An app whose service Android holds always counts
+  as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
+  AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   `InstallReceiver.kt` takes the session result. Tests share fakes in `test/support.dart`.
 - A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the

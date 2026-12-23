@@ -266,13 +266,12 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
                 val intent = Intent(context, InstallReceiver::class.java).setAction(InstallReceiver.ACTION)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 val sender = PendingIntent.getBroadcast(context, id, intent, flags).intentSender
-                // The store's own update from its window: it is in front by definition, and Focuser opens it again.
-                val ownWindow = target == packageName && context is Activity
-                // Only the installer of record may ask whether an app is in use. Not for Focuser: Android holds its
-                // VPN, so it counts as visible for good and the wait ran out each time (kuhy's phone, 2026-12-23);
-                // InUse has asked Focuser itself just before.
-                if (auto && !ownWindow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                    target != null && target != Owner.PACKAGE && installedByUs(target)
+                // Only the installer of record may ask whether an app is in use. Not for Focuser and the store: an app
+                // whose service Android holds counts as visible, and it holds Focuser's VPN for good and the store's
+                // AutoUpdateJob right now, so the wait ran out each time (kuhy's phone, 2026-12-23). InUse has asked
+                // the two themselves just before.
+                if (auto && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                    target != null && target != Owner.PACKAGE && target != packageName && installedByUs(target)
                 ) {
                     // Not the GENTLE_UPDATE preset: it also counts an app that is not even running as in use at
                     // times (seen on API 36), and the update then never goes in. InUse has looked at foreground
