@@ -90,7 +90,8 @@ def app(repo: str, releases: list[dict], shelf: Path | None = None) -> dict | No
         return None
     found.sort(key=lambda pair: pair[1]["added"])
     number(repo, found, shelf or config.shelf())
-    versions = [entry for _, entry in reversed(found)]
+    # Some repos tag one build twice (v1.0.253 and v1.0.253-build.350): it is one version here.
+    versions = list({(v["version_name"], v["version_code"]): v for _, v in found}.values())[::-1]
     return {
         "package": PACKAGES.get(repo, repo),
         "name": title(repo),

@@ -47,6 +47,8 @@ class SiteReleasesTest(unittest.TestCase):
                 [("0.0.2", "K2", 9), ("0.0.1", "Everest", 7)],
             )
         self.assertEqual(len(releases.load(self.shelf)["com.kuhy.workout_app"]["releases"]), 2)
+        twice = [*published, published[0] | {"tag_name": "v1.0.0"}]
+        self.assertEqual(len(site.app("screen-locker", twice)["versions"]), 2)
         self.assertNotIn("release_name", site.app("no-app", published)["versions"][0])
 
     def test_app_takes_apks_of_published_releases(self):
