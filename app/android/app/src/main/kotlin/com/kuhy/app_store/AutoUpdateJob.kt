@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -98,6 +99,7 @@ class AutoUpdateJob : JobService() {
             return false
         }
         runCatching { InstallReceiver.dropLeftovers(applicationContext) }
+            .onFailure { Log.w("AppStore", "leftover sessions", it) }
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)

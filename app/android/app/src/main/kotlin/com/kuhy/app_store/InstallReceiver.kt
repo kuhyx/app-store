@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.ConcurrentHashMap
 
@@ -29,8 +30,12 @@ class InstallReceiver : BroadcastReceiver() {
             val installer = context.packageManager.packageInstaller
             val now = System.currentTimeMillis()
             for (session in installer.mySessions) {
-                if (pending.containsKey(session.sessionId) || now - session.createdMillis < LEFTOVER_MS) continue
+                // The getter by name: `session.createdMillis` compiles to a field Android 17 no longer has.
+                val age = now - session.getCreatedMillis()
+                if (pending.containsKey(session.sessionId) || age < LEFTOVER_MS) continue
                 runCatching { installer.abandonSession(session.sessionId) }
+                    .onSuccess { Log.i("AppStore", "dropped session ${session.sessionId}, ${age / 60000} min old") }
+                    .onFailure { Log.w("AppStore", "session ${session.sessionId} stays", it) }
             }
         }
     }
