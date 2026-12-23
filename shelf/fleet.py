@@ -31,14 +31,14 @@ def src_root() -> Path:
 
 
 def discover(src: Path | None = None) -> list[Target]:
-    """Every Flutter app with android/ under `src` whose applicationId is one of kuhy's (one per package)."""
+    """Every Flutter app and Godot game under `src` that builds for Android as one of kuhy's packages (one per package)."""
     src = src or src_root()
     found: dict[str, Target] = {}
     for dirpath, dirnames, _ in os.walk(src):
         here = Path(dirpath)
         depth = len(here.relative_to(src).parts)
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")) if depth < DEPTH else []
-        if here.name == "example" or not ((here / "pubspec.yaml").is_file() and (here / "android/app").is_dir()):
+        if here.name == "example" or not build.is_app(here):
             continue  # a package's example/ app is a demo, not one of kuhy's apps
         package = build.application_id(here)
         if not package.startswith(config.PREFIXES) or package in found:

@@ -30,6 +30,7 @@ scripts/store.sh where
 - Then it adds the APK to the shelf.
 - It finds the `Flutter` app at the path or at `<path>/app`.
 - It also tries each folder one step down.
+- It finds a `Godot` game there too, when `export_presets.cfg` has an `Android` preset.
 - It runs this build: `flutter build apk --release --target-platform=android-arm64`.
 - A build takes more time than one tool call of 60 `s`.
 - So `--detach` runs it as a `systemd` job and prints the log path.
@@ -48,6 +49,16 @@ It takes `android/key.properties` and `google-services.json`.
 It takes small files in `lib/` and `assets/` too.
 It drops the copies when the build ends.
 With no `key.properties`, it takes `~/.android/release/key.properties`.
+
+### `release` builds `Godot` games too
+
+- It sets the `versionCode` in `export_presets.cfg` for the build and then puts the old text back.
+- It runs `tools/export_build.sh --android <folder>` when the repo has that script.
+- If not, it runs `godot --export-release` with the `Android` preset.
+- It signs the APK with kuhy's release key.
+- It keeps the engine in the APK with no compression, so the phone does not hold it two times.
+- A folder that Git does not track, such as the art of `herosi`, can be a link in kuhy's checkout.
+- `release` makes the same link in the worktree.
 
 ### `release` picks the `versionCode`
 
@@ -88,7 +99,7 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - The APK lacks kuhy's release key as its signer.
 - The key has the `SHA-256` hash `9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846`.
 - Android needs the same key on an update as on the app it has.
-- The package lacks one of kuhy's names: `com.kuhy.`, `dev.kuhy.` or `com.kadonoakari`.
+- The package lacks one of kuhy's names: `com.kuhy.`, `dev.kuhy.`, `com.kadonoakari` or `io.itch.kuhyx.`.
 - This way the store can not get round focus mode.
 - The shelf has that `versionCode` for the app now.
 

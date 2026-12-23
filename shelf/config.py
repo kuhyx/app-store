@@ -15,7 +15,8 @@ HOME = Path.home()
 KUHY_SIGNER = "9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846"
 
 # Only kuhy's own packages: the store must never become a way to sideload anything else past focus mode.
-PREFIXES = ("com.kuhy.", "dev.kuhy.", "com.kadonoakari")
+# io.itch.kuhyx. is his itch.io name (herosi).
+PREFIXES = ("com.kuhy.", "dev.kuhy.", "com.kadonoakari", "io.itch.kuhyx.")
 
 KEEP = 3  # versions kept per app; older APK files are deleted from the shelf
 INDEX = "index.json"

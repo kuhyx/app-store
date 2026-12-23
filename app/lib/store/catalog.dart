@@ -5,7 +5,7 @@ library;
 const kuhySigner = '9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846';
 
 /// Package prefixes the store will install: kuhy's own apps only, never a way around focus mode.
-const kuhyPrefixes = ['com.kuhy.', 'dev.kuhy.', 'com.kadonoakari'];
+const kuhyPrefixes = ['com.kuhy.', 'dev.kuhy.', 'com.kadonoakari', 'io.itch.kuhyx.'];
 
 /// The store itself, on its own shelf.
 const selfPackage = 'com.kuhy.app_store';

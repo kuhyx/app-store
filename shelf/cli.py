@@ -105,8 +105,8 @@ def cmd_where(_: argparse.Namespace) -> int:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="store.sh", description="kuhy's app store shelf")
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("release", help="build a Flutter app's release APK and put it on the shelf")
-    r.add_argument("path", help="the repo, or its Flutter app folder")
+    r = sub.add_parser("release", help="build a Flutter app's or Godot game's release APK and put it on the shelf")
+    r.add_argument("path", help="the repo, or its app or game folder")
     r.add_argument("--abi", default="android-arm64", help="flutter --target-platform (default: the Pixel's)")
     r.add_argument("--detach", action="store_true", help="run as a systemd user unit and return at once")
     r.set_defaults(func=cmd_release)

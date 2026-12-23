@@ -7,10 +7,15 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `add`, `list`, `remove`,
   `where`. aapt2/apksigner from the newest Android build-tools read the APK. Every index change runs under the
   shelf's flock with atomic writes.
+- `shelf/godot.py`: games (kuhy 2026-12-23: "i dont see games available in app store"). Found by an Android preset in
+  `export_presets.cfg`; versionCode stamped there for the build; a repo's `tools/export_build.sh --android` wins over
+  plain `godot`; repacked (engine uncompressed) and signed here, whatever key Godot used. A phone copy signed with a debug
+  key takes no shelf build: never uninstall it (saves), `adb install -r` once an APK signed with both keys and a
+  lineage (`~/.android/release/*-to-release.lineage`, `apksigner sign --lineage`), versionCode below the shelf's.
 - Shelf: `<dufs serve-path>/apps` (= `/home/kuhy/data/cloud/apps`), served at `https://kuhy-cloud.duckdns.org/apps/`.
   `APP_STORE_SHELF`, `APP_STORE_SIGNER=any`, `APP_STORE_DEFINES` override it in tests.
 - Only APKs signed with kuhy's release key (`9dcc2e6c...f846`, same as `phone_deploy.sh`) and packages
-  `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` go on the shelf; keep both checks (the store must never
+  `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` / `io.itch.kuhyx.` go on the shelf; keep both checks (the store must never
   become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
   `lib/ui/` pages. Kotlin `PmChannel.kt` is the PackageInstaller bridge, channel `app_store/pm`;
