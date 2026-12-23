@@ -72,7 +72,10 @@ def version(app_dir: Path) -> str:
 
 @contextlib.contextmanager
 def stamped(app_dir: Path, name: str, code: int) -> Iterator[None]:
-    """Hold the versionCode and version name in the Android preset, then put the file's own text back."""
+    """Hold the versionCode and version name in the Android preset, then put the file's own text back.
+
+    Git does not look at the file meanwhile: kado-no-akari shows its commit in the game, and it read "-dirty".
+    """
     path = app_dir / PRESETS
     before = path.read_text(encoding="utf-8")
     preset = _preset_text(app_dir)
@@ -82,11 +85,19 @@ def stamped(app_dir: Path, name: str, code: int) -> Iterator[None]:
         raise BuildError(f"the Android preset in {path} has no options")
     options = re.sub(r"^version/(code|name)=.*\n", "", options, flags=re.MULTILINE)
     options = f'\nversion/code={code}\nversion/name="{name}"\n{options.lstrip()}'
+    _git_looks_away(path, True)
     path.write_text(before[: span[0]] + head + sep + options + before[span[1] :], encoding="utf-8")
     try:
         yield
     finally:
         path.write_text(before, encoding="utf-8")
+        _git_looks_away(path, False)
+
+
+def _git_looks_away(path: Path, away: bool) -> None:
+    """Set or clear Git's assume-unchanged mark; a file Git does not track needs none."""
+    flag = "--assume-unchanged" if away else "--no-assume-unchanged"
+    subprocess.run(["git", "update-index", flag, path.name], cwd=path.parent, capture_output=True, check=False)
 
 
 def environment(state: Path) -> dict[str, str]:

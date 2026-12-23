@@ -87,6 +87,19 @@ class GodotTest(unittest.TestCase):
             raise RuntimeError
         self.assertEqual(path.read_text(), PRESETS)
 
+    def test_the_stamp_leaves_the_checkout_clean_for_git(self) -> None:
+        def git(*args: str) -> str:
+            cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args]
+            return subprocess.run(cmd, cwd=self.game, check=True, capture_output=True, text=True).stdout
+
+        git("add", ".")
+        git("commit", "-qm", "game")
+        with godot.stamped(self.game, "1.2.0", 57):
+            git("diff", "--quiet", "HEAD")
+        self.assertEqual(git("status", "--porcelain"), "")
+        (self.game / "export_presets.cfg").write_text("changed")
+        self.assertIn("export_presets.cfg", git("status", "--porcelain"))
+
     def test_the_repos_own_exporter_is_used_when_it_knows_android(self) -> None:
         root = self.src / "repo"
         self.assertEqual(godot.commands(self.game, root, self.tmp)[-1][-3:], ["--export-release", "Android", f"{self.tmp}/game.apk"])
