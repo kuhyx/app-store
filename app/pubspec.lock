@@ -102,7 +102,7 @@ packages:
     description:
       path: design_system
       ref: "design_system-v0.6.2"
-      resolved-ref: "6632c555382878b01a2cd0db54b07c993255db5e"
+      resolved-ref: "233fd75206ab3d542bd54beede268eabba9ea479"
       url: "https://github.com/kuhyx/utils"
     source: git
     version: "0.6.2"
