@@ -74,25 +74,23 @@ class _VersionCard extends StatelessWidget {
       if (version.size > 0) '${(version.size / (1 << 20)).toStringAsFixed(1)} MB',
       ?version.commit,
     ].where((s) => s.isNotEmpty).join(' · ');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(version.label, style: text.titleMedium)),
-                ActionButton(controller: controller, app: app, version: version),
-              ],
-            ),
-            Text(meta, style: text.bodySmall),
-            if (version.notes.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sm),
-              for (final line in version.notes.split('\n')) Text('• $line', style: text.bodyMedium),
+    return AppCard(
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(version.label, style: text.titleMedium)),
+              ActionButton(controller: controller, app: app, version: version),
             ],
+          ),
+          Text(meta, style: text.bodySmall),
+          if (version.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            for (final line in version.notes.split('\n')) Text('• $line', style: text.bodyMedium),
           ],
-        ),
+        ],
       ),
     );
   }

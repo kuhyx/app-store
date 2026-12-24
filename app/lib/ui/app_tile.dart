@@ -48,14 +48,6 @@ class ActionButton extends StatelessWidget {
   /// The grid's small button; one that is off says why in a word.
   final bool compact;
 
-  static final _small = ButtonStyle(
-    padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: AppSpacing.sm)),
-    minimumSize: WidgetStateProperty.all(const Size(72, 26)),
-    // A browser is touched: the small button keeps its look and takes a finger-sized target.
-    tapTargetSize: siteApp ? MaterialTapTargetSize.padded : MaterialTapTargetSize.shrinkWrap,
-    textStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12)),
-  );
-
   @override
   Widget build(BuildContext context) {
     final job = controller.jobs[app.package];
@@ -78,7 +70,7 @@ class ActionButton extends StatelessWidget {
     final target = version ?? status.target;
     if (version == null && (status.state == AppState.current || status.state == AppState.newerInstalled)) {
       return OutlinedButton(
-        style: compact ? _small : null,
+        style: compact ? AppButton.small : null,
         onPressed: () => controller.open(app),
         child: Text(controller.currentLabel(app)),
       );
@@ -101,7 +93,7 @@ class ActionButton extends StatelessWidget {
       _ => 'Update',
     };
     return FilledButton(
-      style: compact ? _small : null,
+      style: compact ? AppButton.small : null,
       onPressed: blocked
           ? null
           : () async {
@@ -118,19 +110,20 @@ class AppTile extends StatelessWidget {
   const AppTile({required this.controller, required this.app, required this.onOpen, super.key});
 
   /// What a tile needs at full size; a smaller cell scales it down.
-  static const size = Size(96, siteApp ? 112 : 96);
+  static const size = Size(100, siteApp ? 112 : 100);
 
   /// The room of the tile's button.
-  static const double buttonHeight = siteApp ? 44 : 28;
+  static const double buttonHeight = siteApp ? 44 : AppButtonSize.small;
 
   final StoreController controller;
   final StoreApp app;
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => AppCard(
     onTap: onOpen,
-    borderRadius: BorderRadius.circular(AppRadius.md),
+    padding: EdgeInsets.zero,
+    margin: const EdgeInsets.all(2),
     child: FittedBox(
       fit: BoxFit.scaleDown,
       child: SizedBox.fromSize(
