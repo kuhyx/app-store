@@ -18,6 +18,10 @@ from . import apk, build, catalog, config
 SKIP_DIRS = {".git", "node_modules", "build", ".dart_tool", "ephemeral", ".venv", "Pods", ".gradle", "worktrees"}
 DEPTH = 5  # ~/src/<repo>/a/b/<app>: screen-locker/stronglift_replacement/workout_app is the deepest today
 
+# Apps that are now a part of another one (kuhy 2026-12-24: "merge personal finance and ksiegowosc app into one"): the
+# repo still builds the old one, but release-all must not put it beside the app that holds it.
+MERGED = {"com.kuhy.ksiegowosc_app": "com.kuhy.personal_finance"}
+
 
 @dataclass(frozen=True)
 class Target:
@@ -41,7 +45,7 @@ def discover(src: Path | None = None) -> list[Target]:
         if here.name == "example" or not build.is_app(here):
             continue  # a package's example/ app is a demo, not one of kuhy's apps
         package = build.application_id(here)
-        if not package.startswith(config.PREFIXES) or package in found:
+        if not package.startswith(config.PREFIXES) or package in found or package in MERGED:
             continue
         try:
             root = Path(build.git(here, "rev-parse", "--show-toplevel"))
