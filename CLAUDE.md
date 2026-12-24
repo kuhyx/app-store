@@ -89,6 +89,8 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - The app's release build holds a build slot 49 s (was 69 s; the board's limit is 60 s): `app/android/flutter_worker.gradle`
   compiles the Dart code beside Kotlin and R8, and Gradle's build cache (`org.gradle.caching`) keeps the plugins' outputs.
   Without that cache, as after a Gradle or plugin update, it takes 65 s once.
+- An app whose release takes over 60 s gets the line `# app-store: lint-first` in its android/gradle.properties:
+  `lint_first` in `shelf/build.py` then runs the release lint as a call of its own, and the release reuses its result.
 
 ## Commands
 

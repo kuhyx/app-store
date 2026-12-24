@@ -70,12 +70,24 @@ class PrivatePluginTest(unittest.TestCase):
             self.assertIsNone(prefix)
 
 
+ASKS = {"gradle.properties": f"a=b\n{build.LINT_FIRST}\n", "gradlew": ""}
+
+
 class FlutterBuildTest(unittest.TestCase):
-    def _run(self, prefix: list[str] | None) -> tuple[list[list[str]], mock.MagicMock]:
+    def setUp(self) -> None:
+        self.said: list[str] = []
+
+    def _run(
+        self, prefix: list[str] | None, android: dict[str, str] | None = None, codes: tuple[int, ...] = (0, 0, 0)
+    ) -> tuple[list[list[str]], mock.MagicMock]:
         with tempfile.TemporaryDirectory() as tmp:
             apk = Path(tmp) / "build/app/outputs/flutter-apk/app-release.apk"
             apk.parent.mkdir(parents=True)
             apk.touch()
+            for name, text in (android or {}).items():
+                file = Path(tmp) / "android" / name
+                file.parent.mkdir(exist_ok=True)
+                file.write_text(text, encoding="utf-8")
             plan = mock.Mock(app_dir=Path(tmp), version="1.0.0", build_number=1, package="a.b", flavor="")
             private = mock.MagicMock()
             private.return_value.__enter__.return_value = prefix
@@ -83,9 +95,11 @@ class FlutterBuildTest(unittest.TestCase):
                 mock.patch.object(gradle_plugin, "private", private),
                 mock.patch.object(build, "build_turn") as turn,
                 mock.patch.object(build.config, "defines", return_value=[]),
-                mock.patch.object(build.subprocess, "run", return_value=mock.Mock(returncode=0)) as run,
+                mock.patch.object(build.subprocess, "run", side_effect=[mock.Mock(returncode=c) for c in codes]) as run,
             ):
-                build.flutter(plan, "android-arm64", lambda _msg: None)
+                build.flutter(plan, "android-arm64", self.said.append)
+            props = Path(tmp) / "android/local.properties"
+            self.props = props.read_text(encoding="utf-8") if props.is_file() else ""
             return [c.args[0] for c in run.call_args_list], turn
 
     def test_a_private_copy_needs_no_turn(self) -> None:
@@ -97,6 +111,25 @@ class FlutterBuildTest(unittest.TestCase):
         cmds, turn = self._run(None)
         self.assertEqual([c[:2] for c in cmds], [["flutter", "pub"], ["flutter", "build"]])
         turn.assert_called_once()
+
+    def test_an_app_that_asks_is_linted_in_a_call_of_its_own(self) -> None:
+        old = "flutter.sdk=/sdk\nflutter.versionCode=7\n"
+        cmds, _ = self._run(["bwrap", "--"], {**ASKS, "local.properties": old})
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "flutter"])
+        self.assertEqual(cmds[1][-1], ":app:lintVitalRelease")
+        self.assertIn("-Ptarget-platform=android-arm64", cmds[1])
+        lines = ["flutter.sdk=/sdk", "flutter.buildMode=release", "flutter.versionName=1.0.0", "flutter.versionCode=1"]
+        self.assertEqual(self.props.splitlines(), lines)
+
+    def test_a_failed_lint_call_leaves_lint_to_the_release(self) -> None:
+        cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0))
+        self.assertEqual(len(cmds), 3)
+        self.assertIn("the release runs lint itself", self.said[-2])
+
+    def test_an_app_without_the_line_has_no_lint_call(self) -> None:
+        cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": "a=b\n", "gradlew": ""})
+        self.assertEqual(len(cmds), 2)
+        self.assertEqual(self.props, "")
 
 
 if __name__ == "__main__":
