@@ -53,10 +53,13 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 ### `release` builds `Godot` games too
 
 - It sets the `versionCode` in `export_presets.cfg` for the build and then puts the old text back.
-- It runs `tools/export_build.sh --android <folder>` when the repo has that script.
-- If not, it runs `godot --export-release` with the `Android` preset.
+- A repo with several Android presets holds several apps, such as `codename-game`.
+- `release` then builds each of them, or only the one that `--package` names.
+- It runs `tools/export_build.sh --android <folder> <package>` when the repo has that script.
+- If not, it runs `godot --export-release` with the Android preset of that package.
 - It signs the APK with kuhy's release key.
 - It keeps the engine in the APK with no compression, so the phone does not hold it two times.
+- If the APK would then be larger than 50 MiB, it keeps the engine compressed.
 - A folder that Git does not track, such as the art of `herosi`, can be a link in kuhy's checkout.
 - `release` makes the same link in the worktree.
 
