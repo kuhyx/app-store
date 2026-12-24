@@ -17,9 +17,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 
 /**
- * About every 15 minutes (the least Android allows) on an unmetered network: runs Dart's `autoUpdateMain` in an
- * engine with no window, which downloads, checks and installs what the shelf has newer. Android delays it while
- * the phone sleeps.
+ * About every 15 minutes (the least Android allows): runs Dart's `autoUpdateMain` in an engine with no window,
+ * which downloads, checks and installs what the shelf has newer. Android delays it while the phone sleeps.
+ * On mobile data too (kuhy, 2026-12-24: away from Wi-Fi each update waited for him to open the store and tap),
+ * but not while roaming.
  */
 class AutoUpdateJob : JobService() {
     companion object {
@@ -29,19 +30,23 @@ class AutoUpdateJob : JobService() {
         private const val AGAIN_ID = 3
         private const val AGAIN_MS = 5 * 60 * 1000L
         private const val NOW_ID = 4
+        private const val NETWORK = JobInfo.NETWORK_TYPE_NOT_ROAMING
 
         // Only touched on the main thread: a run is going, and what it had already read has changed since.
         private var running = false
         private var missed = false
 
-        /** Idempotent: scheduling again would restart the period, so a job already there stays. */
+        /** Idempotent: scheduling again would restart the period, so a job already there stays, unless it is an old
+         *  build's: Android keeps those through an update of the store. */
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (scheduler.getPendingJob(ID)?.intervalMillis == PERIOD_MS) return
+            val there = scheduler.getPendingJob(ID)
+            @Suppress("DEPRECATION") // Its successor only says what a job needs, not which type it was built with.
+            if (there?.intervalMillis == PERIOD_MS && there.networkType == NETWORK) return
             scheduler.schedule(
                 JobInfo.Builder(ID, ComponentName(context, AutoUpdateJob::class.java))
                     .setPeriodic(PERIOD_MS)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                    .setRequiredNetworkType(NETWORK)
                     .setPersisted(true)
                     .build(),
             )
@@ -59,7 +64,7 @@ class AutoUpdateJob : JobService() {
         private fun start(context: Context) {
             missed = false
             val job = JobInfo.Builder(NOW_ID, ComponentName(context, AutoUpdateJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setRequiredNetworkType(NETWORK)
             val scheduler = context.getSystemService(JobScheduler::class.java)
             val expedited = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 scheduler.schedule(job.setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS
@@ -69,9 +74,9 @@ class AutoUpdateJob : JobService() {
             scheduler.schedule(job.build())
         }
 
-        /** The rest of an update run that began with the store itself, soon; `metered`: kuhy started it. */
-        fun rest(context: Context, metered: Boolean) {
-            val network = if (metered) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
+        /** The rest of an update run that began with the store itself, soon; `anyNetwork`: kuhy started it. */
+        fun rest(context: Context, anyNetwork: Boolean) {
+            val network = if (anyNetwork) JobInfo.NETWORK_TYPE_ANY else NETWORK
             context.getSystemService(JobScheduler::class.java).schedule(
                 JobInfo.Builder(REST_ID, ComponentName(context, AutoUpdateJob::class.java))
                     .setRequiredNetworkType(network)
@@ -85,7 +90,7 @@ class AutoUpdateJob : JobService() {
     private fun again() {
         applicationContext.getSystemService(JobScheduler::class.java).schedule(
             JobInfo.Builder(AGAIN_ID, ComponentName(applicationContext, AutoUpdateJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setRequiredNetworkType(NETWORK)
                 .setMinimumLatency(AGAIN_MS)
                 .build(),
         )
@@ -152,6 +157,6 @@ class ReplacedReceiver : BroadcastReceiver() {
         val rest = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .getString("flutter.rest_of_updates", null) ?: return
         val window = rest.startsWith("window")
-        if (!window || !Owner.reopen(context)) AutoUpdateJob.rest(context, metered = rest.startsWith("window all"))
+        if (!window || !Owner.reopen(context)) AutoUpdateJob.rest(context, anyNetwork = rest.startsWith("window all"))
     }
 }

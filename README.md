@@ -202,7 +202,8 @@ You tap an app and see its page.
 - Each release tells the phone at once: `shelf/push.py` sends one short message through Firebase.
 - The message wakes the phone, and the job `AutoUpdateJob.kt` runs within seconds.
 - Android also runs the job about once in 15 minutes, in case a message gets lost.
-- The job needs a network that costs you nothing.
+- The job runs on Wi-Fi and on mobile data, but not while the phone roams.
+- To keep it off mobile data, turn off `Background data` for the store in the Android settings.
 - The job reads the shelf, then gets and installs each update.
 - You do not need to tap.
 - With no message, Android can start the job late while the phone sleeps.

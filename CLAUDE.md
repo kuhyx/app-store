@@ -20,8 +20,8 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
   `lib/ui/` pages. Kotlin `PmChannel.kt` is the PackageInstaller bridge, channel `app_store/pm`;
-  `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, unmetered; at once on a push) runs Dart's `autoUpdateMain` in a
-  windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
+  `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, any network but roaming; at once on a push) runs Dart's
+  `autoUpdateMain` in a windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
   or itself), one notification names the rest. An auto install must never open a dialog or a settings page.
   An app in use waits 5 minutes (`InUse.kt`; the screen may be on). An app whose service Android holds always counts
   as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
@@ -31,8 +31,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   Read framework objects through getters by name (`getSessionId()`): SDK 36's jar has fields that Android 17 lacks.
   Tests share fakes in `test/support.dart`.
 - A Wi-Fi that blocks the store (kuhy 2026-12-22): `MobileData.kt` binds the process to the mobile network for the
-  list and tapped installs; automatic updates stay on Wi-Fi. Android allows it only because focus-owner's DNS filter
-  VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
+  list and every install. Automatic updates use mobile data (kuhy 2026-12-24: "i would expect it to just run updates
+  in the background", on 5G; they had waited for Wi-Fi): never gate them on Wi-Fi again. Android allows the binding only
+  because focus-owner's DNS filter VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
 - Push (kuhy 2026-12-22: "in the background on their own"): `release`, `release-all`, `add` end in `shelf/push.py`,
   one FCM message to the topic in `<shelf>/push.json` (Firebase app `com.kuhy.app_store` in kuhy-syncs; key
   `~/.config/todoImplementer/fcm-service-account.json`). Its ids stay out of the repo and the APK: the app reads the

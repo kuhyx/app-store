@@ -9,6 +9,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -67,7 +68,7 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
                 if (intent != null) context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 result.success(intent != null)
             }
-            "unmetered" -> result.success(!connectivity().isActiveNetworkMetered)
+            "roaming" -> result.success(roaming())
             "holdMobileData" -> MobileData.hold(context) { result.success(it) }
             "canReopen" -> result.success(Owner.ready(context))
             "onMobileData" -> result.success(MobileData.bound)
@@ -117,7 +118,13 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
         )
     }.getOrNull()?.takeIf { (it.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_INSTALLED != 0 }
 
-    private fun connectivity() = context.getSystemService(ConnectivityManager::class.java)
+    /** Of the network the store's traffic takes: the mobile one while [MobileData] holds it. */
+    private fun roaming(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val network = manager.boundNetworkForProcess ?: manager.activeNetwork
+        return manager.getNetworkCapabilities(network)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) == false
+    }
 
     /**
      * Whether `pkg` updates with no dialog: the store's own installs and itself from API 31, and the rest through

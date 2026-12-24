@@ -218,8 +218,8 @@ class PackageBridge {
     return r['ok'] == true ? null : (r['message'] as String? ?? 'install failed (status ${r['status']})');
   }
 
-  /// On a network where a download costs nothing (Wi-Fi).
-  Future<bool> unmetered() async => await _ch.invokeMethod<bool>('unmetered') ?? false;
+  /// The store's traffic goes over a foreign mobile network, where data may cost extra.
+  Future<bool> roaming() async => await _ch.invokeMethod<bool>('roaming') ?? false;
 
   /// Sends the store's traffic over mobile data although the phone is on Wi-Fi, until [releaseMobileData]; false
   /// when that is not possible (then nothing is held).

@@ -74,13 +74,13 @@ class StoreController extends ChangeNotifier {
 
   List<StoreApp> get updatable => [...?catalog?.apps.where((a) => statusFor(a).state == AppState.update)];
 
-  /// `mobile`: may go over mobile data when the Wi-Fi blocks the store (never in the background).
-  Future<void> refresh({bool mobile = true}) async {
+  /// Goes over mobile data when the Wi-Fi blocks the store.
+  Future<void> refresh() async {
     loading = true;
     error = null;
     notifyListeners();
     try {
-      catalog = await _fetch(mobile);
+      catalog = await _fetch();
       await refreshInstalled();
       sdkInt = await bridge.sdkInt();
     } on Object catch (e) {
@@ -91,7 +91,7 @@ class StoreController extends ChangeNotifier {
     }
   }
 
-  Future<Catalog> _fetch(bool mobile) async {
+  Future<Catalog> _fetch() async {
     try {
       final shelf = await client.fetch();
       // Right after a read over mobile data the traffic still goes that way, so this proves nothing about the Wi-Fi.
@@ -99,7 +99,7 @@ class StoreController extends ChangeNotifier {
       return viaMobile ? shelf.withNotice(_mobileNotice) : shelf;
     } on ShelfUnreachable {
       viaMobile = false;
-      if (!mobile || !await bridge.holdMobileData()) rethrow;
+      if (!await bridge.holdMobileData()) rethrow;
       try {
         final shelf = await client.fetch();
         viaMobile = true;
@@ -110,7 +110,7 @@ class StoreController extends ChangeNotifier {
     }
   }
 
-  static const _mobileNotice = 'This Wi-Fi blocks the store: using mobile data, so apps update only when you tap';
+  static const _mobileNotice = 'This Wi-Fi blocks the store: using mobile data';
 
   Future<void> refreshInstalled() async {
     final apps = catalog?.apps ?? const <StoreApp>[];

@@ -37,7 +37,7 @@ class FakeBridge extends PackageBridge {
   final installs = <String>[];
   final autos = <bool>[];
   final notes = <List<String>>[];
-  bool wifi = true;
+  bool abroad = false;
   bool mobileData = false;
   int holds = 0;
   int releases = 0;
@@ -56,7 +56,7 @@ class FakeBridge extends PackageBridge {
   @override
   Future<Map<String, Object?>> checkApk(String path) async => apk;
   @override
-  Future<bool> unmetered() async => wifi;
+  Future<bool> roaming() async => abroad;
   @override
   Future<bool> holdMobileData() async {
     if (mobileData) holds++;

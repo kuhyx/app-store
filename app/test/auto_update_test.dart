@@ -190,7 +190,7 @@ void main() {
   test('Update all takes the store first, then goes on after the restart, on any network', () async {
     bridge
       ..have = {selfPackage: old, 'com.kuhy.demo': old, 'com.kuhy.other': old}
-      ..wifi = false;
+      ..abroad = true;
     // The store's update ends the process: the next start finds the note.
     await Rest.all.save();
     bridge.have[selfPackage] = const Installed(code: 2, signer: kuhySigner, silent: true);
@@ -231,28 +231,33 @@ void main() {
       cacheDir: () async => Directory.systemTemp.createTempSync('store'),
     );
 
-    test('the open store reads and installs on a tap over mobile data, but updates nothing by itself', () async {
-      bridge
-        ..have = {'com.kuhy.demo': old}
-        ..mobileData = true;
-      final c = blocked();
-      await openStore(c);
-      expect(c.error, isNull);
-      expect(c.catalog!.notice, contains('using mobile data'));
-      expect(bridge.installs, isEmpty);
-      final app = c.updatable.single;
-      expect(await c.install(app, app.latest!), isNull);
-      expect(bridge.installs, ['com.kuhy.demo']);
-      expect((bridge.holds, bridge.releases), (2, 2));
+    test('the open store and the background run both update over mobile data', () async {
+      for (final run in [openStore, backgroundUpdate]) {
+        bridge = ShelfBridge()
+          ..have = {'com.kuhy.demo': old}
+          ..mobileData = true;
+        final c = blocked();
+        await run(c);
+        expect(c.error, isNull);
+        expect(c.catalog!.notice, contains('using mobile data'));
+        expect(bridge.installs, ['com.kuhy.demo']);
+        expect((bridge.holds, bridge.releases), (2, 2));
+      }
     });
 
-    test('the background run never uses mobile data', () async {
-      bridge
-        ..have = {'com.kuhy.demo': old}
-        ..mobileData = true;
-      await backgroundUpdate(blocked());
-      expect(bridge.holds, 0);
-      expect(bridge.installs, isEmpty);
+    test('while roaming only a tap installs', () async {
+      for (final run in [openStore, backgroundUpdate]) {
+        bridge = ShelfBridge()
+          ..have = {'com.kuhy.demo': old}
+          ..abroad = true
+          ..mobileData = true;
+        final c = blocked();
+        await run(c);
+        expect(bridge.installs, isEmpty);
+        final app = c.updatable.single;
+        expect(await c.install(app, app.latest!), isNull);
+        expect(bridge.installs, ['com.kuhy.demo']);
+      }
     });
 
     test('without mobile data the reason stays on screen', () async {
@@ -263,13 +268,13 @@ void main() {
     });
   });
 
-  test('opening the store that cannot open again updates the apps but never itself, and only on Wi-Fi', () async {
+  test('opening the store that cannot open again updates the apps but never itself, and nothing while roaming', () async {
     bridge
       ..have = {selfPackage: old, 'com.kuhy.demo': old}
-      ..wifi = false;
+      ..abroad = true;
     await openStore(make());
     expect(bridge.installs, isEmpty);
-    bridge.wifi = true;
+    bridge.abroad = false;
     await openStore(make());
     expect(bridge.installs, ['com.kuhy.demo']);
   });

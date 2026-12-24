@@ -6,22 +6,24 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// When the store opens: read the shelf, then update what needs no tap. Off Wi-Fi it only reads.
+/// When the store opens: read the shelf, then update what needs no tap, over mobile data too (kuhy, 2026-12-24).
+/// While roaming it only reads.
 Future<void> openStore(StoreController c) async {
   await c.refresh();
   final rest = await Rest.take();
   if (c.error != null) return;
   await listenToShelf(c, again: true);
   if (rest == Rest.all) return c.updateAll();
-  if (c.viaMobile || !await c.bridge.unmetered()) return;
+  if (await c.bridge.roaming()) return;
   await c.autoUpdate(rest: await c.bridge.canReopen() ? Rest.opening : null);
 }
 
 /// The background run: update everything Android allows, and name the rest in one notification.
 Future<void> backgroundUpdate(StoreController c) async {
-  await c.refresh(mobile: false);
+  await c.refresh();
   await Rest.background.clear();
-  if (c.error != null) return;
+  // The job waits for a network that does not roam, but past a Wi-Fi that blocks the store the mobile one may.
+  if (c.error != null || await c.bridge.roaming()) return;
   await listenToShelf(c, again: false);
   await _note(c, await c.autoUpdate(rest: Rest.background));
 }

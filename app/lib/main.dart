@@ -21,7 +21,7 @@ Future<void> main() async {
   await openStore(controller);
 }
 
-/// Runs with no window, started by `AutoUpdateJob.kt` about every 15 minutes on Wi-Fi.
+/// Runs with no window, started by `AutoUpdateJob.kt` about every 15 minutes and at each change of the shelf.
 @pragma('vm:entry-point')
 Future<void> autoUpdateMain() async {
   WidgetsFlutterBinding.ensureInitialized();
