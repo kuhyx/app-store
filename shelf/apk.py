@@ -11,6 +11,7 @@ from pathlib import Path
 from . import config
 
 DENSITIES = ("xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi")
+IMAGES = (".png", ".webp")  # the kinds of icon file an APK may hold; an adaptive icon is XML
 
 
 class ApkError(Exception):
@@ -55,19 +56,19 @@ def parse_badging(text: str) -> tuple[str, int, str, str, str | None, int | None
     )
 
 
-def png_for(icon: str | None, resources: str) -> str | None:
-    """Return the densest PNG of the resource whose entries hold `icon` (an adaptive icon is XML).
+def image_for(icon: str | None, resources: str) -> str | None:
+    """Return the densest PNG or WebP (Godot) of the resource whose entries hold `icon` (an adaptive icon is XML).
 
     `aapt2 dump resources` lists each resource as a header line followed by `(density) (file) res/x.png` lines.
     """
     if icon is None:
         return None
-    if icon.endswith(".png"):
+    if icon.endswith(IMAGES):
         return icon
     for block in re.split(r"\n\s*resource 0x", resources):
         if icon not in block:
             continue
-        files = dict(re.findall(r"\((\w+)(?:-v\d+)?\) \(file\) (\S+\.png)", block))
+        files = dict(re.findall(r"\((\w+)(?:-v\d+)?\) \(file\) (\S+\.(?:png|webp))", block))
         for density in DENSITIES:
             if density in files:
                 return files[density]
@@ -88,8 +89,8 @@ def inspect(apk: Path) -> ApkInfo:
         raise ApkError(f"{apk} is not an APK (not a zip)")
     aapt2 = config.tool("aapt2")
     pkg, code, name, label, icon, sdk = parse_badging(_run([aapt2, "dump", "badging", str(apk)]))
-    if icon and not icon.endswith(".png"):
-        icon = png_for(icon, _run([aapt2, "dump", "resources", str(apk)]))
+    if icon and not icon.endswith(IMAGES):
+        icon = image_for(icon, _run([aapt2, "dump", "resources", str(apk)]))
     return ApkInfo(pkg, code, name, label, icon, sdk)
 
 

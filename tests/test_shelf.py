@@ -50,14 +50,24 @@ class ParseTest(unittest.TestCase):
             apk.parse_badging("application-label:'x'\n")
 
     def test_adaptive_icon_takes_the_densest_png_of_its_resource(self) -> None:
-        self.assertEqual(apk.png_for("res/BW.xml", RESOURCES), "res/o-.png")
+        self.assertEqual(apk.image_for("res/BW.xml", RESOURCES), "res/o-.png")
 
     def test_png_icon_is_used_as_is(self) -> None:
-        self.assertEqual(apk.png_for("res/a.png", ""), "res/a.png")
+        self.assertEqual(apk.image_for("res/a.png", ""), "res/a.png")
+
+    def test_godot_icon_is_a_webp(self) -> None:
+        godot = """
+    resource 0x7f0a0000 mipmap/icon
+      () (file) res/mipmap/icon.webp
+      (mdpi) (file) res/mipmap-mdpi-v4/icon.webp
+      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/icon.webp
+      (anydpi-v26) (file) res/mipmap-anydpi-v26/icon.xml type=XML
+"""
+        self.assertEqual(apk.image_for("res/mipmap-anydpi-v26/icon.xml", godot), "res/mipmap-xxxhdpi-v4/icon.webp")
 
     def test_no_icon(self) -> None:
-        self.assertIsNone(apk.png_for(None, RESOURCES))
-        self.assertIsNone(apk.png_for("res/none.xml", RESOURCES))
+        self.assertIsNone(apk.image_for(None, RESOURCES))
+        self.assertIsNone(apk.image_for("res/none.xml", RESOURCES))
 
     def test_signer_digest(self) -> None:
         text = f"Signer #1 certificate DN: CN=kuhy\nSigner #1 certificate SHA-256 digest: {SIGNER}\n"

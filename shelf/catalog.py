@@ -218,8 +218,9 @@ def add(
         os.replace(tmp, dest / name)
         icon = apkmod.read_member(apk_path, info.icon) if info.icon else None
         if icon:
-            _write_atomic(dest / "icon.png", icon)
-            app["icon"] = f"{rel}/icon.png"
+            image = f"icon{Path(str(info.icon)).suffix}"
+            _write_atomic(dest / image, icon)
+            app["icon"] = f"{rel}/{image}"
         entry = {
             "version_name": info.version_name,
             "version_code": info.version_code,
