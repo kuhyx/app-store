@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, godot, gradle_plugin, releases
+from . import catalog, config, godot, gradle_plugin, releases, turns
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -239,9 +239,25 @@ def flutter(p: Plan, abi: str, log) -> Path:
 def release(
     path: Path, *, package: str = "", abi: str = "android-arm64", shelf: Path | None = None, log=print
 ) -> dict:
-    """Build the app at `path` and put it on the shelf; return the shelf entry."""
+    """Build the app at `path` and put it on the shelf; return the shelf entry.
+
+    One release per app at a time, whichever session asks (`turns`).
+    """
     shelf = shelf or config.shelf()
-    p = plan(path, shelf, package)
+    app_dir = find_app_dir(path)
+    package = plan(path, shelf, package).package
+    with turns.app_turn(package, app_dir, log) as waited:
+        root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
+        turns.refuse_older(git, root, package, shelf)
+        p = plan(path, shelf, package)  # only now: the other session's build took the version planned before it
+        entry = turns.newest(package, shelf)
+        if waited and entry and entry.get("commit") == p.commit and not p.commit.endswith("-dirty"):
+            log(f"{package}: the other session has just put {p.commit} on the shelf, nothing left to build")
+            return entry
+        return _build(p, abi, shelf, log)
+
+
+def _build(p: Plan, abi: str, shelf: Path, log) -> dict:
     flavored = f" flavor {p.flavor}" if p.flavor else ""
     log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit} ({p.release_name}){flavored}")
     copied = carry(p)

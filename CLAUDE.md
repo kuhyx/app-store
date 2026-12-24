@@ -7,6 +7,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `next`, `add`, `list`, `remove`,
   `where`. aapt2/apksigner from the newest Android build-tools read the APK. Every index change runs under the
   shelf's flock with atomic writes.
+- `shelf/turns.py` (kuhy 2026-12-24: two sessions must not clash): one `release` per package at a time
+  (`~/.local/state/app-store/turns/<package>.lock` names the holder); a waiter takes the other's build of the same
+  commit; a checkout lacking a pushed commit that the newest shelf build has is refused (pull first).
 - App builds run side by side: `shelf/gradle_plugin.py` bind-mounts (bwrap) a private copy of the SDK's Gradle plugin
   for each build, kept in `~/.local/state/app-store/gradle-plugin/<gradle version>-<n>`. Never hold a store-wide lock
   around an app build: it also holds through the wait for a build slot. Games still take turns (`build_turn`).
