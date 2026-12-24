@@ -1,9 +1,11 @@
 // Shelf fixtures and a fake package manager, shared by the unit and widget tests.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 Map<String, dynamic> version(
   int code, {
@@ -113,3 +115,7 @@ class FakeBridge extends PackageBridge {
     return installResult;
   }
 }
+
+/// The shelf's answer to `index.json.gz`: [list], packed.
+http.Response packedList(Object list, {int status = 200, Map<String, String> headers = const {}}) =>
+    http.Response.bytes(gzip.encode(utf8.encode(jsonEncode(list))), status, headers: headers);

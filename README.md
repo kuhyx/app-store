@@ -161,6 +161,7 @@ So the phone never reads half a file.
 - The build would put them in the APK.
 - Each build lists their names in `private_inputs`, but not the values.
 - `public/index.json` lists just the public apps.
+- `index.json.gz` holds the same list, packed to a sixth of the size; the app reads that one.
 - Both lists give each path from the shelf root.
 - The other apps need the sign in.
 

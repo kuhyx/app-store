@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import gzip
 import hashlib
 import json
 import os
@@ -78,13 +79,14 @@ def _dump(data: dict[str, Any]) -> bytes:
 
 
 def save(shelf: Path, data: dict[str, Any]) -> None:
-    """Write `index.json` (every app) and `public/index.json` (the public apps alone)."""
+    """Write `index.json` (every app) and `public/index.json` (the public apps alone), each also as `.gz`."""
     data["updated"] = now()
     data["apps"].sort(key=lambda a: a["name"].lower())
     public = {**data, "apps": [a for a in data["apps"] if a.get("public")]}
     (shelf / config.PUBLIC).mkdir(exist_ok=True)
-    _write_atomic(shelf / config.PUBLIC / config.INDEX, _dump(public))
-    _write_atomic(shelf / config.INDEX, _dump(data))
+    for folder, content in ((shelf / config.PUBLIC, _dump(public)), (shelf, _dump(data))):
+        _write_atomic(folder / config.INDEX_GZ, gzip.compress(content, 9, mtime=0))
+        _write_atomic(folder / config.INDEX, content)
 
 
 def is_public(app: dict[str, Any]) -> bool:

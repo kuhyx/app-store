@@ -25,7 +25,7 @@ void main() {
   Future<StoreController> pump(WidgetTester tester, Map<String, dynamic> body) async {
     const settings = ShelfSettings(url: 'https://cloud.test/apps', user: 'appstore', password: 'pw');
     final mock = MockClient((req) async {
-      if (req.url.path.endsWith('index.json')) return http.Response(jsonEncode(body), 200);
+      if (req.url.path.endsWith('index.json.gz')) return packedList(body);
       return http.Response.bytes(utf8.encode('apk!'), 200);
     });
     final c = StoreController(

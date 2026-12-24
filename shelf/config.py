@@ -20,6 +20,7 @@ PREFIXES = ("com.kuhy.", "dev.kuhy.", "com.kadonoakari", "io.itch.kuhyx.")
 
 KEEP = 3  # versions kept per app; older APK files are deleted from the shelf
 INDEX = "index.json"
+INDEX_GZ = "index.json.gz"  # the same list for the phone, a sixth of the size
 # Apps any phone may read with no login (kuhy 2026-12-16: "password should be required only for private projects,
 # public ones should be always shown"): `<shelf>/public/<package>/` and `<shelf>/public/index.json`, served by a
 # read-only dufs of their own (kuhyx/dufs-cloud setup_share_links.sh). Everything else stays behind the login.

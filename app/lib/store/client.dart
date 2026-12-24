@@ -130,9 +130,14 @@ class ShelfClient {
     return res.statusCode == 200 ? utf8.decode(res.bodyBytes) : null;
   }
 
-  Future<Catalog> _index(String path) async {
+  /// The list at `path`: its packed copy, a sixth of the size, or the plain one from an older shelf.
+  Future<Catalog> _index(String path) async =>
+      await _list(path, '$path.gz') ?? await _list(path, path) ?? const Catalog(apps: []);
+
+  /// The list in `file` of the shelf, kept on the phone as `path`; null when the shelf lacks it.
+  Future<Catalog?> _list(String path, String file) async {
     final kept = await _Kept.at(cacheDir, path);
-    final url = settings.resolve(path);
+    final url = settings.resolve(file);
     final tag = kept?.tagOf(url);
     final http.Response res;
     try {
@@ -145,11 +150,12 @@ class ShelfClient {
       throw ShelfUnreachable('shelf unreachable: $e');
     }
     if (res.statusCode == 401 || res.statusCode == 403) throw _Refused(res.statusCode);
-    if (res.statusCode == 404) return const Catalog(apps: []);
+    if (res.statusCode == 404) return null;
     final unchanged = tag != null && res.statusCode == 304;
     if (res.statusCode != 200 && !unchanged) throw ShelfError('shelf answered ${res.statusCode}');
     try {
-      final body = unchanged ? kept!.body : utf8.decode(res.bodyBytes);
+      final sent = file.endsWith('.gz') && !unchanged ? gzip.decode(res.bodyBytes) : res.bodyBytes;
+      final body = unchanged ? kept!.body : utf8.decode(sent);
       final catalog = Catalog.fromJson(jsonDecode(body) as Map<String, dynamic>);
       if (!unchanged) kept?.save(url, res.headers['etag'], body);
       return catalog;

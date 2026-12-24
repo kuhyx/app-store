@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_store/store/auto_update.dart';
@@ -58,7 +57,7 @@ void main() {
       settings,
       client: MockClient(
         (req) async =>
-            req.url.path.endsWith('index.json') ? http.Response(jsonEncode(body), status) : http.Response('apk!', 200),
+            req.url.path.endsWith('index.json.gz') ? packedList(body, status: status) : http.Response('apk!', 200),
       ),
     ),
     cacheDir: () async => Directory.systemTemp.createTempSync('store'),
@@ -223,9 +222,7 @@ void main() {
         settings,
         client: MockClient((req) async {
           if (!await bridge.onMobileData()) throw const SocketException('blocked');
-          return req.url.path.endsWith('index.json')
-              ? http.Response(jsonEncode(body), 200)
-              : http.Response('apk!', 200);
+          return req.url.path.endsWith('index.json.gz') ? packedList(body) : http.Response('apk!', 200);
         }),
       ),
       cacheDir: () async => Directory.systemTemp.createTempSync('store'),
@@ -317,7 +314,7 @@ void main() {
       asked = [];
       final client = MockClient((req) async {
         asked.add(req.url.path);
-        return req.url.path.endsWith('push.json') ? answer : http.Response(jsonEncode(index([])), 200);
+        return req.url.path.endsWith('push.json') ? answer : packedList(index([]));
       });
       return StoreController(
         settings: s,
@@ -330,7 +327,7 @@ void main() {
       await backgroundUpdate(signedIn());
       expect(bridge.push, '{"topic": "t"}');
       await backgroundUpdate(signedIn());
-      expect(asked, ['/apps/index.json']);
+      expect(asked, ['/apps/index.json.gz']);
       await openStore(signedIn());
       expect(asked, contains('/apps/push.json'));
     });
@@ -338,7 +335,7 @@ void main() {
     test('no login, no push file: nothing is set up and nothing shows', () async {
       final c = signedIn(password: '');
       await openStore(c);
-      expect(asked, ['/apps/public/index.json']);
+      expect(asked, ['/apps/public/index.json.gz']);
       answer = http.Response('gone', 404);
       final d = signedIn();
       await openStore(d);

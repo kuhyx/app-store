@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import subprocess
@@ -203,6 +204,13 @@ class AddTest(unittest.TestCase):
         self.assertEqual((app["public"], app["icon"]), (True, "public/com.kuhy.demo/icon.png"))
         self.assertEqual(self.index()["apps"][0]["versions"][0]["file"], entry["file"])
 
+    def test_each_list_is_also_written_packed(self) -> None:
+        self.add(7, repo="kuhyx/open", private_inputs=[])
+        for name in ("index.json", "public/index.json"):
+            with self.subTest(name):
+                plain = (self.shelf / name).read_bytes()
+                self.assertEqual(gzip.decompress((self.shelf / f"{name}.gz").read_bytes()), plain)
+
     def test_private_repo_unknown_or_secret_inputs_stay_private(self) -> None:
         for kw in ({"repo": "kuhyx/closed", "private_inputs": []}, {"repo": "kuhyx/open"},
                    {"repo": "kuhyx/open", "private_inputs": ["lib/config/firebase_local.dart"]}):  # fmt: skip
@@ -211,7 +219,7 @@ class AddTest(unittest.TestCase):
                 entry = self.add(7, **kw)
                 self.assertEqual(entry["file"], "com.kuhy.demo/com.kuhy.demo-1.2.3+7.apk")
                 self.assertEqual(self.public_index()["apps"], [])
-                self.assertFalse(list((self.shelf / "public").iterdir())[1:])  # index.json alone
+                self.assertEqual({p.name for p in (self.shelf / "public").iterdir()}, {"index.json", "index.json.gz"})
 
     def test_a_secret_build_moves_the_app_and_its_older_builds_back_behind_the_login(self) -> None:
         self.add(7, repo="kuhyx/open", private_inputs=[])

@@ -111,7 +111,7 @@ void main() {
     StoreController make(int status, Map<String, dynamic> body) {
       final mock = MockClient((req) async {
         requests.add(req);
-        if (req.url.path.endsWith('index.json')) return http.Response(jsonEncode(body), status);
+        if (req.url.path.endsWith('index.json.gz')) return packedList(body, status: status);
         return http.Response.bytes(utf8.encode('apk!'), 200);
       });
       return StoreController(
@@ -137,7 +137,7 @@ void main() {
         ]),
       );
       await c.refresh();
-      expect(requests.single.url.toString(), 'https://cloud.test/apps/index.json');
+      expect(requests.single.url.toString(), 'https://cloud.test/apps/index.json.gz');
       expect(requests.single.headers['authorization'], 'Basic ${base64.encode(utf8.encode('appstore:pw'))}');
       expect(c.updatable.single.package, 'com.kuhy.demo');
       expect(c.error, isNull);
@@ -146,14 +146,11 @@ void main() {
     test('a refused login falls back to the public shelf and says so', () async {
       final mock = MockClient((req) async {
         requests.add(req);
-        if (req.url.path == '/apps/index.json') return http.Response('', 401);
-        return http.Response(
-          jsonEncode(
-            index([
-              demo([version(5, file: 'public/com.kuhy.demo/d.apk')]),
-            ]),
-          ),
-          200,
+        if (req.url.path == '/apps/index.json.gz') return http.Response('', 401);
+        return packedList(
+          index([
+            demo([version(5, file: 'public/com.kuhy.demo/d.apk')]),
+          ]),
         );
       });
       final c = StoreController(
@@ -162,7 +159,7 @@ void main() {
         client: ShelfClient(settings, client: mock),
       );
       await c.refresh();
-      expect(requests.map((r) => r.url.path), ['/apps/index.json', '/apps/public/index.json']);
+      expect(requests.map((r) => r.url.path), ['/apps/index.json.gz', '/apps/public/index.json.gz']);
       expect(requests.last.headers.containsKey('authorization'), isFalse);
       expect(c.catalog!.apps.single.package, 'com.kuhy.demo');
       expect(c.catalog!.notice, contains('refused the login (401): showing public apps only'));
@@ -173,14 +170,11 @@ void main() {
       const anon = ShelfSettings(url: 'https://cloud.test/apps/', user: 'appstore', password: '');
       final mock = MockClient((req) async {
         requests.add(req);
-        if (req.url.path.endsWith('index.json')) {
-          return http.Response(
-            jsonEncode(
-              index([
-                demo([version(5, sha: 'h', file: 'public/com.kuhy.demo/d.apk')]),
-              ]),
-            ),
-            200,
+        if (req.url.path.endsWith('index.json.gz')) {
+          return packedList(
+            index([
+              demo([version(5, sha: 'h', file: 'public/com.kuhy.demo/d.apk')]),
+            ]),
           );
         }
         return http.Response.bytes(utf8.encode('apk!'), 200);
@@ -195,7 +189,7 @@ void main() {
       bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
       final app = c.catalog!.apps.single;
       expect(await c.install(app, app.latest!), isNull);
-      expect(requests.map((r) => r.url.path), ['/apps/public/index.json', '/apps/public/com.kuhy.demo/d.apk']);
+      expect(requests.map((r) => r.url.path), ['/apps/public/index.json.gz', '/apps/public/com.kuhy.demo/d.apk']);
       expect(requests.every((r) => !r.headers.containsKey('authorization')), isTrue);
       expect(c.catalog!.notice, isNull);
     });
@@ -314,6 +308,24 @@ void main() {
       });
     });
 
+    test('a shelf from before the packed list still gives its plain one', () async {
+      final mock = MockClient((req) async {
+        requests.add(req);
+        if (!req.url.path.endsWith('index.json')) return http.Response('', 404);
+        return http.Response(
+          jsonEncode(
+            index([
+              demo([version(5)]),
+            ]),
+          ),
+          200,
+        );
+      });
+      final list = await ShelfClient(settings, client: mock).fetch();
+      expect(list.apps.single.latest!.code, 5);
+      expect(requests.map((r) => r.url.path), ['/apps/index.json.gz', '/apps/index.json']);
+    });
+
     test('an unchanged list is asked for by its tag and not sent again', () async {
       var tag = '"1"';
       var code = 5;
@@ -322,13 +334,10 @@ void main() {
         final same = req.headers['if-none-match'] == tag;
         sent.add(same ? 304 : 200);
         if (same) return http.Response('', 304);
-        return http.Response(
-          jsonEncode(
-            index([
-              demo([version(code)]),
-            ]),
-          ),
-          200,
+        return packedList(
+          index([
+            demo([version(code)]),
+          ]),
           headers: {'etag': tag},
         );
       });
