@@ -16,7 +16,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - `shelf/godot.py`: games (kuhy 2026-12-23: "i dont see games available in app store"). Found by an Android preset in
   `export_presets.cfg`; versionCode stamped there for the build; a repo's `tools/export_build.sh --android` wins over
   plain `godot`; repacked (engine uncompressed, but compressed when the APK would pass 50 MiB) and signed here, whatever
-  key Godot used. A repo with several Android presets (codename-game: museum and chips) is several apps: `release` builds
+  key Godot used. A repo with several Android presets is several apps: `release` builds
   each in turn or the one `--package` names, and its own exporter gets `--android <out> <package>`. A phone copy signed with a debug
   key takes no shelf build: never uninstall it (saves), `adb install -r -i com.kuhy.app_store` once its own APK
   signed again with both keys and a lineage (`~/.android/release/*-to-release.lineage`, `apksigner sign --lineage`).

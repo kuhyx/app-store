@@ -53,7 +53,7 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 ### `release` builds `Godot` games too
 
 - It sets the `versionCode` in `export_presets.cfg` for the build and then puts the old text back.
-- A repo with several Android presets holds several apps, such as `codename-game`.
+- A repo with several Android presets holds several apps.
 - `release` then builds each of them, or only the one that `--package` names.
 - It runs `tools/export_build.sh --android <folder> <package>` when the repo has that script.
 - If not, it runs `godot --export-release` with the Android preset of that package.

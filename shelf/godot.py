@@ -64,7 +64,7 @@ def _option(preset: str, key: str) -> str:
 
 
 def packages(app_dir: Path) -> list[str]:
-    """Return the package of each Android preset: a repo may hold several games (codename-game: museum and chips)."""
+    """Return the package of each Android preset: a repo may hold several games."""
     text = (app_dir / PRESETS).read_text(encoding="utf-8")
     names = [_option(text[start:end], PACKAGE) for start, end in android_presets(app_dir)]
     if not names or not all(re.fullmatch(r"\w+(\.\w+)+", name) for name in names):
@@ -206,7 +206,7 @@ def repack(src: Path, dst: Path) -> None:
 
     Godot's APK holds the 71 MB engine compressed and has Android unpack a second copy: 86 MB installed, not 47
     (kado-no-akari, 2026-12-20). A game that only fits MAX_APK with the engine compressed keeps it so (kuhy,
-    2026-12-24, on codename-game: "it cannot be bigger than 50 MiB").
+    2026-12-24: "it cannot be bigger than 50 MiB").
     """
     _repack(src, dst, stored_engine=True)
     if dst.stat().st_size > MAX_APK:
