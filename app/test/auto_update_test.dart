@@ -268,16 +268,19 @@ void main() {
     });
   });
 
-  test('opening the store that cannot open again updates the apps but never itself, and nothing while roaming', () async {
-    bridge
-      ..have = {selfPackage: old, 'com.kuhy.demo': old}
-      ..abroad = true;
-    await openStore(make());
-    expect(bridge.installs, isEmpty);
-    bridge.abroad = false;
-    await openStore(make());
-    expect(bridge.installs, ['com.kuhy.demo']);
-  });
+  test(
+    'opening the store that cannot open again updates the apps but never itself, and nothing while roaming',
+    () async {
+      bridge
+        ..have = {selfPackage: old, 'com.kuhy.demo': old}
+        ..abroad = true;
+      await openStore(make());
+      expect(bridge.installs, isEmpty);
+      bridge.abroad = false;
+      await openStore(make());
+      expect(bridge.installs, ['com.kuhy.demo']);
+    },
+  );
 
   test('on screen: the store, then updates and running installs, then the rest', () async {
     bridge.have = {
