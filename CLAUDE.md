@@ -87,6 +87,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 ## Commands
 
 - test: `python3 -m unittest discover -s tests -t .` and `cd app && flutter test --reporter=compact`
+- nightly: `scripts/nightly.sh`
 - lint: `cd app && flutter analyze && dart format --output=none --set-exit-if-changed lib test`
 - build: `scripts/store.sh release . --detach` (the store itself goes on its own shelf; follow the printed log)
 - deploy: `git -C ~/src/app-store pull --ff-only && ~/src/app-store/scripts/store.sh release ~/src/app-store --detach`;
