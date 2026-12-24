@@ -16,6 +16,9 @@ from . import apk, build, catalog, config, fleet, push
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "app-store"
 # What a detached build needs from the caller's shell (the build-lock shims are on its PATH).
 PASS_ENV = ("PATH", "ANDROID_HOME", "ANDROID_SDK_ROOT", "JAVA_HOME", "PUB_CACHE", "FLUTTER_ROOT")
+# How long one tool call may queue for the build lock. A detached build is not a tool call: with the caller's 40 s
+# it gave up its place and read "still queued" as a failed `flutter pub get` (2026-12-24).
+CALL_ONLY_ENV = ("TODOIMPL_BUILD_CAP",)
 
 
 def _say(msg: str) -> None:
@@ -53,7 +56,11 @@ def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None,
         "--slice=capped.slice", "--property=Nice=19", "--property=IOSchedulingClass=idle",
         f"--property=StandardOutput=append:{log}", f"--property=StandardError=append:{log}",
         *(f"--setenv={k}={os.environ[k]}" for k in PASS_ENV if k in os.environ),
-        *(f"--setenv={k}={v}" for k, v in os.environ.items() if k.startswith(("APP_STORE_", "TODOIMPL_"))),
+        *(
+            f"--setenv={k}={v}"
+            for k, v in os.environ.items()
+            if k.startswith(("APP_STORE_", "TODOIMPL_")) and k not in CALL_ONLY_ENV
+        ),
         sys.executable, "-m", "shelf", *(argv or ["release", "--abi", args.abi, str(path)]),
     ]  # fmt: skip
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parent.parent))
