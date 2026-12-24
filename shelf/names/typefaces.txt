@@ -1,0 +1,66 @@
+# Typefaces by year
+Blackletter
+Jenson
+Bembo
+Garamond
+Granjon
+Janson
+Caslon
+Fournier
+Baskerville
+Didot
+Bell
+Bodoni
+Walbaum
+Clarendon
+Akzidenz-Grotesk
+Copperplate
+Cheltenham
+Franklin Gothic
+News Gothic
+Plantin
+Goudy Old Style
+Johnston
+Cooper Black
+Futura
+Kabel
+Gill Sans
+Memphis
+Perpetua
+Times New Roman
+Rockwell
+Peignot
+Palatino
+Mistral
+Courier
+Helvetica
+Univers
+Optima
+Antykwa Toruńska
+Eurostile
+Impact
+Sabon
+Avant Garde
+Frutiger
+Bell Centennial
+Zapf Chancery
+Arial
+Chicago
+Charter
+Avenir
+Rotis
+Trajan
+Meta
+Comic Sans
+Verdana
+Georgia
+Gotham
+DejaVu
+Calibri
+Lato
+Ubuntu
+Roboto
+Fira
+Noto
+Inter
+Atkinson Hyperlegible

@@ -1,0 +1,68 @@
+# Explorers by time
+Hanno
+Pytheas
+Zhang Qian
+Saint Brendan
+Erik the Red
+Leif Erikson
+William of Rubruck
+Marco Polo
+Ibn Battuta
+Zheng He
+Diogo Cão
+Bartolomeu Dias
+Columbus
+John Cabot
+Vasco da Gama
+Vespucci
+Cabral
+Balboa
+Magellan
+Elcano
+Verrazzano
+Cartier
+Orellana
+Francis Drake
+Barentsz
+Champlain
+Henry Hudson
+Abel Tasman
+Dezhnev
+La Salle
+William Dampier
+Vitus Bering
+Bougainville
+James Cook
+La Pérouse
+George Vancouver
+Mungo Park
+Humboldt
+Matthew Flinders
+Lewis and Clark
+Sacagawea
+Bellingshausen
+John Franklin
+James Clark Ross
+Strzelecki
+Livingstone
+Richard Burton
+Przhevalsky
+Stanley
+Nansen
+Mary Kingsley
+Arctowski
+Dobrowolski
+Amundsen
+Peary
+Robert Scott
+Shackleton
+Gertrude Bell
+Alexandra David-Néel
+Richard Byrd
+Thor Heyerdahl
+Cousteau
+Hillary
+Tenzing
+Gagarin
+Tereshkova
+Neil Armstrong

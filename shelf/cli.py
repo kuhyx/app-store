@@ -1,4 +1,4 @@
-"""`store.sh` commands: release (build + add), release-all, add, sync, list, remove, where."""
+"""`store.sh` commands: release (build + add), release-all, next, add, sync, list, remove, where."""
 
 from __future__ import annotations
 
@@ -74,6 +74,14 @@ def cmd_add(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_next(args: argparse.Namespace) -> int:
+    shelf = config.shelf()
+    p = build.plan_for(Path(args.repo).resolve(), args.package, shelf)
+    facts = {"version_code": p.build_number, "version_name": p.version, "release_name": p.release_name}
+    _say(json.dumps({**facts, "repo": p.repo, "commit": p.commit, "notes": build.notes(p, shelf)}, ensure_ascii=False))
+    return 0
+
+
 def cmd_sync(_: argparse.Namespace) -> int:
     moved = catalog.sync()
     _say("\n".join(f"moved {m}" for m in moved) or "every app is in its folder already")
@@ -131,6 +139,10 @@ def parser() -> argparse.ArgumentParser:
         help="the APK bakes in nothing its repo lacks (no define, no gitignored file): a public repo's app goes public",
     )  # fmt: skip
     a.set_defaults(func=cmd_add)
+    nx = sub.add_parser("next", help="print the version of an app's next release as JSON, for an APK built elsewhere")
+    nx.add_argument("package")
+    nx.add_argument("--repo", default=".", help="the repo it is built from")
+    nx.set_defaults(func=cmd_next)
     ls = sub.add_parser("list", help="what the shelf holds")
     ls.add_argument("--json", action="store_true")
     ls.set_defaults(func=cmd_list)

@@ -1,0 +1,49 @@
+# Telescopes by first light
+Galileo
+Hevelius
+Leviathan
+Yerkes
+Hooker
+Hale
+Jodrell Bank
+Parkes
+Arecibo
+Effelsberg
+Copernicus
+Einstein
+Very Large Array
+IRAS
+Hipparcos
+Hubble
+Compton
+Keck
+Very Large Telescope
+Subaru
+Gemini
+Chandra
+XMM-Newton
+Green Bank
+WMAP
+Spitzer
+Swift
+SALT
+Fermi
+Kepler
+Herschel
+Planck
+WISE
+SOFIA
+LOFAR
+ALMA
+Gaia
+FAST
+Event Horizon
+TESS
+MeerKAT
+eROSITA
+IXPE
+James Webb
+Euclid
+XRISM
+Einstein Probe
+Vera Rubin

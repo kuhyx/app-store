@@ -4,7 +4,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 (shelf layout, index.json schema 1, versionCode rule, what the shelf refuses, the phone app's states).
 
 - `shelf/` Python (stdlib only) behind `scripts/store.sh`: `release` (find the Flutter app, carry gitignored inputs
-  from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `add`, `list`, `remove`,
+  from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `next`, `add`, `list`, `remove`,
   `where`. aapt2/apksigner from the newest Android build-tools read the APK. Every index change runs under the
   shelf's flock with atomic writes.
 - `shelf/godot.py`: games (kuhy 2026-12-23: "i dont see games available in app store"). Found by an Android preset in
@@ -60,6 +60,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   under the shelf's lock; the public page (`scripts/site_releases.py`) numbers GitHub releases from it too, by commit.
   GitHub titles: `scripts/github_titles.py` (timer `app-store-github-titles`, units linked from `systemd/`) sets
   `1.2.4 Alkeste (199)` on every APK release of a kuhyx repo; CI keeps making the tags and never knows the number.
+- Repos with only a browser build get their app from utils `site_app/android.py` (`[site_app.android]` in
+  repo-contract.toml): `publish.py` packs the APK itself, asks `store.sh next PACKAGE --repo PATH` for the version, then
+  runs `store.sh add`. `release` and `release-all` do not see these apps.
 - Every production build goes through this store (kuhy 2026-12-22): `~/.claude/scripts/phone_deploy.sh` calls
   `store.sh release --detach` and parses its `started <unit>` / `log: <path>` lines and the log's `on the shelf: <file>`
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a

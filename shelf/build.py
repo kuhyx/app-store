@@ -112,8 +112,12 @@ def flavor(root: Path) -> str:
 
 def plan(path: Path, shelf: Path) -> Plan:
     app_dir = find_app_dir(path)
+    return plan_for(app_dir, application_id(app_dir), shelf)
+
+
+def plan_for(app_dir: Path, package: str, shelf: Path) -> Plan:
+    """The app's next release, also for one the shelf cannot build itself (utils `site_app/android.py` packs those)."""
     root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
-    package = application_id(app_dir)
     commit = git(root, "rev-parse", "--short", "HEAD")
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         commit += "-dirty"

@@ -1,0 +1,65 @@
+# Besieged cities by year
+Megiddo
+Jericho
+Troy
+Lachish
+Nineveh
+Babylon
+Syracuse
+Tyre
+Rhodes
+Lilybaeum
+Saguntum
+Carthage
+Numantia
+Alesia
+Jerusalem
+Masada
+Dura-Europos
+Rome
+Constantinople
+Paris
+Niemcza
+Antioch
+Acre
+Château Gaillard
+Baghdad
+Caffa
+Calais
+Malbork
+Orléans
+Belgrade
+Granada
+Tenochtitlan
+Vienna
+Malta
+Szigetvár
+Pskov
+Antwerp
+Osaka
+Breda
+La Rochelle
+Magdeburg
+Candia
+Zbaraż
+Jasna Góra
+Kamieniec
+Namur
+Gibraltar
+Yorktown
+Zaragoza
+Badajoz
+Alamo
+Sevastopol
+Vicksburg
+Khartoum
+Mafeking
+Port Arthur
+Przemyśl
+Verdun
+Madrid
+Warsaw
+Tobruk
+Leningrad
+Khe Sanh
+Sarajevo
