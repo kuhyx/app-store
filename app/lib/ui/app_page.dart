@@ -45,7 +45,7 @@ class AppPage extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(status.reason),
-            if (error != null) Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (error != null) AppBanner(error, tone: AppPillTone.danger, icon: Icons.error_outline),
             const SectionHeader('Versions on the shelf'),
             for (final v in app.versions) _VersionCard(controller: controller, app: app, version: v),
           ],

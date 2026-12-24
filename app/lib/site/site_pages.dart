@@ -96,7 +96,7 @@ class _AddOwnPageState extends State<AddOwnPage> {
         ),
         if (_problem case final problem?) ...[
           const SizedBox(height: AppSpacing.md),
-          Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          AppBanner(problem, tone: AppPillTone.danger, icon: Icons.error_outline),
         ],
         const SizedBox(height: AppSpacing.lg),
         FilledButton(onPressed: _add, child: const Text('Add')),

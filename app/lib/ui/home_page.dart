@@ -92,7 +92,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
     }
     final notice = c.catalog?.notice;
-    final error = TextStyle(color: Theme.of(context).colorScheme.error);
     // One screen high: nothing to scroll, but a pull still refreshes.
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
@@ -103,11 +102,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             top: false,
             child: Column(
               children: [
-                for (final line in [?notice, ?c.error])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-                    child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: error),
-                  ),
+                if (notice != null) _banner(notice, AppPillTone.warning, Icons.info_outline),
+                if (c.error case final error?) _banner(error, AppPillTone.danger, Icons.error_outline),
                 Expanded(
                   child: AppGrid(
                     controller: c,
@@ -126,4 +122,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
     );
   }
+
+  Widget _banner(String line, AppPillTone tone, IconData icon) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+    child: AppBanner(line, tone: tone, icon: icon),
+  );
 }
