@@ -172,9 +172,9 @@ def carry(p: Plan) -> list[Path]:
 
 
 def private_inputs(p: Plan) -> list[str]:
-    """Name what this build bakes in that the repo does not hold: dart-define keys and gitignored files."""
+    """Name what this build bakes in that the repo does not hold: dart-define keys, gitignored and never-added files."""
     found = [f"--dart-define {d.split('=', 1)[0]}" for d in config.defines(p.package)]
-    listing = git(p.app_dir, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *PRIVATE_ROOTS)
+    listing = git(p.app_dir, "ls-files", "--others", "--", *PRIVATE_ROOTS)
     return found + [name for name in listing.splitlines() if name]
 
 

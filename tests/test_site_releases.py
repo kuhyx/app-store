@@ -65,6 +65,10 @@ class SiteReleasesTest(unittest.TestCase):
         got = entry["versions"][0]
         self.assertEqual((got["version_name"], got["version_code"], got["notes"]), ("1.0.244", 341, "Short."))
 
+    def test_apps_that_share_a_repo_are_not_mixed_into_one(self):
+        self.assertIsNone(site.app("foss-phone-suite", [release("clock-v1.0.0-build.65", "clock-1.0.0-build.65.apk")]))
+        self.assertIsNotNone(site.app("cs2-coach", [release("app-v0.1.6", "a.apk")]))
+
     def test_version_numbers_without_a_build(self):
         got = site.version(release("app-v0.1.6"), release("", "a.apk")["assets"][0])
         self.assertEqual((got["version_name"], got["version_code"]), ("0.1.6", 6))

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Titles the APK releases on kuhy's GitHub repos as the phone's store shows them: `1.2.4 Alkeste (199)`.
 
-CI names a release after its tag, and most repos' tags keep one version for months (`v1.0.0-build.587`). CI cannot
-read the shelf's private ledger, so this PC sets the titles: `systemd/app-store-github-titles.timer` runs it. Tags,
+A release is made with its tag as title, and most repos' tags keep one version for months (`v1.0.0-build.587`). CI could
+not read the shelf's private ledger, so this PC sets the titles: `systemd/app-store-github-titles.timer` runs it. Tags,
 notes and APKs stay as they are. A release the ledger lacks takes the app's next number. Newest first, at most `--limit`
 edits a run: GitHub allows about 500 an hour for everything kuhy's sessions do together.
 """

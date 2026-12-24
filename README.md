@@ -87,7 +87,7 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - `releases.json` on the shelf holds each release of each app, and the web can not read it.
 - A build that fails takes no number.
 - `scripts/github_titles.py` gives the app releases on GitHub the same number and name as their title.
-- A timer in `systemd/` runs it every 15 minutes, at most 50 titles a run. The tags stay as CI made them.
+- A timer in `systemd/` runs it every 15 minutes, at most 50 titles a run. The tags stay as they were made.
 - To install it: `systemctl --user enable --now ~/src/app-store/systemd/app-store-github-titles.timer`.
 - Its service needs a link too: `systemctl --user link ~/src/app-store/systemd/app-store-github-titles.service`.
 
@@ -181,6 +181,13 @@ The builds from before 2026-12-23 show their old version there.
 ## The phone runs the store app
 
 The GitHub release page of this repo holds the APK for the first install.
+
+## GitHub releases
+
+This PC makes them; no GitHub Actions. After `release` or `release-all`, each build on the public shelf also goes to
+its repo's GitHub releases, in a background unit of its own. A private repo's app, or a build with a private input,
+never does, and nothing is uploaded unless GitHub says right then that the repo is public.
+By hand, with no rebuild: `scripts/store.sh publish PACKAGE[:versionCode]`.
 On the phone, that page shows the file `app-store.apk`, and you tap it.
 Then you tap the button `Install`.
 Later the store takes each new build of the store app from the shelf.

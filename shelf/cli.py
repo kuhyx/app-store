@@ -1,4 +1,4 @@
-"""`store.sh` commands: release (build + add), release-all, next, add, sync, list, remove, where."""
+"""`store.sh` commands: release (build + add), release-all, publish, next, add, sync, list, remove, where."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import apk, build, catalog, config, fleet, push
+from . import apk, build, catalog, config, fleet, github, push
 
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "app-store"
 # What a detached build needs from the caller's shell (the build-lock shims are on its PATH).
@@ -29,19 +29,47 @@ def cmd_release(args: argparse.Namespace) -> int:
     path = Path(args.path).resolve()
     if args.detach:
         return _detach(path, args)
+    done = []
     # A repo with several games puts every one on the shelf, unless one is named.
     for package in [args.package] if args.package else build.application_ids(build.find_app_dir(path)):
         entry = build.release(path, package=package, abi=args.abi, log=_say)
         _say(f"on the shelf: {entry['file']} ({entry['size'] // 1024} KiB)")
+        done.append((package, entry))
     push.announce(_say)
+    publish_later(done)
     return 0
+
+
+def _newest() -> dict[str, dict]:
+    return {a["package"]: a["versions"][0] for a in catalog.load(config.shelf())["apps"] if a["versions"]}
+
+
+def publish_later(done: list[tuple[str, dict]]) -> None:
+    """Publish these builds' public ones on GitHub from a unit of its own: phone_deploy waits for this one to end."""
+    apps = [f"{package}:{v['version_code']}" for package, v in done if v["file"].startswith(f"{config.PUBLIC}/")]
+    if not apps or any(k in os.environ for k in github.TEST_ENV):
+        return
+    try:
+        _say(f"GitHub releases, in the background: {' '.join(apps)}")
+        if _detach(Path.home(), argparse.Namespace(), ["publish", *apps], f"github-{apps[0].split(':')[0]}") == 0:
+            return
+        why = "systemd-run failed"
+    except OSError as exc:
+        why = str(exc)
+    _say(f"WARNING: no GitHub release: {why}. Again: store.sh publish {' '.join(apps)}")
+
+
+def cmd_publish(args: argparse.Namespace) -> int:
+    return 0 if all([github.publish(what, _say) for what in args.apps]) else 1
 
 
 def cmd_release_all(args: argparse.Namespace) -> int:
     if args.detach:
         return _detach(Path.cwd(), args, ["release-all", "--abi", args.abi, *args.only], "all")
+    before = _newest()
     failed = fleet.release_all(args.only, abi=args.abi, log=_say)
     push.announce(_say)
+    publish_later([(p, v) for p, v in _newest().items() if v["version_code"] != before.get(p, {}).get("version_code")])
     return 1 if failed else 0
 
 
@@ -136,6 +164,9 @@ def parser() -> argparse.ArgumentParser:
     ra.add_argument("--abi", default="android-arm64")
     ra.add_argument("--detach", action="store_true", help="run as a systemd user unit and return at once")
     ra.set_defaults(func=cmd_release_all)
+    pb = sub.add_parser("publish", help="put a build of the public shelf on its repo's GitHub releases")
+    pb.add_argument("apps", nargs="+", help="package (its newest build) or package:versionCode")
+    pb.set_defaults(func=cmd_publish)
     sub.add_parser("sync", help="re-check each app's repo on GitHub; move it to the public or private folder").set_defaults(
         func=cmd_sync
     )

@@ -56,7 +56,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   (its process dies first: `Owner.install` then watches the installed version). Mass updates take the store FIRST;
   `Rest` (Dart prefs) + `ReplacedReceiver` reopen the store and go on.
 - Public shelf (kuhy 2026-12-16): apps of public GitHub repos whose kept builds have no private inputs
-  (dart-defines, gitignored lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by
+  (dart-defines, gitignored or never-added lib/ or assets/ files) live in `<shelf>/public/<package>/`, listed by
   `public/index.json`, served with no login by kuhyx/dufs-cloud's read-only `dufs-apps-public` unit. The rest
   stays behind dufs user `appstore` (read-only, `/apps`; `~/.config/dufs/logins/appstore.env`). The store's
   own build bakes in no login (so it is public); kuhy types the password in Settings once.
@@ -71,7 +71,13 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   Never reorder or insert in a list in use: it renames shown releases. Ledger `<shelf>/releases.json` (private), written
   under the shelf's lock; the public page (`scripts/site_releases.py`) numbers GitHub releases from it too, by commit.
   GitHub titles: `scripts/github_titles.py` (timer `app-store-github-titles`, units linked from `systemd/`) sets
-  `1.2.4 Alkeste (199)` on every APK release of a kuhyx repo; CI keeps making the tags and never knows the number.
+  `1.2.4 Alkeste (199)` on every APK release of a kuhyx repo; the tags carry no release number.
+- GitHub releases (kuhy 2026-12-24: no GitHub Actions): `shelf/github.py`, `store.sh publish PACKAGE[:versionCode]`.
+  `release` and `release-all` run it for their public-shelf builds in a unit of its own (phone_deploy waits for the
+  release unit); not `add`. Tags and asset names are the old `release-apk` workflows'; nothing is ever deleted. A
+  private APK on GitHub cannot be taken back: public shelf, no private input, kuhy's key, the commit on the default
+  branch, and GitHub calling the repo public right before each upload; any doubt, no upload. Tags of a repo with
+  several apps start with the app (`clock-v...`); the public page leaves those out.
 - Repos with only a browser build get their app from utils `site_app/android.py` (`[site_app.android]` in
   repo-contract.toml): `publish.py` packs the APK itself, asks `store.sh next PACKAGE --repo PATH` for the version, then
   runs `store.sh add`. `release` and `release-all` do not see these apps.

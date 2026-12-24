@@ -19,6 +19,8 @@ from shelf import releases as ledger_of
 
 OWNER = "kuhyx"
 KEEP = 5
+# Tags of a repo with several apps (`clock-v1.0.0-build.65`): one entry a repo cannot show them. `app-v` is cs2-coach's.
+SHARED = re.compile(r"(?!app-)[a-z0-9-]+-v\d")
 ICON = "res/mipmap-xxxhdpi/ic_launcher.png"
 # The store itself keeps its package, so the page lists it first as the phone does.
 PACKAGES = {"app-store": "com.kuhy.app_store"}
@@ -95,7 +97,7 @@ def app(repo: str, releases: list[dict], shelf: Path | None = None) -> dict | No
     found = []
     for release in releases:
         apk = next((a for a in release["assets"] if a["name"].endswith(".apk")), None)
-        if apk and not release["draft"]:
+        if apk and not release["draft"] and not SHARED.match(release["tag_name"]):
             found.append((release, version(release, apk)))
     if not found:
         return None
