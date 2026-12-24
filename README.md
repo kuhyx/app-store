@@ -138,6 +138,16 @@ The code writes each file to a spare name first.
 Then it moves the file to its real name.
 So the phone never reads half a file.
 
+### A patch holds just what changed
+
+- The shelf keeps past builds of each app.
+- `shelf/patches.py` makes a patch from each past build to the last one.
+- The last build lists each patch in `index.json`: `{"from": 41, "file": "...", "size": 0}`.
+- A patch has about 1/46 of the size of the APK.
+- `zstd --patch-from` reads and makes the same kind of file.
+- `add` needs Python 3.14 for this, and makes no patch without it.
+- The shelf drops a patch that saves less than half of the APK.
+
 ### Apps of public repos need no sign in
 
 - The web can read `apps/public` with no sign in.
@@ -212,6 +222,8 @@ You tap an app and see its page.
 - The job runs on Wi-Fi and on mobile data, but not while the phone roams.
 - To keep it off mobile data, turn off `Background data` for the store in the Android settings.
 - The job reads the shelf, then gets and installs each update.
+- The app keeps the last `index.json` and its tag.
+- The shelf sends the list just when it has a new one.
 - You do not need to tap.
 - With no message, Android can start the job late while the phone sleeps.
 - The store does the same at once when you start it.
@@ -239,14 +251,18 @@ It shows the commit notes of each build.
 You can install an old build too.
 Its code must still pass the code on the phone.
 
-The app first gets the APK and checks it.
+The app gets the patch for the build on the phone.
+`Patch.kt` makes the new APK from that build and the patch.
+With no patch on the shelf, the app gets the whole APK.
+It does the same when the patch fails.
+Then the app checks the APK.
 The package, the `versionCode`, the `SHA-256` hash and the signer must match `index.json`.
 Then `PackageInstaller` puts the APK on the phone.
 The app calls it through `PmChannel.kt` on the channel `app_store/pm`.
 From Android 12 on, Android asks you once, at the first install of an app.
 No update of that app needs a tap from then on.
 `Update all` gets the update of the store app first.
-The store closes, opens again and goes on with the rest.
+The store stops, starts again and then updates the rest.
 
 ## These commands run the tests
 

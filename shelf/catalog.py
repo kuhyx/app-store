@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from . import apk as apkmod
-from . import config, releases
+from . import config, patches, releases
 
 SCHEMA = 1
 
@@ -109,7 +109,8 @@ def place(shelf: Path, app: dict[str, Any]) -> list[Path]:
     want = folder(app)
     (shelf / want).mkdir(parents=True, exist_ok=True)
     stale: list[Path] = []
-    entries = [*app["versions"], app]  # each version's "file", and the app's "icon"
+    # Each version's "file" and those of its patches, and the app's "icon".
+    entries = [*app["versions"], *(p for v in app["versions"] for p in v.get("patches", [])), app]
     for entry in entries:
         key = "icon" if entry is app else "file"
         rel = entry.get(key)
@@ -242,7 +243,8 @@ def add(
         app["versions"].insert(0, entry)
         app["versions"].sort(key=lambda v: v["version_code"], reverse=True)
         _prune(shelf, app)
-        stale = place(shelf, app)
+        stale = patches.renew(shelf, app)
+        stale += place(shelf, app)
         releases.save(shelf, ledger)
         save(shelf, data)
         _drop(shelf, stale)
@@ -269,8 +271,9 @@ def sync(shelf: Path | None = None) -> list[str]:
 
 def _prune(shelf: Path, app: dict[str, Any]) -> None:
     for old in app["versions"][config.KEEP :]:
-        with contextlib.suppress(FileNotFoundError):
-            (shelf / old["file"]).unlink()
+        for gone in (old, *old.get("patches", [])):
+            with contextlib.suppress(FileNotFoundError):
+                (shelf / gone["file"]).unlink()
     del app["versions"][config.KEEP :]
 
 

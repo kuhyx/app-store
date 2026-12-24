@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -36,8 +37,9 @@ SIGNER = "9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846"
 def fake_apk(folder: Path, name: str, body: bytes = b"x") -> Path:
     path = folder / name
     with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr("classes.dex", body)
-        zf.writestr("res/o-.png", b"\x89PNG icon")
+        # ZipInfo's fixed date: the same body makes the same file, also across a tick of the clock.
+        zf.writestr(zipfile.ZipInfo("classes.dex"), body)
+        zf.writestr(zipfile.ZipInfo("res/o-.png"), b"\x89PNG icon")
     return path
 
 
@@ -149,6 +151,45 @@ class AddTest(unittest.TestCase):
         self.assertEqual([v["version_code"] for v in versions], [4, 3, 2])
         self.assertFalse((self.shelf / "com.kuhy.demo/com.kuhy.demo-1.2.3+1.apk").exists())
         self.assertTrue((self.shelf / "com.kuhy.demo/com.kuhy.demo-1.2.3+2.apk").exists())
+
+    @unittest.skipIf(sys.version_info < (3, 14), "zstd came with Python 3.14")
+    def test_the_newest_build_has_a_patch_from_each_older_one(self) -> None:
+        from compression import zstd
+
+        bodies = {code: os.urandom(4000) + bytes([code]) * 50 for code in (1, 2)}
+        bodies[3] = bodies[2] + b"new"
+        bodies[4] = bodies[2] + b"newer"
+        for code, body in bodies.items():
+            self.add(code, body)
+        app = self.index()["apps"][0]
+        newest, *older = app["versions"]
+        self.assertEqual([p["from"] for p in newest["patches"]], [3, 2])
+        self.assertFalse(any("patches" in v for v in older))
+        want = (self.shelf / newest["file"]).read_bytes()
+        for patch, base in zip(newest["patches"], older, strict=True):
+            data = (self.shelf / patch["file"]).read_bytes()
+            self.assertEqual(len(data), patch["size"])
+            self.assertLess(patch["size"], newest["size"] / 2)
+            prefix = zstd.ZstdDict((self.shelf / base["file"]).read_bytes(), is_raw=True).as_prefix
+            self.assertEqual(zstd.decompress(data, zstd_dict=prefix), want)
+        kept = {p.name for p in (self.shelf / "com.kuhy.demo").glob("*.zst")}
+        self.assertEqual(kept, {Path(p["file"]).name for p in newest["patches"]})
+
+    @unittest.skipIf(sys.version_info < (3, 14), "zstd came with Python 3.14")
+    def test_patches_move_with_the_app(self) -> None:
+        body = os.urandom(4000)
+        self.add(7, body, repo="kuhyx/later", private_inputs=[])
+        self.add(8, body + b"new", repo="kuhyx/later", private_inputs=[])
+        with mock.patch.dict(os.environ, {"APP_STORE_PUBLIC_REPOS": "kuhyx/later"}):
+            catalog.sync(self.shelf)
+        (patch,) = self.public_index()["apps"][0]["versions"][0]["patches"]
+        self.assertTrue(patch["file"].startswith("public/com.kuhy.demo/"))
+        self.assertTrue((self.shelf / patch["file"]).is_file())
+        self.assertFalse((self.shelf / "com.kuhy.demo").exists())
+
+    def test_a_build_with_nothing_in_common_gets_no_patch(self) -> None:
+        self.add(1, os.urandom(4000))
+        self.assertEqual(self.add(2, os.urandom(4000))["patches"], [])
 
     def public_index(self) -> dict:
         return json.loads((self.shelf / "public/index.json").read_text())

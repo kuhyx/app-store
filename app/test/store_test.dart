@@ -266,5 +266,84 @@ void main() {
       final app = c.catalog!.apps.single;
       expect(await c.install(app, app.latest!), 'INSTALL_FAILED_UPDATE_INCOMPATIBLE');
     });
+
+    group('a patch', () {
+      Future<(StoreController, StoreApp)> ready({int have = 4}) async {
+        bridge.have['com.kuhy.demo'] = Installed(code: have, signer: kuhySigner);
+        bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
+        final c = make(
+          200,
+          index([
+            demo([version(5, sha: 'h', patchFrom: 4)]),
+          ]),
+        );
+        await c.refresh();
+        requests.clear();
+        return (c, c.catalog!.apps.single);
+      }
+
+      const whole = '/apps/com.kuhy.demo/com.kuhy.demo-1.0.5+5.apk';
+      const small = '/apps/com.kuhy.demo/com.kuhy.demo-1.0.5+5-from-4.zst';
+
+      test('for the build on the phone is downloaded in place of the whole APK', () async {
+        final (c, app) = await ready();
+        expect(await c.install(app, app.latest!), isNull);
+        expect(requests.map((r) => r.url.path), [small]);
+        expect(bridge.patched, ['com.kuhy.demo apk! 4']);
+        expect(bridge.installs, hasLength(1));
+        expect(tmp.listSync(), isEmpty);
+      });
+
+      test('for another build is left alone', () async {
+        final (c, app) = await ready(have: 3);
+        expect(await c.install(app, app.latest!), isNull);
+        expect(requests.map((r) => r.url.path), [whole]);
+        expect(bridge.patched, isEmpty);
+      });
+
+      test('that fails, or makes another file than promised, costs only the attempt', () async {
+        for (final spoil in [() => bridge.patchError = 'no library', () => bridge.patchedSha = 'other']) {
+          bridge = FakeBridge();
+          spoil();
+          final (c, app) = await ready();
+          expect(await c.install(app, app.latest!), isNull);
+          expect(requests.map((r) => r.url.path), [small, whole]);
+          expect(bridge.installs, hasLength(1));
+          expect(tmp.listSync(), isEmpty);
+        }
+      });
+    });
+
+    test('an unchanged list is asked for by its tag and not sent again', () async {
+      var tag = '"1"';
+      var code = 5;
+      final sent = <int>[];
+      final mock = MockClient((req) async {
+        final same = req.headers['if-none-match'] == tag;
+        sent.add(same ? 304 : 200);
+        if (same) return http.Response('', 304);
+        return http.Response(
+          jsonEncode(
+            index([
+              demo([version(code)]),
+            ]),
+          ),
+          200,
+          headers: {'etag': tag},
+        );
+      });
+      // A new client each time, as in each background run.
+      Future<int> read([ShelfSettings s = settings]) async =>
+          (await ShelfClient(s, client: mock, cacheDir: () async => tmp).fetch()).apps.single.latest!.code;
+      expect([await read(), await read()], [5, 5]);
+      expect(sent, [200, 304]);
+      (tag, code) = ('"2"', 6);
+      expect([await read(), await read()], [6, 6]);
+      expect(sent, [200, 304, 200, 304]);
+      // Another shelf's list is not this one's.
+      expect(await read(const ShelfSettings(url: 'https://other.test/', user: 'u', password: 'p')), 6);
+      expect(sent.last, 200);
+      expect(tmp.listSync(), hasLength(1));
+    });
   });
 }

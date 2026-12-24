@@ -87,7 +87,7 @@ class ShelfUnreachable extends ShelfError {
 
 /// Reads the shelf over HTTP(S) with Basic auth.
 class ShelfClient {
-  ShelfClient(this.settings, {http.Client? client}) {
+  ShelfClient(this.settings, {http.Client? client, this.cacheDir}) {
     _http =
         client ??
         IOClient(
@@ -100,6 +100,10 @@ class ShelfClient {
   }
 
   final ShelfSettings settings;
+
+  /// Where the last list read is kept with its tag, so an unchanged one is not sent again: the background run asks
+  /// every 15 minutes and the list is 243 KB. Null (the browser build): read whole each time.
+  final Future<Directory> Function()? cacheDir;
   late final http.Client _http;
 
   /// Who signed the certificate of the last connection refused for it.
@@ -127,10 +131,13 @@ class ShelfClient {
   }
 
   Future<Catalog> _index(String path) async {
+    final kept = await _Kept.at(cacheDir, path);
+    final url = settings.resolve(path);
+    final tag = kept?.tagOf(url);
     final http.Response res;
     try {
       res = await _http
-          .get(settings.resolve(path), headers: {...settings.headersFor(path), 'cache-control': 'no-cache'})
+          .get(url, headers: {...settings.headersFor(path), 'cache-control': 'no-cache', 'if-none-match': ?tag})
           .timeout(const Duration(seconds: 20));
     } on HandshakeException catch (e) {
       throw ShelfUnreachable(foreignNetwork(_refusedIssuer) ?? 'shelf unreachable: $e');
@@ -139,21 +146,26 @@ class ShelfClient {
     }
     if (res.statusCode == 401 || res.statusCode == 403) throw _Refused(res.statusCode);
     if (res.statusCode == 404) return const Catalog(apps: []);
-    if (res.statusCode != 200) throw ShelfError('shelf answered ${res.statusCode}');
+    final unchanged = tag != null && res.statusCode == 304;
+    if (res.statusCode != 200 && !unchanged) throw ShelfError('shelf answered ${res.statusCode}');
     try {
-      return Catalog.fromJson(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+      final body = unchanged ? kept!.body : utf8.decode(res.bodyBytes);
+      final catalog = Catalog.fromJson(jsonDecode(body) as Map<String, dynamic>);
+      if (!unchanged) kept?.save(url, res.headers['etag'], body);
+      return catalog;
     } on Exception catch (e) {
+      kept?.forget();
       throw ShelfError('index.json is unreadable: $e');
     }
   }
 
-  /// Downloads `version` into `dir`, reporting the fraction done; returns the file.
-  Future<File> download(StoreVersion version, Directory dir, void Function(double) onProgress) async {
-    final req = http.Request('GET', settings.resolve(version.file))..headers.addAll(settings.headersFor(version.file));
+  /// Downloads `path` of the shelf (`size` bytes) into `dir`, reporting the fraction done; returns the file.
+  Future<File> download(String path, int size, Directory dir, void Function(double) onProgress) async {
+    final req = http.Request('GET', settings.resolve(path))..headers.addAll(settings.headersFor(path));
     final res = await _http.send(req);
     if (res.statusCode != 200) throw ShelfError('download answered ${res.statusCode}');
-    final total = res.contentLength ?? version.size;
-    final file = File('${dir.path}/${version.file.split('/').last}');
+    final total = res.contentLength ?? size;
+    final file = File('${dir.path}/${path.split('/').last}');
     final sink = file.openWrite();
     var got = 0;
     try {
@@ -166,6 +178,50 @@ class ShelfClient {
       await sink.close();
     }
     return file;
+  }
+}
+
+/// The last list read from one path of the shelf: a first line with its URL and tag, then the body.
+class _Kept {
+  _Kept(this._file, this._head, this.body);
+
+  /// A file that cannot be read counts as none.
+  static Future<_Kept?> at(Future<Directory> Function()? dir, String path) async {
+    if (dir == null) return null;
+    try {
+      final file = File('${(await dir()).path}/${path.replaceAll('/', '-')}.kept');
+      final text = file.existsSync() ? await file.readAsString() : '\n';
+      final cut = text.indexOf('\n');
+      return _Kept(file, text.substring(0, cut), text.substring(cut + 1));
+    } on Object {
+      return null;
+    }
+  }
+
+  final File _file;
+  final String _head;
+  final String body;
+
+  String? tagOf(Uri url) => _head.startsWith('$url ') ? _head.substring('$url '.length) : null;
+
+  /// Written beside and renamed: the window and the background run may both read it.
+  void save(Uri url, String? tag, String body) {
+    if (tag == null) return forget();
+    try {
+      File('${_file.path}.$pid.${identityHashCode(this)}')
+        ..writeAsStringSync('$url $tag\n$body')
+        ..renameSync(_file.path);
+    } on FileSystemException {
+      forget();
+    }
+  }
+
+  void forget() {
+    try {
+      if (_file.existsSync()) _file.deleteSync();
+    } on FileSystemException {
+      // Read again next time, or replaced by then.
+    }
   }
 }
 
@@ -209,6 +265,10 @@ class PackageBridge {
 
   Future<Map<String, Object?>> checkApk(String path) async =>
       await _ch.invokeMapMethod<String, Object?>('checkApk', {'path': path}) ?? {};
+
+  /// Makes the APK `out` (`size` bytes) from the build of `package` on the phone and the shelf's `patch`.
+  Future<void> patch(String package, String patch, String out, int size) =>
+      _ch.invokeMethod<void>('patch', {'package': package, 'patch': patch, 'out': out, 'size': size});
 
   /// Installs and waits for Android's final word: null on success, else its message. `auto` never opens
   /// Android's dialog: [tapNeeded] when it wants one.

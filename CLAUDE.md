@@ -42,6 +42,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   list and every install. Automatic updates use mobile data (kuhy 2026-12-24: "i would expect it to just run updates
   in the background", on 5G; they had waited for Wi-Fi): never gate them on Wi-Fi again. Android allows the binding only
   because focus-owner's DNS filter VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
+- Battery (kuhy 2026-12-24: "10x ... WITHOUT reducing their functionalities"): the store's cost was mobile data, 79
+  whole APKs in a day. `shelf/patches.py` + `Patch.kt` (zstd-jni) send only what changed since the installed build;
+  `ShelfClient` asks for the list by its tag. Any fault of a patch falls back to the whole APK: keep that path.
 - Push (kuhy 2026-12-22: "in the background on their own"): `release`, `release-all`, `add` end in `shelf/push.py`,
   one FCM message to the topic in `<shelf>/push.json` (Firebase app `com.kuhy.app_store` in kuhy-syncs; key
   `~/.config/todoImplementer/fcm-service-account.json`). Its ids stay out of the repo and the APK: the app reads the

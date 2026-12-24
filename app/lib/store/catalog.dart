@@ -10,6 +10,18 @@ const kuhyPrefixes = ['com.kuhy.', 'dev.kuhy.', 'com.kadonoakari', 'io.itch.kuhy
 /// The store itself, on its own shelf.
 const selfPackage = 'com.kuhy.app_store';
 
+/// The build as what changed since the older build [from] (`shelf/patches.py`): a small part of the whole APK.
+class Patch {
+  const Patch({required this.from, required this.file, required this.size});
+
+  factory Patch.fromJson(Map<String, dynamic> j) =>
+      Patch(from: (j['from'] as num).toInt(), file: j['file'] as String, size: (j['size'] as num?)?.toInt() ?? 0);
+
+  final int from;
+  final String file;
+  final int size;
+}
+
 class StoreVersion {
   const StoreVersion({
     required this.name,
@@ -23,6 +35,7 @@ class StoreVersion {
     this.added,
     this.commit,
     this.notes = '',
+    this.patches = const [],
   });
 
   factory StoreVersion.fromJson(Map<String, dynamic> j) => StoreVersion(
@@ -37,6 +50,7 @@ class StoreVersion {
     added: DateTime.tryParse(j['added'] as String? ?? ''),
     commit: j['commit'] as String?,
     notes: j['notes'] as String? ?? '',
+    patches: [for (final p in (j['patches'] as List<dynamic>? ?? const [])) Patch.fromJson(p as Map<String, dynamic>)],
   );
 
   final String name;
@@ -52,6 +66,10 @@ class StoreVersion {
   final DateTime? added;
   final String? commit;
   final String notes;
+  final List<Patch> patches;
+
+  /// The patch for a phone that has build [code], if the shelf made one.
+  Patch? patchFrom(int? code) => patches.where((p) => p.from == code).firstOrNull;
 
   /// A link the visitor of the browser build added has no build number.
   String get label => [name, if (releaseName.isNotEmpty) releaseName, if (code > 0) '($code)'].join(' ');

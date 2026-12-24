@@ -27,7 +27,8 @@ class StoreController extends ChangeNotifier {
   ShelfClient? _client;
   final Future<Directory> Function()? cacheDir;
 
-  ShelfClient get client => _client ??= ShelfClient(settings);
+  /// The window and the background run share the kept list, so it is not in [cacheDir].
+  ShelfClient get client => _client ??= ShelfClient(settings, cacheDir: getTemporaryDirectory);
 
   Catalog? catalog;
   Map<String, Installed> installed = const {};
@@ -143,10 +144,13 @@ class StoreController extends ChangeNotifier {
       _set(app.package, const Job('downloading', progress: 0));
       final dir = await (cacheDir ?? getTemporaryDirectory)();
       held = viaMobile && await bridge.holdMobileData();
-      file = await client.download(version, dir, (f) => _set(app.package, Job('downloading', progress: f)));
-      _set(app.package, const Job('checking'));
-      final problem = apkProblem(version, app.package, await bridge.checkApk(file.path));
-      if (problem != null) throw ShelfError(problem);
+      file = await _patched(app, version, dir);
+      if (file == null) {
+        file = await client.download(version.file, version.size, dir, _progress(app));
+        _set(app.package, const Job('checking'));
+        final problem = apkProblem(version, app.package, await bridge.checkApk(file.path));
+        if (problem != null) throw ShelfError(problem);
+      }
       _set(app.package, const Job('installing'));
       final failed = await bridge.install(file.path, auto: auto);
       if (failed != null) throw ShelfError(failed);
@@ -160,6 +164,32 @@ class StoreController extends ChangeNotifier {
       if (held) await bridge.releaseMobileData();
       if (file != null && file.existsSync()) file.deleteSync();
     }
+  }
+
+  void Function(double) _progress(StoreApp app) =>
+      (f) => _set(app.package, Job('downloading', progress: f));
+
+  /// The APK of `version` made from the build on the phone and the shelf's patch, checked like a download; null when
+  /// there is no patch for that build or anything at all is off: the whole APK is taken then.
+  Future<File?> _patched(StoreApp app, StoreVersion version, Directory dir) async {
+    final patch = version.patchFrom(installed[app.package]?.code);
+    if (patch == null) return null;
+    final out = File('${dir.path}/${version.file.split('/').last}');
+    File? diff;
+    try {
+      diff = await client.download(patch.file, patch.size, dir, _progress(app));
+      _set(app.package, const Job('checking'));
+      await bridge.patch(app.package, diff.path, out.path, version.size);
+      final problem = apkProblem(version, app.package, await bridge.checkApk(out.path));
+      if (problem == null) return out;
+      debugPrint('patch of ${app.package}: $problem');
+    } on Object catch (e) {
+      debugPrint('patch of ${app.package}: $e');
+    } finally {
+      if (diff != null && diff.existsSync()) diff.deleteSync();
+    }
+    if (out.existsSync()) out.deleteSync();
+    return null;
   }
 
   /// Before the store updates itself, which ends this process: notes what to go on with ([Rest.take]).

@@ -1,6 +1,9 @@
 // Shelf fixtures and a fake package manager, shared by the unit and widget tests.
+import 'dart:io';
+
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
+import 'package:flutter/services.dart';
 
 Map<String, dynamic> version(
   int code, {
@@ -8,6 +11,7 @@ Map<String, dynamic> version(
   int? minSdk,
   String? file,
   String added = '2026-12-16T08:00:00Z',
+  int? patchFrom,
 }) => {
   'version_name': '1.0.$code',
   'version_code': code,
@@ -19,6 +23,10 @@ Map<String, dynamic> version(
   'added': added,
   'commit': 'abc1234',
   'notes': 'one\ntwo',
+  if (patchFrom != null)
+    'patches': [
+      {'from': patchFrom, 'file': 'com.kuhy.demo/com.kuhy.demo-1.0.$code+$code-from-$patchFrom.zst', 'size': 1},
+    ],
 };
 
 Map<String, dynamic> index(List<Map<String, dynamic>> apps) => {'schema': 1, 'updated': null, 'apps': apps};
@@ -54,7 +62,22 @@ class FakeBridge extends PackageBridge {
   @override
   Future<void> openInstallSettings() async => openedSettings = true;
   @override
-  Future<Map<String, Object?>> checkApk(String path) async => apk;
+  Future<Map<String, Object?>> checkApk(String path) async {
+    if (File(path).readAsStringSync() == 'patched') return {...apk, 'sha256': patchedSha ?? apk['sha256']};
+    return apk;
+  }
+
+  /// What a patched file hashes to, when it is not what the shelf promised.
+  String? patchedSha;
+  String? patchError;
+  final patched = <String>[];
+  @override
+  Future<void> patch(String package, String patch, String out, int size) async {
+    patched.add('$package ${File(patch).readAsStringSync()} $size');
+    File(out).writeAsStringSync('patched');
+    if (patchError != null) throw PlatformException(code: 'patch', message: patchError);
+  }
+
   @override
   Future<bool> roaming() async => abroad;
   @override

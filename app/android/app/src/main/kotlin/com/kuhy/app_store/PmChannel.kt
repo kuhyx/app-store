@@ -62,6 +62,7 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
                 result.success(null)
             }
             "checkApk" -> result.success(checkApk(call.argument<String>("path")!!))
+            "patch" -> patch(call, result)
             "install" -> install(call.argument<String>("path")!!, call.argument<Boolean>("auto") ?: false, result)
             "launch" -> {
                 val intent = packageManager.getLaunchIntentForPackage(call.argument<String>("package")!!)
@@ -136,6 +137,22 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
 
     private fun installedByUs(pkg: String): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
         packageManager.getInstallSourceInfo(pkg).installingPackageName == packageName
+
+    /** Takes a second or so for a big app, hence the thread. */
+    private fun patch(call: MethodCall, result: MethodChannel.Result) {
+        val base = File(packageManager.getApplicationInfo(call.argument<String>("package")!!, 0).sourceDir)
+        val patch = File(call.argument<String>("patch")!!)
+        val out = File(call.argument<String>("out")!!)
+        val size = call.argument<Number>("size")!!.toLong()
+        val main = Handler(Looper.getMainLooper())
+        thread {
+            // Throwable: a missing native library is an Error, and then the whole APK is downloaded.
+            val failed = runCatching { Patch.apply(base, patch, out, size) }.exceptionOrNull()
+            main.post {
+                if (failed == null) result.success(null) else result.error("patch", failed.toString(), null)
+            }
+        }
+    }
 
     private fun checkApk(path: String): Map<String, Any?> {
         val info = packageManager.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES)
