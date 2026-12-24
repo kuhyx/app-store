@@ -7,6 +7,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `next`, `add`, `list`, `remove`,
   `where`. aapt2/apksigner from the newest Android build-tools read the APK. Every index change runs under the
   shelf's flock with atomic writes.
+- App builds run side by side: `shelf/gradle_plugin.py` bind-mounts (bwrap) a private copy of the SDK's Gradle plugin
+  for each build, kept in `~/.local/state/app-store/gradle-plugin/<gradle version>-<n>`. Never hold a store-wide lock
+  around an app build: it also holds through the wait for a build slot. Games still take turns (`build_turn`).
 - `shelf/godot.py`: games (kuhy 2026-12-23: "i dont see games available in app store"). Found by an Android preset in
   `export_presets.cfg`; versionCode stamped there for the build; a repo's `tools/export_build.sh --android` wins over
   plain `godot`; repacked (engine uncompressed) and signed here, whatever key Godot used. A phone copy signed with a debug

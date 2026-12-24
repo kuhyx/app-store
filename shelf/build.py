@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, godot, releases
+from . import catalog, config, godot, gradle_plugin, releases
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -191,11 +191,7 @@ def notes(p: Plan, shelf: Path) -> str:
 
 @contextlib.contextmanager
 def build_turn(log) -> Iterator[None]:
-    """Hold the machine's one store-build slot.
-
-    Every app builds the shared Flutter SDK's own Gradle plugin in place, so two at once can read a half-written jar
-    ("Could not find implementation class FlutterAppPluginLoaderPlugin", three apps at once on 2026-12-22).
-    """
+    """Hold the one store-build slot: for a game, or an app without a private `gradle_plugin` (see there)."""
     path = config.state() / "build.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as fh:
@@ -216,11 +212,17 @@ def flutter(p: Plan, abi: str, log) -> Path:
         *(f"--dart-define={d}" for d in config.defines(p.package)),
         *([f"--flavor={p.flavor}"] if p.flavor else []),
     ]  # fmt: skip
-    for cmd in (["flutter", "pub", "get"], args):
+
+    def run(cmd: list[str], prefix: list[str]) -> None:
         # A define's value may be a password: the log names the key only.
         log("$ " + " ".join("=".join(a.split("=", 2)[:2]) + "=..." if a.startswith("--dart-define=") else a for a in cmd))
-        if subprocess.run(cmd, cwd=p.app_dir, check=False).returncode != 0:
+        if subprocess.run([*prefix, *cmd], cwd=p.app_dir, check=False).returncode != 0:
             raise BuildError(f"{' '.join(cmd[:3])} failed in {p.app_dir}")
+
+    run(["flutter", "pub", "get"], [])
+    own = gradle_plugin.private(p.app_dir, config.state() / "gradle-plugin")
+    with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log):
+        run(args, prefix or [])
     apk = p.app_dir / f"build/app/outputs/flutter-apk/app-{p.flavor + '-' if p.flavor else ''}release.apk"
     if not apk.is_file():
         raise BuildError(f"the build left no {apk}")
@@ -238,11 +240,11 @@ def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None
     try:
         private = private_inputs(p)
         log("private inputs (keeps it off the public shelf): " + (", ".join(private) or "none"))
-        with build_turn(log):
-            if godot.is_game(p.app_dir):
+        if godot.is_game(p.app_dir):
+            with build_turn(log):
                 apk = godot.export(p.app_dir, p.repo_root, p.version, p.build_number, out, log)
-            else:
-                apk = flutter(p, abi, log)
+        else:
+            apk = flutter(p, abi, log)
         return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), private_inputs=private, shelf=shelf)
     finally:
         for f in copied:
