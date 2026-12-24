@@ -70,3 +70,6 @@ dependencies {
     // Push.kt. No google-services plugin: the ids come from the private shelf at run time.
     implementation("com.google.firebase:firebase-messaging:26.0.3")
 }
+
+// The Dart code compiles beside Kotlin, R8 and packaging: see flutter_worker.gradle.
+apply(from = rootProject.file("flutter_worker.gradle"))

@@ -77,6 +77,10 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a
   stopgap: fix it here, rerun until 0 (`~/.local/state/app-store/fallbacks.log` lists each case).
 
+- The app's release build holds a build slot 49 s (was 69 s; the board's limit is 60 s): `app/android/flutter_worker.gradle`
+  compiles the Dart code beside Kotlin and R8, and Gradle's build cache (`org.gradle.caching`) keeps the plugins' outputs.
+  Without that cache, as after a Gradle or plugin update, it takes 65 s once.
+
 ## Commands
 
 - test: `python3 -m unittest discover -s tests -t .` and `cd app && flutter test --reporter=compact`
