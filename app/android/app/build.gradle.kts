@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.kuhy.app_store"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // zstd-jni asks for 37; Flutter 3.50 still says 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
