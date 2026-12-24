@@ -1,0 +1,67 @@
+# Cocktails, A to Z
+Americano
+Aperol Spritz
+Aviation
+Bee's Knees
+Bellini
+Between the Sheets
+Black Russian
+Bloody Mary
+Boulevardier
+Bramble
+Brandy Alexander
+Caipirinha
+Champagne Cocktail
+Clover Club
+Corpse Reviver
+Cosmopolitan
+Cuba Libre
+Daiquiri
+Dark and Stormy
+Espresso Martini
+French 75
+French Martini
+Garibaldi
+Gimlet
+Gin Fizz
+Grasshopper
+Hemingway Special
+Hugo
+Irish Coffee
+John Collins
+Kamikaze
+Kir
+Last Word
+Lemon Drop
+Long Island Iced Tea
+Mai Tai
+Manhattan
+Margarita
+Martinez
+Martini
+Mimosa
+Mint Julep
+Mojito
+Moscow Mule
+Negroni
+Old Cuban
+Old Fashioned
+Paloma
+Paper Plane
+Penicillin
+Pina Colada
+Pisco Sour
+Planter's Punch
+Rusty Nail
+Sazerac
+Sea Breeze
+Sidecar
+Singapore Sling
+Southside
+Tequila Sunrise
+Tom Collins
+Vesper
+Whiskey Sour
+White Lady
+White Russian
+Zombie
