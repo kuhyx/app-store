@@ -67,7 +67,7 @@ class GodotTest(unittest.TestCase):
 
     def test_a_game_is_found_with_its_package(self) -> None:
         self.assertEqual(build.find_app_dir(self.src / "repo"), self.game)
-        self.assertEqual(build.application_id(self.game), "com.kuhy.game")
+        self.assertEqual(build.application_ids(self.game), ["com.kuhy.game"])
         self.assertEqual([t.package for t in fleet.discover(self.src)], ["com.kuhy.game"])
 
     def test_a_game_with_no_android_preset_is_not_an_app(self) -> None:
@@ -81,7 +81,7 @@ class GodotTest(unittest.TestCase):
 
     def test_the_stamp_touches_the_android_preset_only_and_goes_away(self) -> None:
         path = self.game / "export_presets.cfg"
-        with self.assertRaises(RuntimeError), godot.stamped(self.game, "1.2.0", 57):
+        with self.assertRaises(RuntimeError), godot.stamped(self.game, "com.kuhy.game", "1.2.0", 57):
             text = path.read_text()
             self.assertIn('version/code=57\nversion/name="1.2.0"\npackage/unique_name="com.kuhy.game"', text)
             self.assertEqual(text.count("version/code="), 2)
@@ -96,7 +96,7 @@ class GodotTest(unittest.TestCase):
 
         git("add", ".")
         git("commit", "-qm", "game")
-        with godot.stamped(self.game, "1.2.0", 57):
+        with godot.stamped(self.game, "com.kuhy.game", "1.2.0", 57):
             git("diff", "--quiet", "HEAD")
         self.assertEqual(git("status", "--porcelain"), "")
         (self.game / "export_presets.cfg").write_text("changed")
@@ -104,13 +104,13 @@ class GodotTest(unittest.TestCase):
 
     def test_the_repos_own_exporter_is_used_when_it_knows_android(self) -> None:
         root = self.src / "repo"
-        self.assertEqual(godot.commands(self.game, root, self.tmp)[-1][-3:], ["--export-release", "Android", f"{self.tmp}/game.apk"])
+        self.assertEqual(godot.commands(self.game, root, "com.kuhy.game", self.tmp)[-1][-3:], ["--export-release", "Android", f"{self.tmp}/game.apk"])
         own = root / "tools/export_build.sh"
         own.parent.mkdir()
         own.write_text("case $1 in\n  --web) ;;\nesac\n")
-        self.assertEqual(len(godot.commands(self.game, root, self.tmp)), 2)
+        self.assertEqual(len(godot.commands(self.game, root, "com.kuhy.game", self.tmp)), 2)
         own.write_text("case $1 in\n  --android) ;;\nesac\n")
-        self.assertEqual(godot.commands(self.game, root, self.tmp), [[str(own), "--android", str(self.tmp)]])
+        self.assertEqual(godot.commands(self.game, root, "com.kuhy.game", self.tmp), [[str(own), "--android", str(self.tmp)]])
 
     def test_a_worktree_gets_the_games_linked_art(self) -> None:
         root = self.src / "repo"
@@ -130,7 +130,7 @@ class GodotTest(unittest.TestCase):
     def test_the_repacked_apk_keeps_one_uncompressed_engine(self) -> None:
         src, dst = self.tmp / "a.apk", self.tmp / "b.apk"
         with zipfile.ZipFile(src, "w", zipfile.ZIP_DEFLATED) as zf:
-            for name, body in (("AndroidManifest.xml", manifest(1)), ("lib/arm64-v8a/x.so", b"e" * 99), ("META-INF/A.RSA", b"s")):
+            for name, body in (("AndroidManifest.xml", manifest(1)), ("lib/arm64-v8a/x.so", b"e" * 9999), ("META-INF/A.RSA", b"s")):
                 zf.writestr(name, body)
         props = self.tmp / "key.properties"
         props.write_text("storeFile=/k.jks\nstorePassword=hunter2\nkeyAlias=kuhy\nkeyPassword=hunter3\n")
@@ -143,11 +143,38 @@ class GodotTest(unittest.TestCase):
 
         with mock.patch.object(godot, "_tool", tool), mock.patch.dict(os.environ, {"APP_STORE_KEY_PROPS": str(props)}):
             godot.repack(src, dst)
+            with mock.patch.object(godot, "MAX_APK", src.stat().st_size):  # over it only with the engine stored
+                small = self.tmp / "c.apk"
+                godot.repack(src, small)
+        with zipfile.ZipFile(small) as zf:
+            self.assertEqual(zf.read("AndroidManifest.xml"), manifest(1))
+            self.assertEqual(zf.getinfo("lib/arm64-v8a/x.so").compress_type, zipfile.ZIP_DEFLATED)
         with zipfile.ZipFile(dst) as zf:
             self.assertEqual(zf.namelist(), ["AndroidManifest.xml", "lib/arm64-v8a/x.so"])
             self.assertEqual(zf.read("AndroidManifest.xml"), manifest(0))
             self.assertEqual(zf.getinfo("lib/arm64-v8a/x.so").compress_type, zipfile.ZIP_STORED)
         self.assertNotIn("hunter", " ".join(arg for cmd in seen for arg in cmd))
+
+    def test_a_repo_with_two_games_builds_the_one_named(self) -> None:
+        two = "com.kuhy.game.two"
+        start, end = godot.android_presets(self.game)[0]
+        second = PRESETS[start:end].replace("com.kuhy.game", two).replace('name="Android"', 'name="Two"', 1)
+        second = second.replace(second.split("]")[0], "[preset.7", 1).replace(second.split(".options]")[0].rsplit("[", 1)[1], "preset.7")
+        path = self.game / "export_presets.cfg"
+        path.write_text(PRESETS.rstrip("\n") + "\n\n" + second)
+        self.assertEqual(godot.packages(self.game), ["com.kuhy.game", two])
+        self.assertEqual([t.package for t in fleet.discover(self.src)], ["com.kuhy.game", two])
+        with self.assertRaisesRegex(build.BuildError, "name one of them"):
+            build.plan(self.src / "repo", self.tmp)
+        root = self.src / "repo"
+        self.assertEqual(godot.commands(self.game, root, two, self.tmp)[-1][-2], "Two")
+        with godot.stamped(self.game, two, "1.2.0", 57):
+            text = path.read_text()
+            self.assertLess(text.index('name="Two"'), text.index("version/code=57"))
+        own = root / "tools/export_build.sh"
+        own.parent.mkdir()
+        own.write_text("case $1 in\n  --android) ;;\nesac\n")
+        self.assertEqual(godot.commands(self.game, root, two, self.tmp), [[str(own), "--android", str(self.tmp), two]])
 
     def test_herosi_is_one_of_kuhys(self) -> None:
         self.assertTrue("io.itch.kuhyx.herosi".startswith(config.PREFIXES))

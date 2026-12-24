@@ -44,14 +44,14 @@ def discover(src: Path | None = None) -> list[Target]:
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")) if depth < DEPTH else []
         if here.name == "example" or not build.is_app(here):
             continue  # a package's example/ app is a demo, not one of kuhy's apps
-        package = build.application_id(here)
-        if not package.startswith(config.PREFIXES) or package in found or package in MERGED:
+        ids = [i for i in build.application_ids(here) if i.startswith(config.PREFIXES) and i not in found and i not in MERGED]
+        if not ids:
             continue
         try:
             root = Path(build.git(here, "rev-parse", "--show-toplevel"))
         except build.BuildError:
             continue
-        found[package] = Target(here, root, package)
+        found.update((package, Target(here, root, package)) for package in ids)
     return sorted(found.values(), key=lambda t: t.package)
 
 
@@ -90,7 +90,7 @@ def release_one(t: Target, shelf: Path, abi: str, log) -> str:
     wt.parent.mkdir(parents=True, exist_ok=True)
     build.git(t.root, "worktree", "add", "-q", "--detach", str(wt), sha)
     try:
-        entry = build.release(wt / t.app_dir.relative_to(t.root), abi=abi, shelf=shelf, log=log)
+        entry = build.release(wt / t.app_dir.relative_to(t.root), package=t.package, abi=abi, shelf=shelf, log=log)
     finally:
         subprocess.run(["git", "-C", str(t.root), "worktree", "remove", "--force", str(wt)], capture_output=True, check=False)
         shutil.rmtree(wt, ignore_errors=True)

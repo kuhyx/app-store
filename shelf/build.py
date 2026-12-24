@@ -60,9 +60,12 @@ def find_app_dir(path: Path) -> Path:
     raise BuildError(f"{kinds} at {path}, {path}/app or one level below")
 
 
-def application_id(app_dir: Path) -> str:
-    if godot.is_game(app_dir):
-        return godot.package(app_dir)
+def application_ids(app_dir: Path) -> list[str]:
+    """Return the packages `app_dir` builds: one, but for a Godot repo with several games."""
+    return godot.packages(app_dir) if godot.is_game(app_dir) else [_gradle_id(app_dir)]
+
+
+def _gradle_id(app_dir: Path) -> str:
     for name in ("build.gradle.kts", "build.gradle"):
         gradle = app_dir / "android/app" / name
         if gradle.is_file():
@@ -110,9 +113,13 @@ def flavor(root: Path) -> str:
         return ""
 
 
-def plan(path: Path, shelf: Path) -> Plan:
+def plan(path: Path, shelf: Path, package: str = "") -> Plan:
+    """Plan the next release of `package`, which a repo with one app need not name."""
     app_dir = find_app_dir(path)
-    return plan_for(app_dir, application_id(app_dir), shelf)
+    ids = application_ids(app_dir)
+    if package not in ids and (package or len(ids) > 1):
+        raise BuildError(f"{app_dir} builds {', '.join(ids)}: name one of them, not {package or 'none'}")
+    return plan_for(app_dir, package or ids[0], shelf)
 
 
 def plan_for(app_dir: Path, package: str, shelf: Path) -> Plan:
@@ -229,10 +236,12 @@ def flutter(p: Plan, abi: str, log) -> Path:
     return apk
 
 
-def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None, log=print) -> dict:
+def release(
+    path: Path, *, package: str = "", abi: str = "android-arm64", shelf: Path | None = None, log=print
+) -> dict:
     """Build the app at `path` and put it on the shelf; return the shelf entry."""
     shelf = shelf or config.shelf()
-    p = plan(path, shelf)
+    p = plan(path, shelf, package)
     flavored = f" flavor {p.flavor}" if p.flavor else ""
     log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit} ({p.release_name}){flavored}")
     copied = carry(p)
@@ -242,7 +251,7 @@ def release(path: Path, *, abi: str = "android-arm64", shelf: Path | None = None
         log("private inputs (keeps it off the public shelf): " + (", ".join(private) or "none"))
         if godot.is_game(p.app_dir):
             with build_turn(log):
-                apk = godot.export(p.app_dir, p.repo_root, p.version, p.build_number, out, log)
+                apk = godot.export(p.app_dir, p.repo_root, p.package, p.version, p.build_number, out, log)
         else:
             apk = flutter(p, abi, log)
         return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), private_inputs=private, shelf=shelf)

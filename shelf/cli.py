@@ -29,8 +29,10 @@ def cmd_release(args: argparse.Namespace) -> int:
     path = Path(args.path).resolve()
     if args.detach:
         return _detach(path, args)
-    entry = build.release(path, abi=args.abi, log=_say)
-    _say(f"on the shelf: {entry['file']} ({entry['size'] // 1024} KiB)")
+    # A repo with several games puts every one on the shelf, unless one is named.
+    for package in [args.package] if args.package else build.application_ids(build.find_app_dir(path)):
+        entry = build.release(path, package=package, abi=args.abi, log=_say)
+        _say(f"on the shelf: {entry['file']} ({entry['size'] // 1024} KiB)")
     push.announce(_say)
     return 0
 
@@ -61,7 +63,7 @@ def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None,
             for k, v in os.environ.items()
             if k.startswith(("APP_STORE_", "TODOIMPL_")) and k not in CALL_ONLY_ENV
         ),
-        sys.executable, "-m", "shelf", *(argv or ["release", "--abi", args.abi, str(path)]),
+        sys.executable, "-m", "shelf", *(argv or ["release", "--abi", args.abi, "--package", args.package, str(path)]),
     ]  # fmt: skip
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parent.parent))
     cmd.insert(cmd.index(sys.executable), f"--setenv=PYTHONPATH={env['PYTHONPATH']}")
@@ -125,6 +127,7 @@ def parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("release", help="build a Flutter app's or Godot game's release APK and put it on the shelf")
     r.add_argument("path", help="the repo, or its app or game folder")
+    r.add_argument("--package", default="", help="one game of a repo that holds several (default: each in turn)")
     r.add_argument("--abi", default="android-arm64", help="flutter --target-platform (default: the Pixel's)")
     r.add_argument("--detach", action="store_true", help="run as a systemd user unit and return at once")
     r.set_defaults(func=cmd_release)

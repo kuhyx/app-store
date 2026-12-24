@@ -24,7 +24,7 @@ class DetachTest(unittest.TestCase):
             mock.patch.object(cli, "_say"),
             mock.patch.object(cli.subprocess, "run", return_value=done) as run,
         ):
-            self.assertEqual(cli._detach(Path(tmp), argparse.Namespace(abi="android-arm64")), 0)
+            self.assertEqual(cli._detach(Path(tmp), argparse.Namespace(abi="android-arm64", package="")), 0)
         cmd = run.call_args.args[0]
         self.assertIn("--setenv=TODOIMPL_RUN=abc-0", cmd)
         self.assertIn("--setenv=APP_STORE_DIR=/shelf", cmd)

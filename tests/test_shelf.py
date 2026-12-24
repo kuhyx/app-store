@@ -216,7 +216,7 @@ class BuildTest(unittest.TestCase):
     def test_finds_the_app_and_reads_its_id(self) -> None:
         app = build.find_app_dir(self.repo)
         self.assertEqual(app, (self.repo / "app").resolve())
-        self.assertEqual(build.application_id(app), "com.kuhy.demo")
+        self.assertEqual(build.application_ids(app), ["com.kuhy.demo"])
 
     def test_no_app_is_an_error(self) -> None:
         with self.assertRaises(build.BuildError):

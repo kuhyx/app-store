@@ -22,34 +22,40 @@ from .errors import BuildError
 PRESETS = "export_presets.cfg"
 # The repo's own exporter, used when it can build Android: kado-no-akari stamps its version name there.
 OWN_EXPORTER = "tools/export_build.sh"
+PACKAGE = "package/unique_name"
 EXTRACT_LIBS = "extractNativeLibs"
+MAX_APK = 50 * 1024 * 1024
 JDKS = ("/usr/lib/jvm/java-17-openjdk", "/usr/lib/jvm/default")
 
 
-def android_preset(app_dir: Path) -> tuple[int, int] | None:
-    """Return where the Android preset (its section and its options) starts and ends in export_presets.cfg, or None."""
+def android_presets(app_dir: Path) -> list[tuple[int, int]]:
+    """Return where each Android preset (its section and its options) starts and ends in export_presets.cfg."""
     try:
         text = (app_dir / PRESETS).read_text(encoding="utf-8")
     except OSError:
-        return None
+        return []
     if not (app_dir / "project.godot").is_file():
-        return None
+        return []
     starts = [m.start() for m in re.finditer(r"^\[preset\.\d+\]$", text, re.MULTILINE)] + [len(text)]
-    for start, end in pairwise(starts):
-        if re.search(r'^platform="Android"$', text[start:end], re.MULTILINE):
-            return start, end
-    return None
+    android = re.compile(r'^platform="Android"$', re.MULTILINE)
+    return [(start, end) for start, end in pairwise(starts) if android.search(text[start:end])]
 
 
 def is_game(app_dir: Path) -> bool:
-    return android_preset(app_dir) is not None
+    return bool(android_presets(app_dir))
 
 
-def _preset_text(app_dir: Path) -> str:
-    span = android_preset(app_dir)
-    if span is None:
-        raise BuildError(f"no Android preset in {app_dir / PRESETS}")
-    return (app_dir / PRESETS).read_text(encoding="utf-8")[slice(*span)]
+def _preset(app_dir: Path, package: str) -> tuple[int, int]:
+    """Return the span of the Android preset that builds `package`."""
+    text = (app_dir / PRESETS).read_text(encoding="utf-8")
+    for start, end in android_presets(app_dir):
+        if _option(text[start:end], PACKAGE) == package:
+            return start, end
+    raise BuildError(f"no Android preset for {package} in {app_dir / PRESETS}")
+
+
+def _preset_text(app_dir: Path, package: str) -> str:
+    return (app_dir / PRESETS).read_text(encoding="utf-8")[slice(*_preset(app_dir, package))]
 
 
 def _option(preset: str, key: str) -> str:
@@ -57,23 +63,27 @@ def _option(preset: str, key: str) -> str:
     return match.group(1) if match else ""
 
 
-def package(app_dir: Path) -> str:
-    name = _option(_preset_text(app_dir), "package/unique_name")
-    if not re.fullmatch(r"\w+(\.\w+)+", name):
-        raise BuildError(f"the Android preset in {app_dir / PRESETS} has no package/unique_name")
-    return name
+def packages(app_dir: Path) -> list[str]:
+    """Return the package of each Android preset: a repo may hold several games (codename-game: museum and chips)."""
+    text = (app_dir / PRESETS).read_text(encoding="utf-8")
+    names = [_option(text[start:end], PACKAGE) for start, end in android_presets(app_dir)]
+    if not names or not all(re.fullmatch(r"\w+(\.\w+)+", name) for name in names):
+        raise BuildError(f"an Android preset in {app_dir / PRESETS} has no {PACKAGE}")
+    if len(set(names)) != len(names):
+        raise BuildError(f"two Android presets in {app_dir / PRESETS} build the same package")
+    return names
 
 
 @contextlib.contextmanager
-def stamped(app_dir: Path, name: str, code: int) -> Iterator[None]:
+def stamped(app_dir: Path, package: str, name: str, code: int) -> Iterator[None]:
     """Hold the versionCode and version name in the Android preset, then put the file's own text back.
 
     Git does not look at the file meanwhile: kado-no-akari shows its commit in the game, and it read "-dirty".
     """
     path = app_dir / PRESETS
     before = path.read_text(encoding="utf-8")
-    preset = _preset_text(app_dir)
-    span = android_preset(app_dir) or (0, 0)
+    span = _preset(app_dir, package)
+    preset = before[slice(*span)]
     head, sep, options = preset.partition(".options]\n")
     if not sep:
         raise BuildError(f"the Android preset in {path} has no options")
@@ -126,22 +136,26 @@ def environment(state: Path) -> dict[str, str]:
     return dict(os.environ, ANDROID_HOME=str(sdk), JAVA_HOME=java, XDG_CONFIG_HOME=str(state / "godot-config"), **keys)
 
 
-def commands(app_dir: Path, repo_root: Path, out: Path) -> list[list[str]]:
-    """Return what exports the game: its repo's own exporter when that knows Android, else Godot itself."""
+def commands(app_dir: Path, repo_root: Path, package: str, out: Path) -> list[list[str]]:
+    """Return what exports the game: its repo's own exporter when that knows Android, else Godot itself.
+
+    The exporter of a repo with several games gets the package as one more argument.
+    """
     own = repo_root / OWN_EXPORTER
     if own.is_file() and re.search(r"^\s*--android\)", own.read_text(encoding="utf-8"), re.MULTILINE):
-        return [[str(own), "--android", str(out)]]
-    preset = _option(_preset_text(app_dir), "name")
+        which = [package] if len(android_presets(app_dir)) > 1 else []
+        return [[str(own), "--android", str(out), *which]]
+    preset = _option(_preset_text(app_dir, package), "name")
     godot = ["godot", "--headless", "--audio-driver", "Dummy", "--path", str(app_dir)]
     return [[*godot, "--import"], [*godot, "--export-release", preset, str(out / "game.apk")]]
 
 
-def export(app_dir: Path, repo_root: Path, name: str, code: int, out: Path, log) -> Path:
+def export(app_dir: Path, repo_root: Path, package: str, name: str, code: int, out: Path, log) -> Path:
     """Export the game into `out`, sign it with kuhy's release key and return the APK."""
     env = environment(config.state())
     out.mkdir(parents=True, exist_ok=True)
-    with stamped(app_dir, name, code):
-        for cmd in commands(app_dir, repo_root, out):
+    with stamped(app_dir, package, name, code):
+        for cmd in commands(app_dir, repo_root, package, out):
             log("$ " + " ".join(cmd))
             # The first import of a fresh checkout ends non-zero on a warning: the export decides.
             failed = subprocess.run(cmd, cwd=app_dir, env=env, check=False).returncode != 0
@@ -191,17 +205,24 @@ def repack(src: Path, dst: Path) -> None:
     """Store the engine uncompressed, so the phone runs it from the APK, and sign with kuhy's release key.
 
     Godot's APK holds the 71 MB engine compressed and has Android unpack a second copy: 86 MB installed, not 47
-    (kado-no-akari, 2026-12-20).
+    (kado-no-akari, 2026-12-20). A game that only fits MAX_APK with the engine compressed keeps it so (kuhy,
+    2026-12-24, on codename-game: "it cannot be bigger than 50 MiB").
     """
+    _repack(src, dst, stored_engine=True)
+    if dst.stat().st_size > MAX_APK and src.stat().st_size <= MAX_APK:
+        _repack(src, dst, stored_engine=False)
+
+
+def _repack(src: Path, dst: Path, *, stored_engine: bool) -> None:
     raw, aligned = dst.with_suffix(".raw"), dst.with_suffix(".aligned")
     with zipfile.ZipFile(src) as old, zipfile.ZipFile(raw, "w") as new:
         for info in old.infolist():
             if info.filename.startswith("META-INF/"):
                 continue
             data = old.read(info.filename)
-            if info.filename == "AndroidManifest.xml":
+            if info.filename == "AndroidManifest.xml" and stored_engine:
                 data = keep_libs_in_apk(data)
-            stored = info.filename.endswith(".so") or info.filename == "resources.arsc"
+            stored = (stored_engine and info.filename.endswith(".so")) or info.filename == "resources.arsc"
             entry = zipfile.ZipInfo(info.filename, (1981, 1, 1, 0, 0, 0))
             new.writestr(entry, data, zipfile.ZIP_STORED if stored else info.compress_type)
     _tool([config.tool("zipalign"), "-P", "16", "-f", "4", str(raw), str(aligned)])
