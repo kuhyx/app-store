@@ -209,8 +209,12 @@ def repack(src: Path, dst: Path) -> None:
     2026-12-24, on codename-game: "it cannot be bigger than 50 MiB").
     """
     _repack(src, dst, stored_engine=True)
-    if dst.stat().st_size > MAX_APK and src.stat().st_size <= MAX_APK:
-        _repack(src, dst, stored_engine=False)
+    if dst.stat().st_size > MAX_APK:
+        small = dst.with_suffix(".small")
+        _repack(src, small, stored_engine=False)
+        if small.stat().st_size <= MAX_APK:
+            small.replace(dst)
+        small.unlink(missing_ok=True)
 
 
 def _repack(src: Path, dst: Path, *, stored_engine: bool) -> None:
@@ -224,7 +228,7 @@ def _repack(src: Path, dst: Path, *, stored_engine: bool) -> None:
                 data = keep_libs_in_apk(data)
             stored = (stored_engine and info.filename.endswith(".so")) or info.filename == "resources.arsc"
             entry = zipfile.ZipInfo(info.filename, (1981, 1, 1, 0, 0, 0))
-            new.writestr(entry, data, zipfile.ZIP_STORED if stored else info.compress_type)
+            new.writestr(entry, data, zipfile.ZIP_STORED if stored else info.compress_type, 9)
     _tool([config.tool("zipalign"), "-P", "16", "-f", "4", str(raw), str(aligned)])
     sign(aligned, dst)
     raw.unlink()
