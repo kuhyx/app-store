@@ -31,6 +31,20 @@ class PrivatePluginTest(unittest.TestCase):
         wrapper.parent.mkdir(parents=True)
         wrapper.write_text("distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.4-all.zip\n")
 
+    def test_a_new_worktree_gets_the_wrapper_files_it_lacks(self) -> None:
+        self.assertFalse(gradle_plugin.add_wrapper(self.app))
+        source = self.root / "flutter sdk/bin/cache/artifacts/gradle_wrapper"
+        (source / "gradle/wrapper").mkdir(parents=True)
+        (source / "gradlew").write_text("sdk")
+        (source / "gradle/wrapper/gradle-wrapper.jar").write_text("jar")
+        self.assertTrue(gradle_plugin.add_wrapper(self.app))
+        android = self.app / "android"
+        self.assertTrue((android / "gradlew").stat().st_mode & 0o100)
+        self.assertEqual((android / "gradle/wrapper/gradle-wrapper.jar").read_text(), "jar")
+        (android / "gradlew").write_text("own")
+        self.assertTrue(gradle_plugin.add_wrapper(self.app))
+        self.assertEqual((android / "gradlew").read_text(), "own")
+
     def _folder(self, prefix: list[str] | None) -> Path:
         assert prefix is not None
         self.assertEqual(prefix[-2], str(self.sdk))
@@ -125,6 +139,11 @@ class FlutterBuildTest(unittest.TestCase):
         cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0))
         self.assertEqual(len(cmds), 3)
         self.assertIn("the release runs lint itself", self.said[-2])
+
+    def test_an_app_without_a_wrapper_says_so(self) -> None:
+        cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": ASKS["gradle.properties"]})
+        self.assertEqual(len(cmds), 2)
+        self.assertTrue(any("no Gradle wrapper" in line for line in self.said))
 
     def test_an_app_without_the_line_has_no_lint_call(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": "a=b\n", "gradlew": ""})

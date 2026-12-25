@@ -34,6 +34,23 @@ def shared_folder(app_dir: Path) -> Path | None:
     return folder if folder.is_dir() else None
 
 
+def add_wrapper(app_dir: Path) -> bool:
+    """Give the app the SDK's Gradle wrapper files it lacks; return whether it has a `gradlew` now.
+
+    The files are gitignored and `flutter build` adds them, so a new worktree has none before its first build.
+    """
+    android, shared = app_dir / "android", shared_folder(app_dir)
+    if shared is not None:
+        source = shared.parents[2] / "bin/cache/artifacts/gradle_wrapper"
+        for file in (f for f in source.rglob("*") if f.is_file()):
+            target = android / file.relative_to(source)
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(file, target)
+                target.chmod(0o755)
+    return (android / "gradlew").is_file()
+
+
 def gradle_version(app_dir: Path) -> str:
     """Return the app's Gradle version: a copy built by the same one needs no rebuild."""
     try:

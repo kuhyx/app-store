@@ -220,7 +220,7 @@ def _version_lines(p: Plan) -> None:
     file.write_text("\n".join([*kept, *(f"flutter.{k}={v}" for k, v in new.items())]) + "\n", encoding="utf-8")
 
 
-def lint_first(p: Plan, abi: str) -> list[str]:
+def lint_first(p: Plan, abi: str, log) -> list[str]:
     """Return the Gradle call that lints the release ahead of it, [] for an app that does not ask for one.
 
     Lint and R8 compete for the CPU inside a release, and one call should not hold the PC's build queue for over 60 s.
@@ -231,7 +231,10 @@ def lint_first(p: Plan, abi: str) -> list[str]:
         asked = LINT_FIRST in (android / "gradle.properties").read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
-    if not asked or not (android / "gradlew").is_file():
+    if not asked:
+        return []
+    if not gradle_plugin.add_wrapper(p.app_dir):
+        log(f"no Gradle wrapper for {android}: the release runs lint itself")
         return []
     _version_lines(p)
     flavored = p.flavor[:1].upper() + p.flavor[1:]
@@ -260,7 +263,7 @@ def flutter(p: Plan, abi: str, log) -> Path:
     run(["flutter", "pub", "get"], [])
     own = gradle_plugin.private(p.app_dir, config.state() / "gradle-plugin")
     with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log):
-        if lint := lint_first(p, abi):
+        if lint := lint_first(p, abi, log):
             try:
                 run(lint, prefix or [])
             except BuildError as err:
