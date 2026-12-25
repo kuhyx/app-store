@@ -16,8 +16,7 @@ class ShelfIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final fallback = Icon(Icons.android, size: size * 0.7);
     final icon = app.icon;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+    return AppPhoto(
       child: SizedBox.square(
         dimension: size,
         child: icon == null
@@ -42,7 +41,7 @@ class ActionButton extends StatelessWidget {
   /// A specific version (the detail page's list); null: what the status offers.
   final StoreVersion? version;
 
-  /// The grid's small button; one that is off says why in a word.
+  /// The grid's button; one that is off says why in a word.
   final bool compact;
 
   @override
@@ -67,7 +66,6 @@ class ActionButton extends StatelessWidget {
     final target = version ?? status.target;
     if (version == null && (status.state == AppState.current || status.state == AppState.newerInstalled)) {
       return OutlinedButton(
-        style: compact ? AppButton.small : null,
         onPressed: () => controller.open(app),
         child: Text(controller.currentLabel(app)),
       );
@@ -90,7 +88,6 @@ class ActionButton extends StatelessWidget {
       _ => 'Update',
     };
     return FilledButton(
-      style: compact ? AppButton.small : null,
       onPressed: blocked
           ? null
           : () async {
@@ -131,7 +128,7 @@ class AppTile extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         SizedBox(
-          height: AppButtonSize.small,
+          height: AppButtonSize.height,
           child: MediaQuery.withNoTextScaling(
             child: ActionButton(controller: controller, app: app, compact: true),
           ),
