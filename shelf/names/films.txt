@@ -1,0 +1,63 @@
+# Films by first showing
+A Trip to the Moon
+The Kid
+Nosferatu
+Sherlock Jr.
+The Gold Rush
+Battleship Potemkin
+The General
+Metropolis
+Sunrise
+City Lights
+M
+King Kong
+Modern Times
+The Wizard of Oz
+Citizen Kane
+Casablanca
+Double Indemnity
+Brief Encounter
+Bicycle Thieves
+The Third Man
+Rashomon
+Singin' in the Rain
+Tokyo Story
+Seven Samurai
+Rear Window
+The Seventh Seal
+Vertigo
+Ashes and Diamonds
+Some Like It Hot
+La Dolce Vita
+Psycho
+Yojimbo
+Lawrence of Arabia
+Dr. Strangelove
+The Saragossa Manuscript
+Playtime
+The Godfather
+Solaris
+Chinatown
+Jaws
+Taxi Driver
+Star Wars
+Stalker
+Alien
+The Shining
+Blade Runner
+Brazil
+Back to the Future
+Akira
+Goodfellas
+Pulp Fiction
+Trainspotting
+Fargo
+The Big Lebowski
+The Matrix
+Mulholland Drive
+Spirited Away
+Oldboy
+Children of Men
+Ratatouille
+Ida
+Parasite
