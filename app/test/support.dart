@@ -14,6 +14,7 @@ Map<String, dynamic> version(
   String? file,
   String added = '2026-12-16T08:00:00Z',
   int? patchFrom,
+  bool restarts = false,
 }) => {
   'version_name': '1.0.$code',
   'version_code': code,
@@ -22,6 +23,7 @@ Map<String, dynamic> version(
   'sha256': sha,
   'signer_sha256': kuhySigner,
   'min_sdk': minSdk,
+  if (restarts) 'restarts': true,
   'added': added,
   'commit': 'abc1234',
   'notes': 'one\ntwo',
@@ -89,8 +91,12 @@ class FakeBridge extends PackageBridge {
   }
 
   final Set<String> inUse = {};
+
+  /// Apps with no window, but with a service at work.
+  final Set<String> serving = {};
   @override
-  Future<bool> free(String package) async => !inUse.contains(package);
+  Future<bool> free(String package, {bool restarts = false}) async =>
+      !inUse.contains(package) && (restarts || !serving.contains(package));
 
   String? push;
   @override

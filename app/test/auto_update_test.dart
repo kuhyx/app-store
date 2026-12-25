@@ -37,8 +37,8 @@ void main() {
   const old = Installed(code: 1, signer: kuhySigner, silent: true);
   const byHand = Installed(code: 1, signer: kuhySigner);
 
-  Map<String, dynamic> app(String pkg, String name) => demo(
-    [version(2, file: '$pkg/$pkg-1.0.2+2.apk')],
+  Map<String, dynamic> app(String pkg, String name, {bool restarts = false}) => demo(
+    [version(2, file: '$pkg/$pkg-1.0.2+2.apk', restarts: restarts)],
     pkg: pkg,
     name: name,
   );
@@ -48,6 +48,7 @@ void main() {
     app('com.kuhy.demo', 'Demo'),
     app('com.kuhy.other', 'Other'),
     app('com.kuhy.absent', 'Absent'),
+    app('com.kuhy.chat', 'Chat', restarts: true),
   ]);
 
   StoreController make({int status = 200}) => StoreController(
@@ -117,6 +118,16 @@ void main() {
     await backgroundUpdate(c);
     expect(bridge.installs, ['com.kuhy.other', 'com.kuhy.demo']);
     expect(c.waiting, isFalse);
+  });
+
+  test('a service holds an update back, but not when the new build starts again by itself', () async {
+    bridge
+      ..have = {'com.kuhy.demo': old, 'com.kuhy.chat': old}
+      ..serving.addAll(['com.kuhy.demo', 'com.kuhy.chat']);
+    final c = make();
+    await backgroundUpdate(c);
+    expect(bridge.installs, ['com.kuhy.chat']);
+    expect(c.waiting, isTrue);
   });
 
   test('an app opened during the download waits too, and shows no error', () async {
@@ -287,11 +298,11 @@ void main() {
     };
     final c = make();
     await c.refresh();
-    expect(c.apps.map((a) => a.name), ['A Store', 'Other', 'Absent', 'Demo']);
+    expect(c.apps.map((a) => a.name), ['A Store', 'Other', 'Absent', 'Chat', 'Demo']);
     c.jobs['com.kuhy.absent'] = const Job('downloading');
     bridge.have['com.kuhy.other'] = const Installed(code: 2, signer: kuhySigner);
     await c.refreshInstalled();
-    expect(c.apps.map((a) => a.name), ['A Store', 'Absent', 'Demo', 'Other']);
+    expect(c.apps.map((a) => a.name), ['A Store', 'Absent', 'Chat', 'Demo', 'Other']);
   });
 
   test('the background run leaves the note of an open window alone', () async {

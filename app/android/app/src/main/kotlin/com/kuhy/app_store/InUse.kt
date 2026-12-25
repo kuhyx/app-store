@@ -14,8 +14,15 @@ import android.os.PowerManager
  */
 class InUse(private val context: Context) {
     private val installer = context.packageManager.packageInstaller
+    private val windowClosed get() = InstallConstraints.Builder().setAppNotTopVisibleRequired().build()
 
-    fun free(pkg: String, answer: (Boolean) -> Unit) {
+    companion object {
+        /** In the manifest of an app that starts again by itself after an update (`shelf/apk.py` reads it too). */
+        const val RESTARTS = "com.kuhy.app_store.RESTARTS"
+    }
+
+    /** `restarts`: the new build is marked [RESTARTS]. */
+    fun free(pkg: String, restarts: Boolean, answer: (Boolean) -> Unit) {
         val screenOn = context.getSystemService(PowerManager::class.java).isInteractive
         val ours = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             runCatching { context.packageManager.getInstallSourceInfo(pkg).installingPackageName }.getOrNull() ==
@@ -30,6 +37,8 @@ class InUse(private val context: Context) {
             // With the store in front, nothing else is on screen. Else: Android tells only the installer of record
             // whether an app is in use.
             !ours -> answer(context is Activity || !screenOn)
+            // Its service runs for good, to receive messages (Unified): only its open window counts.
+            restarts -> met(pkg, windowClosed, answer)
             else -> met(pkg, InstallConstraints.Builder().setAppNotForegroundRequired().build()) { unused ->
                 // A foreground service is at work (music, a workout): it waits for a charging phone with a dark
                 // screen and no sound.
@@ -38,7 +47,7 @@ class InUse(private val context: Context) {
                 when {
                     unused -> answer(true)
                     !quiet -> answer(false)
-                    else -> met(pkg, InstallConstraints.Builder().setAppNotTopVisibleRequired().build(), answer)
+                    else -> met(pkg, windowClosed, answer)
                 }
             }
         }

@@ -27,11 +27,14 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` / `io.itch.kuhyx.` go on the shelf; keep both checks (the store must never
   become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
-  `lib/ui/` pages. Kotlin `PmChannel.kt` is the PackageInstaller bridge, channel `app_store/pm`;
+  `lib/ui/` pages. Kotlin `PmChannel.kt` is the package-manager bridge, channel `app_store/pm`, `Installer.kt` the install itself;
   `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, any network but roaming; at once on a push) runs Dart's
   `autoUpdateMain` in a windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
   or itself), one notification names the rest. An auto install must never open a dialog or a settings page.
-  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). An app whose service Android holds always counts
+  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). One whose service never stops (Unified; kuhy
+  2026-12-25: "make it so it updates by itself") sets the meta-data `com.kuhy.app_store.RESTARTS` = "true", and then
+  only its open window counts: only for an app that starts again on MY_PACKAGE_REPLACED and loses nothing when killed.
+  The new build's mark counts (`restarts` in the index, then the APK itself). An app whose service Android holds always counts
   as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
   AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.

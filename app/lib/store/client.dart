@@ -302,8 +302,9 @@ class PackageBridge {
   /// One notification naming the updates that wait for a tap; an empty list takes it away.
   Future<void> notifyTapNeeded(List<String> names) => _ch.invokeMethod<void>('notifyTapNeeded', {'names': names});
 
-  /// Whether an update may close this app now: nobody uses it.
-  Future<bool> free(String package) async => await _ch.invokeMethod<bool>('free', {'package': package}) ?? false;
+  /// Whether an update may close this app now: nobody uses it. With [restarts] only its open window counts.
+  Future<bool> free(String package, {bool restarts = false}) async =>
+      await _ch.invokeMethod<bool>('free', {'package': package, 'restarts': restarts}) ?? false;
 
   /// Whether the phone already listens for the shelf's changes.
   Future<bool> pushReady() async => await _ch.invokeMethod<bool>('pushReady') ?? false;

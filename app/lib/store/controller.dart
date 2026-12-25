@@ -244,7 +244,7 @@ class StoreController extends ChangeNotifier {
         continue;
       }
       // Asked before the download, so an app in use costs no traffic at each try.
-      if (!await bridge.free(app.package)) {
+      if (!await bridge.free(app.package, restarts: app.latest!.restarts)) {
         waiting = true;
         continue;
       }

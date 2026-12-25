@@ -32,6 +32,7 @@ class StoreVersion {
     required this.signer,
     this.releaseName = '',
     this.minSdk,
+    this.restarts = false,
     this.added,
     this.commit,
     this.notes = '',
@@ -47,6 +48,7 @@ class StoreVersion {
     signer: j['signer_sha256'] as String? ?? '',
     releaseName: j['release_name'] as String? ?? '',
     minSdk: (j['min_sdk'] as num?)?.toInt(),
+    restarts: j['restarts'] as bool? ?? false,
     added: DateTime.tryParse(j['added'] as String? ?? ''),
     commit: j['commit'] as String?,
     notes: j['notes'] as String? ?? '',
@@ -63,6 +65,9 @@ class StoreVersion {
   /// The release's own name (`shelf/releases.py`), e.g. the 128th asteroid for release 1.2.8 of Todo.
   final String releaseName;
   final int? minSdk;
+
+  /// Goes on by itself after an update, so its running service does not hold one back.
+  final bool restarts;
   final DateTime? added;
   final String? commit;
   final String notes;

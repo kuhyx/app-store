@@ -11,6 +11,8 @@ from pathlib import Path
 from . import config
 
 DENSITIES = ("xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi")
+# An app sets this to "true" in its manifest when it starts again by itself after an update (README.md).
+RESTARTS = "com.kuhy.app_store.RESTARTS"
 IMAGES = (".png", ".webp")  # the kinds of icon file an APK may hold; an adaptive icon is XML
 
 
@@ -26,6 +28,7 @@ class ApkInfo:
     label: str
     icon: str | None  # path of a PNG inside the APK, or None
     min_sdk: int | None
+    restarts: bool = False  # goes on by itself after an update, so its running service need not hold one back
 
 
 def _run(args: list[str]) -> str:
@@ -38,8 +41,8 @@ def _run(args: list[str]) -> str:
     return done.stdout
 
 
-def parse_badging(text: str) -> tuple[str, int, str, str, str | None, int | None]:
-    """Return (package, versionCode, versionName, label, icon path, minSdk) from `aapt2 dump badging`."""
+def parse_badging(text: str) -> tuple[str, int, str, str, str | None, int | None, bool]:
+    """Return (package, versionCode, versionName, label, icon path, minSdk, restarts) from `aapt2 dump badging`."""
     pkg = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", text, re.MULTILINE)
     if not pkg:
         raise ApkError("aapt2 badging has no package line")
@@ -53,6 +56,8 @@ def parse_badging(text: str) -> tuple[str, int, str, str, str | None, int | None
         label.group(1) if label else pkg.group(1),
         icon.group(1) if icon else None,
         int(sdk.group(1)) if sdk else None,
+        # aapt2 prints a true as -1.
+        re.search(rf"^meta-data: name='{re.escape(RESTARTS)}' value='(?:true|-1)'", text, re.MULTILINE) is not None,
     )
 
 
@@ -88,10 +93,11 @@ def inspect(apk: Path) -> ApkInfo:
     if not zipfile.is_zipfile(apk):
         raise ApkError(f"{apk} is not an APK (not a zip)")
     aapt2 = config.tool("aapt2")
-    pkg, code, name, label, icon, sdk = parse_badging(_run([aapt2, "dump", "badging", str(apk)]))
+    badging = _run([aapt2, "dump", "badging", "--include-meta-data", str(apk)])
+    pkg, code, name, label, icon, sdk, restarts = parse_badging(badging)
     if icon and not icon.endswith(IMAGES):
         icon = image_for(icon, _run([aapt2, "dump", "resources", str(apk)]))
-    return ApkInfo(pkg, code, name, label, icon, sdk)
+    return ApkInfo(pkg, code, name, label, icon, sdk, restarts)
 
 
 def signer(apk: Path) -> str:

@@ -237,6 +237,9 @@ You tap an app and see its page.
 - The store does the same at once when you start it.
 - It never installs an app that the phone lacks.
 - The job waits with an app that you use at that time, and looks again 5 minutes later (`InUse.kt`).
+- An app whose service runs counts as in use, for example while it plays music.
+- Some apps always run a service, for example to receive messages, and start again after an update.
+- Such an app has the mark `com.kuhy.app_store.RESTARTS` in its manifest, and waits just while its window is open.
 - The job updates the store app first, then starts again for the rest.
 
 `Focuser` is the device owner of the phone.

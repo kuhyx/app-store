@@ -232,6 +232,7 @@ def add(
             "sha256": digest,
             "signer_sha256": signer,
             "min_sdk": info.min_sdk,
+            "restarts": info.restarts,
             "added": now(),
             "commit": commit,
             "notes": notes.strip(),
