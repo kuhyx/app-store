@@ -100,6 +100,11 @@ def defines(package: str) -> list[str]:
     return [ln.strip() for ln in lines if "=" in ln and not ln.lstrip().startswith("#")] + extra
 
 
+def looks() -> Path:
+    """utils' check that an app draws nothing of its own; the live checkout, as the repos' commit hooks use."""
+    return Path(os.environ.get("APP_STORE_LOOKS", HOME / "src/utils/repo_contract/component_styles.py"))
+
+
 def state() -> Path:
     """Return this machine's own state folder: the phone's versionCodes, the build lock."""
     return Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "app-store"

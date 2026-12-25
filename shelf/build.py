@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, godot, gradle_plugin, releases, turns
+from . import catalog, config, godot, gradle_plugin, looks, releases, turns
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -285,6 +285,7 @@ def release(
     with turns.app_turn(package, app_dir, log) as waited:
         root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
         turns.refuse_older(git, root, package, shelf)
+        looks.refuse(root, log)
         p = plan(path, shelf, package)  # only now: the other session's build took the version planned before it
         entry = turns.newest(package, shelf)
         if waited and entry and entry.get("commit") == p.commit and not p.commit.endswith("-dirty"):

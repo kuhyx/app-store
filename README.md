@@ -134,6 +134,7 @@ Two sessions can release the same app at once too.
 The second one waits, and it sees which session it waits for.
 It builds nothing when the first one shelved the same commit.
 The store refuses code that lacks a pushed commit the newest shelf build has.
+It builds no app that draws a button, card or message of its own.
 The code writes each file to a spare name first.
 Then it moves the file to its real name.
 So the phone never reads half a file.
