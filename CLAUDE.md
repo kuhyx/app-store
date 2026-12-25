@@ -35,6 +35,7 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
   AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
+  Tiles are never scaled down (kuhy 2026-12-25, one component variant): what does not fit goes on the next page.
   `InstallReceiver.kt` takes the session result; each background run drops the store's sessions left over 10 minutes.
   Read framework objects through getters by name (`getSessionId()`): SDK 36's jar has fields that Android 17 lacks.
   Tests share fakes in `test/support.dart`.

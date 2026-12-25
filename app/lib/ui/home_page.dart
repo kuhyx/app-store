@@ -1,7 +1,7 @@
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
+import 'package:app_store/ui/app_grid.dart';
 import 'package:app_store/ui/app_page.dart';
-import 'package:app_store/ui/app_tile.dart';
 import 'package:app_store/ui/settings_page.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,7 +66,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
           ],
           bottom: c.loading
-              ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
+              ? const PreferredSize(preferredSize: Size.fromHeight(4), child: LinearProgressIndicator())
               : null,
         ),
         body: RefreshIndicator(onRefresh: c.refresh, child: _body(context)),

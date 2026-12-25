@@ -121,7 +121,7 @@ void main() {
     (const Size(412, 915), 2.0),
     (const Size(915, 412), 1.0),
   ]) {
-    testWidgets('40 apps all show on a $size screen at text scale $scale, nothing to scroll', (tester) async {
+    testWidgets('70 apps are all reached on a $size screen at text scale $scale, page by page', (tester) async {
       tester.view
         ..devicePixelRatio = 1
         ..physicalSize = size;
@@ -131,15 +131,50 @@ void main() {
       await pump(
         tester,
         index([
-          for (var i = 0; i < 40; i++) demo([version(3)], pkg: 'com.kuhy.a$i', name: 'App $i'),
+          for (var i = 0; i < 70; i++) demo([version(3)], pkg: 'com.kuhy.a$i', name: 'App $i'),
         ]),
       );
       expect(tester.takeException(), isNull);
-      for (var i = 0; i < 40; i++) {
-        final r = tester.getRect(find.text('App $i'));
-        expect(r.top >= 0 && r.left >= 0 && r.bottom <= size.height && r.right <= size.width, isTrue, reason: '$i $r');
+      final seen = <String>{};
+      while (true) {
+        for (var i = 0; i < 70; i++) {
+          final name = find.text('App $i');
+          if (name.evaluate().isEmpty) continue;
+          final r = tester.getRect(name);
+          if (r.right <= 0 || r.left >= size.width) continue;
+          expect(
+            r.top >= 0 && r.left >= 0 && r.bottom <= size.height && r.right <= size.width,
+            isTrue,
+            reason: '$i $r',
+          );
+          seen.add('$i');
+        }
+        // Nothing is scaled down: every button keeps the small size.
+        expect(tester.getSize(find.byType(FilledButton).first).height, greaterThanOrEqualTo(32));
+        final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+        if (next.evaluate().isEmpty || tester.widget<IconButton>(next).onPressed == null) break;
+        await tester.tap(next);
+        await tester.pumpAndSettle();
       }
+      expect(seen, hasLength(70));
       expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
+      // And back again.
+      final back = find.widgetWithIcon(IconButton, Icons.chevron_left);
+      if (back.evaluate().isNotEmpty) {
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
     });
   }
+
+  testWidgets('a few apps are on one page, with no arrows', (tester) async {
+    await pump(
+      tester,
+      index([
+        demo([version(3)]),
+      ]),
+    );
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
 }

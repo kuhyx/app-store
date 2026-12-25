@@ -1,6 +1,3 @@
-import 'dart:math';
-
-import 'package:app_store/site_app.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/store/status.dart';
@@ -109,11 +106,8 @@ class ActionButton extends StatelessWidget {
 class AppTile extends StatelessWidget {
   const AppTile({required this.controller, required this.app, required this.onOpen, super.key});
 
-  /// What a tile needs at full size; a smaller cell scales it down.
-  static const size = Size(100, siteApp ? 112 : 100);
-
-  /// The room of the tile's button.
-  static const double buttonHeight = siteApp ? 44 : AppButtonSize.small;
+  /// The least room of a tile: what does not fit goes on the next page, nothing is scaled down.
+  static const size = Size(100, 100);
 
   final StoreController controller;
   final StoreApp app;
@@ -124,76 +118,25 @@ class AppTile extends StatelessWidget {
     onTap: onOpen,
     padding: EdgeInsets.zero,
     margin: const EdgeInsets.all(2),
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: SizedBox.fromSize(
-        size: size,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ShelfIcon(controller: controller, app: app, size: 44),
-            Text(
-              app.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.noScaling,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            const SizedBox(height: 2),
-            SizedBox(
-              height: buttonHeight,
-              child: MediaQuery.withNoTextScaling(
-                child: ActionButton(controller: controller, app: app, compact: true),
-              ),
-            ),
-          ],
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ShelfIcon(controller: controller, app: app, size: 44),
+        Text(
+          app.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textScaler: TextScaler.noScaling,
+          style: Theme.of(context).textTheme.labelMedium,
         ),
-      ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: AppButtonSize.small,
+          child: MediaQuery.withNoTextScaling(
+            child: ActionButton(controller: controller, app: app, compact: true),
+          ),
+        ),
+      ],
     ),
-  );
-}
-
-/// Every app at once, with no scrolling: as many columns as give the largest tiles in the space there is.
-class AppGrid extends StatelessWidget {
-  const AppGrid({required this.controller, required this.apps, required this.onOpen, super.key});
-
-  final StoreController controller;
-  final List<StoreApp> apps;
-  final void Function(StoreApp) onOpen;
-
-  static int columnsFor(int count, Size space) {
-    var best = 1;
-    var bestScale = 0.0;
-    for (var columns = 1; columns <= count; columns++) {
-      final rows = (count / columns).ceil();
-      final scale = min(space.width / columns / AppTile.size.width, space.height / rows / AppTile.size.height);
-      // Past full size a tile grows no more: take the most columns that still show it whole.
-      if (min(scale, 1) >= bestScale) {
-        best = columns;
-        bestScale = min(scale, 1);
-      }
-    }
-    return best;
-  }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final columns = columnsFor(apps.length, box.biggest);
-      final rows = (apps.length / columns).ceil();
-      final width = box.maxWidth / columns;
-      final height = min(box.maxHeight / rows, AppTile.size.height * 1.3);
-      return Wrap(
-        children: [
-          for (final app in apps)
-            SizedBox(
-              // A hair under, so rounding never wraps the last one.
-              width: width - 0.01,
-              height: height,
-              child: AppTile(controller: controller, app: app, onOpen: () => onOpen(app)),
-            ),
-        ],
-      );
-    },
   );
 }

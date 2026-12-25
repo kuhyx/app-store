@@ -1,7 +1,7 @@
 name: app_store
 description: "kuhy's personal app store: installs and updates his own apps from the shelf on his dufs cloud."
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: ^3.13.7
