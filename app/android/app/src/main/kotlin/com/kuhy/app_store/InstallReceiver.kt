@@ -20,6 +20,17 @@ class InstallReceiver : BroadcastReceiver() {
         val pending = ConcurrentHashMap<Int, Pending>()
         private const val LEFTOVER_MS = 10 * 60 * 1000L
 
+        /** Opens Android's dialog for each install that waits for it; the store is on screen. */
+        fun ask(context: Context) {
+            for (waiting in pending.values) {
+                val dialog = waiting.dialog ?: continue
+                waiting.dialog = null
+                waiting.asked = true
+                context.startActivity(dialog)
+            }
+            TapNote.confirmed(context)
+        }
+
         /**
          * Drops the store's sessions nobody waits for any more: the process ended during the wait, or Android's dialog
          * was never answered. Each keeps a whole APK on the phone for days (nine of them on kuhy's, 2026-12-23), and
@@ -45,6 +56,9 @@ class InstallReceiver : BroadcastReceiver() {
     class Pending(val result: MethodChannel.Result, val auto: Boolean) {
         /** Android's dialog was opened for it. */
         @Volatile var asked = false
+
+        /** Android's dialog, not opened yet: kuhy had left the store. */
+        @Volatile var dialog: Intent? = null
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -64,8 +78,14 @@ class InstallReceiver : BroadcastReceiver() {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT)
             }
             if (confirm != null) {
-                pending[id]?.asked = true
-                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                pending[id]?.dialog = confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (MainActivity.onScreen) {
+                    ask(context)
+                } else {
+                    // Android opens no dialog for an app that is not on screen: the store opens it when it is again.
+                    TapNote.confirm(context)
+                    DownloadService.idle()
+                }
                 return
             }
         }

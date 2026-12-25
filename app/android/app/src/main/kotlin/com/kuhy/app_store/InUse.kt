@@ -24,19 +24,22 @@ class InUse(private val context: Context) {
     /** `restarts`: the new build is marked [RESTARTS]. */
     fun free(pkg: String, restarts: Boolean, answer: (Boolean) -> Unit) {
         val screenOn = context.getSystemService(PowerManager::class.java).isInteractive
+        // kuhy may have left the window while its updates go on.
+        val inFront = context is Activity && MainActivity.onScreen
         val ours = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             runCatching { context.packageManager.getInstallSourceInfo(pkg).installingPackageName }.getOrNull() ==
             context.packageName
         when {
-            // From its window: in front by definition, and Focuser opens it again. The background job must not close
-            // a window kuhy is looking at.
-            pkg == context.packageName -> answer(context is Activity || !MainActivity.onScreen)
+            // From its window: Focuser opens it again. The background job must not close a window kuhy is looking at,
+            // nor one that still installs.
+            pkg == context.packageName ->
+                answer(context is Activity || !MainActivity.onScreen && !DownloadService.busy)
             // Android counts who holds a service of the app, and it holds Focuser's VPN for good: always "in use".
             // Focuser starts again on its own, so only its open window counts, and it knows that itself.
-            pkg == Owner.PACKAGE -> answer(context is Activity || !screenOn || Owner.closed(context))
+            pkg == Owner.PACKAGE -> answer(inFront || !screenOn || Owner.closed(context))
             // With the store in front, nothing else is on screen. Else: Android tells only the installer of record
             // whether an app is in use.
-            !ours -> answer(context is Activity || !screenOn)
+            !ours -> answer(inFront || !screenOn)
             // Its service runs for good, to receive messages (Unified): only its open window counts.
             restarts -> met(pkg, windowClosed, answer)
             else -> met(pkg, InstallConstraints.Builder().setAppNotForegroundRequired().build()) { unused ->

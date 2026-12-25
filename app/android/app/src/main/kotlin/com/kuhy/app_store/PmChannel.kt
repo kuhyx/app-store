@@ -72,6 +72,14 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
                 TapNote.show(context, call.argument<List<String>>("names") ?: emptyList())
                 result.success(null)
             }
+            "hold" -> {
+                DownloadService.hold(context)
+                result.success(null)
+            }
+            "letGo" -> {
+                DownloadService.letGo(context)
+                result.success(null)
+            }
             "pushReady" -> result.success(Push.ready(context))
             "configurePush" -> {
                 Push.configure(context, call.argument<String>("json")!!)

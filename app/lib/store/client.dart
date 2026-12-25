@@ -85,9 +85,18 @@ class ShelfUnreachable extends ShelfError {
   ShelfUnreachable(super.message);
 }
 
+/// So many tries in a row that bring nothing end a download: half a minute without a network.
+const resumeTries = 10;
+
 /// Reads the shelf over HTTP(S) with Basic auth.
 class ShelfClient {
-  ShelfClient(this.settings, {http.Client? client, this.cacheDir}) {
+  ShelfClient(
+    this.settings, {
+    http.Client? client,
+    this.cacheDir,
+    this.pause = const Duration(seconds: 3),
+    this.silence = const Duration(seconds: 30),
+  }) {
     _http =
         client ??
         IOClient(
@@ -100,6 +109,12 @@ class ShelfClient {
   }
 
   final ShelfSettings settings;
+
+  /// Before a broken download is taken up again.
+  final Duration pause;
+
+  /// How long a download may bring nothing before its connection counts as broken.
+  final Duration silence;
 
   /// Where the last list read is kept with its tag, so an unchanged one is not sent again: the background run asks
   /// every 15 minutes and the list is 243 KB. Null (the browser build): read whole each time.
@@ -165,25 +180,47 @@ class ShelfClient {
     }
   }
 
-  /// Downloads `path` of the shelf (`size` bytes) into `dir`, reporting the fraction done; returns the file.
+  /// Downloads `path` of the shelf (`size` bytes) into `dir`, reporting the fraction done; returns the file. A
+  /// connection that breaks or goes silent on the way (the phone changed networks, or Android froze the store) is
+  /// taken up again where it stopped.
   Future<File> download(String path, int size, Directory dir, void Function(double) onProgress) async {
-    final req = http.Request('GET', settings.resolve(path))..headers.addAll(settings.headersFor(path));
-    final res = await _http.send(req);
-    if (res.statusCode != 200) throw ShelfError('download answered ${res.statusCode}');
-    final total = res.contentLength ?? size;
     final file = File('${dir.path}/${path.split('/').last}');
-    final sink = file.openWrite();
+    final out = await file.open(mode: FileMode.write);
     var got = 0;
+    var tries = 0; // In a row, that brought nothing.
     try {
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        if (total > 0) onProgress(got / total);
+      while (true) {
+        final before = got;
+        try {
+          final req = http.Request('GET', settings.resolve(path))
+            ..headers.addAll({...settings.headersFor(path), if (got > 0) 'range': 'bytes=$got-'});
+          final res = await _http.send(req).timeout(silence);
+          if (res.statusCode != 200 && (got == 0 || res.statusCode != 206)) {
+            throw ShelfError('download answered ${res.statusCode}');
+          }
+          if (res.statusCode == 200 && got > 0) {
+            got = 0;
+            await out.setPosition(0);
+            await out.truncate(0);
+          }
+          final total = got + (res.contentLength ?? size - got);
+          await for (final chunk in res.stream.timeout(silence)) {
+            await out.writeFrom(chunk);
+            got += chunk.length;
+            if (total > 0) onProgress(got / total);
+          }
+          return file;
+        } on ShelfError {
+          rethrow;
+        } on Exception {
+          tries = got > before ? 0 : tries + 1;
+          if (got == 0 || tries >= resumeTries) rethrow;
+          await Future<void>.delayed(pause);
+        }
       }
     } finally {
-      await sink.close();
+      await out.close();
     }
-    return file;
   }
 }
 
@@ -283,6 +320,11 @@ class PackageBridge {
     if (auto && r['status'] == _statusPendingUserAction) return tapNeeded;
     return r['ok'] == true ? null : (r['message'] as String? ?? 'install failed (status ${r['status']})');
   }
+
+  /// Keeps the store running and online when kuhy leaves it, until [letGo]; an install in the window holds it.
+  Future<void> hold() => _ch.invokeMethod<void>('hold');
+
+  Future<void> letGo() => _ch.invokeMethod<void>('letGo');
 
   /// The store's traffic goes over a foreign mobile network, where data may cost extra.
   Future<bool> roaming() async => await _ch.invokeMethod<bool>('roaming') ?? false;

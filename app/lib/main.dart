@@ -29,7 +29,7 @@ Future<void> autoUpdateMain() async {
   var again = false;
   try {
     await clearBackgroundDir();
-    final controller = StoreController(settings: await ShelfSettings.load(), cacheDir: backgroundDir);
+    final controller = StoreController(settings: await ShelfSettings.load(), cacheDir: backgroundDir, background: true);
     await backgroundUpdate(controller);
     again = controller.waiting;
   } finally {

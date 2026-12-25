@@ -150,13 +150,24 @@ class AutoUpdateJob : JobService() {
 
 /** A new build of the store keeps the updates coming before anyone opens it. */
 class ReplacedReceiver : BroadcastReceiver() {
+    companion object {
+        private const val PREFS = "replaced"
+        private const val OPEN = "open"
+
+        /** The store's own update goes in now: its window opens again only if it is on screen. */
+        fun note(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(OPEN, MainActivity.onScreen).commit()
+        }
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         AutoUpdateJob.schedule(context)
         // Written by Dart (lib/store/auto_update.dart) before the store updated itself; Dart also clears it.
         val rest = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .getString("flutter.rest_of_updates", null) ?: return
-        val window = rest.startsWith("window")
+        val window = rest.startsWith("window") &&
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(OPEN, true)
         if (!window || !Owner.reopen(context)) AutoUpdateJob.rest(context, anyNetwork = rest.startsWith("window all"))
     }
 }

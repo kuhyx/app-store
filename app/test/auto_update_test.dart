@@ -213,8 +213,11 @@ void main() {
       ..have = {selfPackage: old, 'com.kuhy.demo': old};
     final c = make();
     await c.refresh();
+    bridge.awake.clear();
     await c.updateAll();
     expect(bridge.installs, [selfPackage, 'com.kuhy.demo']);
+    // Never let go between two installs: in the background Android would refuse the next hold.
+    expect(bridge.awake, [true, true, false, true, false, false]);
   });
 
   test('opening the store updates the store first when it can open again', () async {

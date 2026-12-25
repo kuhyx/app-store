@@ -46,6 +46,13 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   list and every install. Automatic updates use mobile data (kuhy 2026-12-24: "i would expect it to just run updates
   in the background", on 5G; they had waited for Wi-Fi): never gate them on Wi-Fi again. Android allows the binding only
   because focus-owner's DNS filter VPN exempts `com.kuhy.app_store` (`DnsFilterVpnService.kt` in kuhyx/phone-focus-mode).
+- Leaving the store (kuhy 2026-12-25: an install goes on): Android 17 cuts the network of an app 6 s after it leaves the
+  screen and freezes it after 70 s. `DownloadService.kt` (foreground service) holds the store; `_awake` in `controller.dart`
+  spans a whole run of installs, since Android refuses a new hold in the background. `ShelfClient.download` takes a broken
+  download up where it stopped. A dialog Android asks for meanwhile waits for the store to be on screen (`InstallReceiver.ask`),
+  with a notification. So `context is Activity` does not mean "on screen": ask `MainActivity.onScreen`.
+  Back on the first page is Android's, not Flutter's: it ends the window (and its downloads) unless the store was opened from
+  the home screen, so `MainActivity.leaveOnBack` sends it to the back instead.
 - Battery (kuhy 2026-12-24: "10x ... WITHOUT reducing their functionalities"): the store's cost was mobile data, 79
   whole APKs in a day. `shelf/patches.py` + `Patch.kt` (zstd-jni) send only what changed since the installed build;
   `ShelfClient` asks for the list by its tag. Any fault of a patch falls back to the whole APK: keep that path.

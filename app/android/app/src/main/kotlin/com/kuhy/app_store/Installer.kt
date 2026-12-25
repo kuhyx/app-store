@@ -95,6 +95,7 @@ class Installer(private val context: Context) {
 
     private fun commit(path: String, target: String?, auto: Boolean, result: MethodChannel.Result) {
         val file = File(path)
+        if (target == packageName) ReplacedReceiver.note(context)
         // A lockdown of Focuser hides the store, and Android then forgets that it may install apps: Focuser does it.
         val allowed = packageManager.canRequestPackageInstalls()
         val ours = target == null || allowed && runCatching { installedByUs(target) }.getOrDefault(false)

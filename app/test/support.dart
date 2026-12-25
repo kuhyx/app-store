@@ -84,6 +84,16 @@ class FakeBridge extends PackageBridge {
 
   @override
   Future<bool> roaming() async => abroad;
+
+  /// Each time an install held the store awake (true) and let it go (false).
+  final awake = <bool>[];
+
+  @override
+  Future<void> hold() async => awake.add(true);
+
+  @override
+  Future<void> letGo() async => awake.add(false);
+
   @override
   Future<bool> holdMobileData() async {
     if (mobileData) holds++;

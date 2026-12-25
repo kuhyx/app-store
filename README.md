@@ -272,6 +272,10 @@ Then `PackageInstaller` puts the APK on the phone.
 The app calls it through `PmChannel.kt` on the channel `app_store/pm`.
 From Android 12 on, Android asks you once, at the first install of an app.
 No update of that app needs a tap from then on.
+You can leave the store while it installs: the installs go on, and a notification shows it when they take over ten seconds.
+Closing the store from the list of recent apps stops them.
+When a download breaks, the store goes on from where it stopped. When Android wants a tap and the store is not
+on screen, a notification says so.
 `Update all` gets the update of the store app first.
 The store stops, starts again and then updates the rest.
 

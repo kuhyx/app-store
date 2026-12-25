@@ -199,6 +199,29 @@ void main() {
       expect(settings.headersFor('public/com.kuhy.x/x.apk'), isEmpty);
     });
 
+    test('a failed install lets the store go too; the background run never holds it', () async {
+      for (final background in [false, true]) {
+        final c = StoreController(
+          settings: const ShelfSettings(url: 'https://shelf.test/apps/', user: '', password: ''),
+          bridge: bridge,
+          client: ShelfClient(
+            const ShelfSettings(url: 'https://shelf.test/apps/', user: '', password: ''),
+            client: MockClient((_) async => http.Response('', 500)),
+          ),
+          cacheDir: () async => Directory.systemTemp.createTempSync('store'),
+          background: background,
+        );
+        bridge.awake.clear();
+        final app = Catalog.fromJson(
+          index([
+            demo([version(5)]),
+          ]),
+        ).apps.single;
+        expect(await c.install(app, app.latest!), contains('500'));
+        expect(bridge.awake, background ? isEmpty : [true, false]);
+      }
+    });
+
     test('install downloads, checks and installs, then deletes the file', () async {
       final c = make(
         200,
@@ -212,6 +235,7 @@ void main() {
       expect(await c.install(app, app.latest!), isNull);
       expect(requests.last.url.path, '/apps/com.kuhy.demo/com.kuhy.demo-1.0.5+5.apk');
       expect(bridge.installs, hasLength(1));
+      expect(bridge.awake, [true, false]);
       expect(File(bridge.installs.single).existsSync(), isFalse);
       expect(c.statusFor(app).state, AppState.current);
       expect(c.jobs, isEmpty);

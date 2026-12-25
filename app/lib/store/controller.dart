@@ -18,14 +18,22 @@ class Job {
 
 /// The store's state: the shelf, what the phone has, and the installs in flight.
 class StoreController extends ChangeNotifier {
-  StoreController({required this.settings, PackageBridge? bridge, ShelfClient? client, this.cacheDir})
-    : bridge = bridge ?? const PackageBridge(),
-      _client = client; // ignore: prefer_initializing_formals
+  StoreController({
+    required this.settings,
+    PackageBridge? bridge,
+    ShelfClient? client,
+    this.cacheDir,
+    this.background = false,
+  }) : bridge = bridge ?? const PackageBridge(),
+       _client = client; // ignore: prefer_initializing_formals
 
   ShelfSettings settings;
   final PackageBridge bridge;
   ShelfClient? _client;
   final Future<Directory> Function()? cacheDir;
+
+  /// The run without a window: Android holds its job, so its installs need no holding ([PackageBridge.hold]).
+  final bool background;
 
   /// The window and the background run share the kept list, so it is not in [cacheDir].
   ShelfClient get client => _client ??= ShelfClient(settings, cacheDir: getTemporaryDirectory);
@@ -130,7 +138,22 @@ class StoreController extends ChangeNotifier {
 
   /// Download, check and install `version` of `app`. Returns null on success, else the reason it stopped.
   /// `auto`: nobody tapped, so it opens no dialog and no settings page.
-  Future<String?> install(StoreApp app, StoreVersion version, {bool auto = false}) async {
+  Future<String?> install(StoreApp app, StoreVersion version, {bool auto = false}) =>
+      _awake(() => _install(app, version, auto));
+
+  /// Runs `work` to its end also when kuhy leaves the store. A run of several installs is one such work: Android lets
+  /// a store that is not on screen start no new hold between two of them.
+  Future<T> _awake<T>(Future<T> Function() work) async {
+    if (background) return work();
+    await bridge.hold();
+    try {
+      return await work();
+    } finally {
+      await bridge.letGo();
+    }
+  }
+
+  Future<String?> _install(StoreApp app, StoreVersion version, bool auto) async {
     if (jobs[app.package]?.error == null && jobs.containsKey(app.package)) return 'already running';
     if (!isKuhys(app.package)) return '${app.package} is not one of kuhy\'s apps';
     if (!await bridge.canInstall()) {
@@ -211,12 +234,12 @@ class StoreController extends ChangeNotifier {
 
   /// Update every app the shelf has newer, one at a time, the store itself first (kuhy, 2026-12-22): it closes,
   /// opens again and goes on with the others.
-  Future<void> updateAll() async {
+  Future<void> updateAll() => _awake(() async {
     await _selfFirst(Rest.all, auto: false);
     for (final app in [...updatable]) {
       if (app.package != selfPackage) await install(app, app.latest!);
     }
-  }
+  });
 
   /// An automatic update held back because its app is in use: the background run comes again soon.
   bool waiting = false;
@@ -225,9 +248,13 @@ class StoreController extends ChangeNotifier {
   /// apps whose update needs a tap. `rest`: how to go on once the store's own update ended this process; null
   /// leaves the store alone, since it would close under kuhy's finger and stay closed.
   Future<List<StoreApp>> autoUpdate({required Rest? rest}) async {
+    waiting = false;
+    return updatable.isEmpty ? const [] : await _awake(() => _autoUpdate(rest));
+  }
+
+  Future<List<StoreApp>> _autoUpdate(Rest? rest) async {
     final granted = await bridge.canInstall();
     final needTap = <StoreApp>[];
-    waiting = false;
     if (rest != null && granted && (installed[selfPackage]?.silent ?? false)) await _selfFirst(rest, auto: true);
     for (final app in [...updatable]) {
       if (app.package == selfPackage) {
