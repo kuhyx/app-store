@@ -65,10 +65,7 @@ class ActionButton extends StatelessWidget {
     final status = controller.statusFor(app);
     final target = version ?? status.target;
     if (version == null && (status.state == AppState.current || status.state == AppState.newerInstalled)) {
-      return OutlinedButton(
-        onPressed: () => controller.open(app),
-        child: Text(controller.currentLabel(app)),
-      );
+      return OutlinedButton(onPressed: () => controller.open(app), child: Text(controller.currentLabel(app)));
     }
     final have = controller.installed[app.package];
     final blocked =

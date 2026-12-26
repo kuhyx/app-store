@@ -12,6 +12,8 @@ run() {
 
 in_app() { (cd app && "$@"); }
 
+# First: without its packages analysis_options.yaml cannot be read, and nearly every file counts as badly formatted.
+run packages in_app flutter pub get --enforce-lockfile
 run python-tests python3 -m unittest discover -s tests -t .
 run format in_app dart format --output=none --set-exit-if-changed lib test
 run analyze in_app flutter analyze
