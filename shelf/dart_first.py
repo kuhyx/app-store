@@ -1,4 +1,4 @@
-"""Compile a release's Dart code in the call that lints it, ahead of `flutter build` (`build.lint_first`).
+"""Compile a release's Dart code in the call that lints it, ahead of `flutter build` (`ahead.lint_first`).
 
 The compile is the longest step of a release (19 of 34 s in this app). Beside lint it costs that call next to nothing,
 and `flutter build` finds it done when every value here is the one it passes to Gradle itself (`getBuildInfo` and

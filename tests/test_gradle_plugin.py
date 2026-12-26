@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from shelf import build, gradle_plugin
+from shelf import ahead, build, gradle_plugin
 
 
 class PrivatePluginTest(unittest.TestCase):
@@ -84,7 +84,7 @@ class PrivatePluginTest(unittest.TestCase):
             self.assertIsNone(prefix)
 
 
-ASKS = {"gradle.properties": f"a=b\n{build.LINT_FIRST}\n", "gradlew": ""}
+ASKS = {"gradle.properties": f"a=b\n{ahead.LINT_FIRST}\n", "gradlew": ""}
 
 
 class FlutterBuildTest(unittest.TestCase):
@@ -100,7 +100,7 @@ class FlutterBuildTest(unittest.TestCase):
             apk.touch()
             for name, text in (android or {}).items():
                 file = Path(tmp) / "android" / name
-                file.parent.mkdir(exist_ok=True)
+                file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(text, encoding="utf-8")
             plan = mock.Mock(app_dir=Path(tmp), version="1.0.0", build_number=1, package="a.b", flavor="")
             private = mock.MagicMock()
@@ -138,14 +138,39 @@ class FlutterBuildTest(unittest.TestCase):
     def test_a_failed_lint_call_leaves_lint_to_the_release(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0))
         self.assertEqual(len(cmds), 3)
-        self.assertIn("the release runs lint itself", self.said[-2])
+        self.assertIn("the release does that work itself", self.said[-2])
 
     def test_an_app_without_a_wrapper_says_so(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": ASKS["gradle.properties"]})
         self.assertEqual(len(cmds), 2)
         self.assertTrue(any("no Gradle wrapper" in line for line in self.said))
 
-    def test_an_app_without_the_line_has_no_lint_call(self) -> None:
+    def test_an_app_with_the_dart_worker_needs_no_line(self) -> None:
+        cmds, _ = self._run(["bwrap", "--"], {ahead.dart_first.WORKER: "", "gradle.properties": "a=b\n", "gradlew": ""})
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "flutter"])
+
+    def test_an_app_with_lint_switched_off_is_only_compiled_ahead(self) -> None:
+        """`checkReleaseBuilds` set: Gradle has no lintVitalRelease task to run."""
+        off = {"app/build.gradle.kts": "    lint {\n        checkReleaseBuilds = false\n    }\n"}
+        with mock.patch.object(ahead.dart_first, "args", return_value=["-Pa=b", ":app:compile"]):
+            self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **off})[0][1][-2:], [":app:compile", ":app:compileReleaseJavaWithJavac"])
+        self.assertEqual(len(self._run(["bwrap", "--"], {**ASKS, **off})[0]), 2)
+        said = {"app/build.gradle.kts": "// not checkReleaseBuilds = false, as lint would be off\n"}
+        self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **said})[0][1][-1], ":app:lintVitalRelease")
+
+    def test_a_test_only_plugin_is_not_compiled_into_a_release(self) -> None:
+        block = '    try {{\n      add(new a.{0}());\n    }} catch (Exception e) {{\n      Log.e("registering plugin {0}, a", e);\n    }}\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java"
+            file.parent.mkdir(parents=True)
+            file.write_text(f"{{\n{block.format('gal')}{block.format('it')}{block.format('jni')}}}\n", encoding="utf-8")
+            plugins = [{"name": "gal", "dev_dependency": False}, {"name": "it", "dev_dependency": True}, {"name": "jni"}]
+            listed = Path(tmp) / ".flutter-plugins-dependencies"
+            listed.write_text(json.dumps({"plugins": {"android": plugins}}), encoding="utf-8")
+            ahead._release_plugins(Path(tmp))
+            self.assertEqual(file.read_text(encoding="utf-8"), f"{{\n{block.format('gal')}{block.format('jni')}}}\n")
+
+    def test_an_app_with_neither_the_line_nor_the_worker_has_no_lint_call(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": "a=b\n", "gradlew": ""})
         self.assertEqual(len(cmds), 2)
         self.assertEqual(self.props, "")

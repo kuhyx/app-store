@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, dart_first, godot, gradle_plugin, looks, releases, turns
+from . import ahead, catalog, config, dart_first, godot, gradle_plugin, looks, releases, turns
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -23,7 +23,6 @@ CARRY_MAX = 256 * 1024
 # Gitignored build inputs that end up inside the APK: a build holding any keeps its app off the public shelf
 # (kuhy keeps such files out of his public repos on purpose: Firebase ids, logins).
 PRIVATE_ROOTS = ("lib", "assets", "android/app/google-services.json")
-LINT_FIRST = "# app-store: lint-first"  # this line in an app's android/gradle.properties: see `lint_first`
 
 
 @dataclass(frozen=True)
@@ -211,40 +210,6 @@ def build_turn(log) -> Iterator[None]:
         yield
 
 
-def _version_lines(p: Plan) -> None:
-    """Put the release's version into android/local.properties, as flutter itself does when it builds."""
-    file = p.app_dir / "android/local.properties"
-    new = {"buildMode": "release", "versionName": p.version, "versionCode": str(p.build_number)}
-    old = file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
-    kept = [ln for ln in old if ln.split("=")[0].strip() not in {f"flutter.{k}" for k in new}]
-    file.write_text("\n".join([*kept, *(f"flutter.{k}={v}" for k, v in new.items())]) + "\n", encoding="utf-8")
-
-
-def lint_first(p: Plan, abi: str, log) -> list[str]:
-    """Return the Gradle call that lints the release ahead of it, [] for an app that does not ask for one.
-
-    Lint and R8 compete for the CPU inside a release, and one call should not hold the PC's build queue for over 60 s.
-    The release still has lint in it: it takes this call's result from Gradle's build cache, or runs lint itself.
-    """
-    android = p.app_dir / "android"
-    try:
-        asked = LINT_FIRST in (android / "gradle.properties").read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    if not asked:
-        return []
-    if not gradle_plugin.add_wrapper(p.app_dir):
-        log(f"no Gradle wrapper for {android}: the release runs lint itself")
-        return []
-    _version_lines(p)
-    flavored = p.flavor[:1].upper() + p.flavor[1:]
-    return [
-        str(android / "gradlew"), "--project-dir", str(android), "--quiet", "--console=plain", f"-Ptarget-platform={abi}",
-        "-Pbase-application-name=android.app.Application",
-        *dart_first.args(p, f":app:compileFlutterBuild{flavored}Release"), f":app:lintVital{flavored}Release",
-    ]  # fmt: skip
-
-
 def flutter(p: Plan, abi: str, log) -> Path:
     """Run `flutter build apk --release` for one ABI; return the APK."""
     args = [
@@ -262,11 +227,11 @@ def flutter(p: Plan, abi: str, log) -> Path:
     run(["flutter", "pub", "get"], [])
     own = gradle_plugin.private(p.app_dir, config.state() / "gradle-plugin")
     with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log):
-        if lint := lint_first(p, abi, log):
+        if lint := ahead.lint_first(p, abi, log):
             try:
                 run(lint, prefix or [])
             except BuildError as err:
-                log(f"{err}: the release runs lint itself")
+                log(f"{err}: the release does that work itself")
         run(args, prefix or [])
     apk = p.app_dir / f"build/app/outputs/flutter-apk/app-{p.flavor + '-' if p.flavor else ''}release.apk"
     if not apk.is_file():

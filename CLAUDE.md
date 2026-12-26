@@ -100,10 +100,11 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
 - The app's release holds a build slot twice, 28 s and 22 s (the board's limit is 60 s a call). As one call it took
   34 s, but over 60 s on a full PC. `app/android/flutter_worker.gradle` compiles the Dart code beside Kotlin and R8,
   and Gradle's build cache (`org.gradle.caching`) keeps the plugins' outputs.
-- An app whose release takes over 60 s gets the line `# app-store: lint-first` in its android/gradle.properties:
-  `lint_first` in `shelf/build.py` then runs the release lint as a call of its own, and the release reuses its result.
-  With a `flutter_worker.gradle` that call compiles the Dart code too (`shelf/dart_first.py`). After a Flutter update,
-  compare its `-P` values with the Gradle call in `flutter build apk --release -v`: other values compile twice.
+- Every app with an `android/flutter_worker.gradle` is released that way: `lint_first` in `shelf/ahead.py` runs the
+  release lint (only Kotlin and Java if its build file sets `checkReleaseBuilds`) and the Dart compile
+  (`shelf/dart_first.py`) in a call of its own, and the release reuses both. An app without that file gets only its lint ahead, with the line
+  `# app-store: lint-first` in its android/gradle.properties. After a Flutter update, compare the `-P` values with the
+  Gradle call in `flutter build apk --release -v`: other values compile twice.
 - A detached release has no `GRADLE_OPTS` (`PASS_ENV` in `shelf/cli.py`): the board's build slot sets them
   (`buildlock_gradle.sh` in todoImplementer). Without them a build takes 340 s of CPU, not 143.
 
