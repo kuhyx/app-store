@@ -145,6 +145,11 @@ class FlutterBuildTest(unittest.TestCase):
         self.assertEqual(len(cmds), 2)
         self.assertTrue(any("no Gradle wrapper" in line for line in self.said))
 
+    def test_a_failed_dart_call_still_leaves_the_lint_call(self) -> None:
+        with mock.patch.object(ahead.dart_first, "call", return_value=["flutter", "assemble"]):
+            cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0, 0))
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "flutter", "gradlew", "flutter"])
+
     def test_an_app_with_the_dart_worker_needs_no_line(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {ahead.dart_first.WORKER: "", "gradle.properties": "a=b\n", "gradlew": ""})
         self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "flutter"])
@@ -152,8 +157,10 @@ class FlutterBuildTest(unittest.TestCase):
     def test_an_app_with_lint_switched_off_is_only_compiled_ahead(self) -> None:
         """`checkReleaseBuilds` set: Gradle has no lintVitalRelease task to run."""
         off = {"app/build.gradle.kts": "    lint {\n        checkReleaseBuilds = false\n    }\n"}
-        with mock.patch.object(ahead.dart_first, "args", return_value=["-Pa=b", ":app:compile"]):
-            self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **off})[0][1][-2:], [":app:compile", ":app:compileReleaseJavaWithJavac"])
+        with mock.patch.object(ahead.dart_first, "call", return_value=["flutter", "assemble"]):
+            cmds, _ = self._run(["bwrap", "--"], {**ASKS, **off}, (0, 0, 0, 0))
+        self.assertEqual(cmds[1][2:], ["flutter", "assemble"])
+        self.assertEqual(cmds[2][-1], ":app:compileReleaseJavaWithJavac")
         self.assertEqual(len(self._run(["bwrap", "--"], {**ASKS, **off})[0]), 2)
         said = {"app/build.gradle.kts": "// not checkReleaseBuilds = false, as lint would be off\n"}
         self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **said})[0][1][-1], ":app:lintVitalRelease")

@@ -1,22 +1,26 @@
-"""Compile a release's Dart code in the call that lints it, ahead of `flutter build` (`ahead.lint_first`).
+"""Compile a release's Dart code in a call of its own, ahead of `flutter build` (`ahead.lint_first`).
 
-The compile is the longest step of a release (19 of 34 s in this app). Beside lint it costs that call next to nothing,
-and `flutter build` finds it done when every value here is the one it passes to Gradle itself (`getBuildInfo` and
-`toGradleConfig` in flutter_tools). With another value it compiles again: slower, never wrong.
+The compile is the longest step of a release. Through Gradle it took 45 s of a full PC's build slot, and beside lint 78;
+`flutter assemble`, which Gradle's compile task runs too, takes 26. The release finds the compile done when every value
+here is the one that task passes (`createExecSpecActionFromTask` in Flutter's Gradle plugin): they name the folder in
+.dart_tool/flutter_build. With another value it compiles again: slower, never wrong.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import re
 from typing import TYPE_CHECKING
 
 from . import config, gradle_plugin
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from .build import Plan
 
-CODED = "-Pdart-defines="
+CODED = "--DartDefines="
 WORKER = "flutter_worker.gradle"  # in an app's android/: compiles its Dart code beside the other Gradle tasks
 
 
@@ -32,8 +36,20 @@ def shown(arg: str) -> str:
     return "=".join(arg.split("=", 2)[:2]) + "=..." if arg.startswith("--dart-define=") else arg
 
 
-def args(p: Plan, task: str) -> list[str]:
-    """Return what makes a Gradle call run the compile `task` too, [] when it cannot do so beside its other tasks."""
+def _min_sdk(app_dir: Path, shared: Path) -> int:
+    """Return the `minSdk` of the app's build file: a number, Flutter's own, or `maxOf` the two."""
+    own = "\n".join(f.read_text(encoding="utf-8") for f in (app_dir / "android/app").glob("build.gradle*"))
+    ours = (shared / "src/main/kotlin/FlutterExtension.kt").read_text(encoding="utf-8")
+    asked = re.search(r"^\s*minSdk(?:Version)?\b(.*)", own, re.MULTILINE)
+    default = re.search(r"\bminSdkVersion: Int = (\d+)", ours)
+    if asked is None or default is None:
+        msg = f"no minSdk for {app_dir}"
+        raise ValueError(msg)
+    return max(int(n) for n in re.findall(r"\b\d+\b", asked[1].replace("flutter.minSdkVersion", default[1])))
+
+
+def call(p: Plan, abi: str) -> list[str]:
+    """Return the `flutter assemble` call of a release, [] for an app or an SDK whose values it cannot tell."""
     shared = gradle_plugin.shared_folder(p.app_dir)
     if shared is None or not (p.app_dir / "android" / WORKER).is_file():
         return []
@@ -46,10 +62,16 @@ def args(p: Plan, task: str) -> list[str]:
             f"FLUTTER_GIT_URL={sdk['repositoryUrl']}", f"FLUTTER_FRAMEWORK_REVISION={sdk['frameworkRevision'][:10]}",
             f"FLUTTER_ENGINE_REVISION={sdk['engineRevision'][:10]}", f"FLUTTER_DART_VERSION={sdk['dartSdkVersion']}",
         ]  # fmt: skip
+        min_sdk = _min_sdk(p.app_dir, shared)
     except (OSError, ValueError, KeyError):
         return []
     coded = ",".join(base64.b64encode(d.encode()).decode() for d in [*defines(p), *own])
+    abis = abi.split(",")
+    out = p.app_dir.resolve() / f"build/app/intermediates/flutter/{p.flavor + 'Release' if p.flavor else 'release'}"
     return [
-        "-Ptarget=lib/main.dart", f"{CODED}{coded}", "-Pdart-obfuscation=false", "-Ptrack-widget-creation=true",
-        "-Ptree-shake-icons=true", "-Penable-hcpp=false", task,
+        "flutter", "--quiet", "assemble", "--no-version-check", "--depfile", f"{out}/flutter_build.d",
+        "--output", str(out), "-dTargetFile=lib/main.dart", "-dTargetPlatform=android", "-dBuildMode=release",
+        "-dTrackWidgetCreation=true", "-dTreeShakeIcons=true", f"{CODED}{coded}", f"-dFlavor={p.flavor}",
+        f"-dAndroidArchs={' '.join(abis)}", f"-dMinSdkVersion={min_sdk}",
+        *(f"android_aot_bundle_release_{a}" for a in abis),
     ]  # fmt: skip

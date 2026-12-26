@@ -1,4 +1,4 @@
-"""The Gradle call ahead of a release's `flutter build`: it lints and compiles, and the release reuses its results."""
+"""The calls ahead of a release's `flutter build`: they compile and lint, and the release reuses their results."""
 
 from __future__ import annotations
 
@@ -44,12 +44,13 @@ def _release_plugins(app_dir: Path) -> None:
     file.write_text(text, encoding="utf-8")
 
 
-def lint_first(p: Plan, abi: str, log) -> list[str]:
-    """Return the Gradle call that lints the release ahead of it, [] for an app that gets none.
+def lint_first(p: Plan, abi: str, log) -> list[list[str]]:
+    """Return the calls that compile and lint the release ahead of it, [] for an app that gets none.
 
-    An app that can compile its Dart code in that call too always gets one, any other app only with its line.
-    Lint and R8 compete for the CPU inside a release, and one call should not hold the PC's build queue for over 60 s.
-    The release still has lint in it: it takes this call's result from Gradle's build cache, or runs lint itself.
+    An app with the Dart worker always gets them, any other app only its lint, and only with its line.
+    Dart, Kotlin, lint and R8 compete for the CPU inside a release, and one call should not hold the PC's build queue
+    for over 60 s. Dart beside Kotlin and lint took 46 s alone, but 78 s beside two other builds: each has its own call.
+    The release still has lint in it: it takes the lint call's result from Gradle's build cache, or runs lint itself.
     """
     android = p.app_dir / "android"
     if not (android / dart_first.WORKER).is_file():
@@ -59,20 +60,22 @@ def lint_first(p: Plan, abi: str, log) -> list[str]:
             return []
         if not asked:
             return []
+    dart = dart_first.call(p, abi)
+    calls = [dart] if dart else []
     flavored = p.flavor[:1].upper() + p.flavor[1:]
-    tasks = dart_first.args(p, f":app:compileFlutterBuild{flavored}Release")
     if _lints(android):  # it compiles Kotlin and Java too
-        tasks.append(f":app:lintVital{flavored}Release")
-    elif tasks:
-        tasks.append(f":app:compile{flavored}ReleaseJavaWithJavac")
+        task = f":app:lintVital{flavored}Release"
+    elif dart:
+        task = f":app:compile{flavored}ReleaseJavaWithJavac"
     else:
         return []
     if not gradle_plugin.add_wrapper(p.app_dir):
         log(f"no Gradle wrapper for {android}: the release does that work itself")
-        return []
+        return calls
     _version_lines(p)
     _release_plugins(p.app_dir)
-    return [
+    gradle = [
         str(android / "gradlew"), "--project-dir", str(android), "--quiet", "--console=plain", f"-Ptarget-platform={abi}",
-        "-Pbase-application-name=android.app.Application", *tasks,
+        "-Pbase-application-name=android.app.Application", task,
     ]  # fmt: skip
+    return [*calls, gradle]

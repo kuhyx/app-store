@@ -227,9 +227,9 @@ def flutter(p: Plan, abi: str, log) -> Path:
     run(["flutter", "pub", "get"], [])
     own = gradle_plugin.private(p.app_dir, config.state() / "gradle-plugin")
     with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log):
-        if lint := ahead.lint_first(p, abi, log):
+        for early in ahead.lint_first(p, abi, log):
             try:
-                run(lint, prefix or [])
+                run(early, prefix or [])
             except BuildError as err:
                 log(f"{err}: the release does that work itself")
         run(args, prefix or [])
