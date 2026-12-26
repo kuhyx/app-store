@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalog, config, godot, gradle_plugin, looks, releases, turns
+from . import catalog, config, dart_first, godot, gradle_plugin, looks, releases, turns
 from .errors import BuildError
 
 # Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
@@ -240,7 +240,8 @@ def lint_first(p: Plan, abi: str, log) -> list[str]:
     flavored = p.flavor[:1].upper() + p.flavor[1:]
     return [
         str(android / "gradlew"), "--project-dir", str(android), "--quiet", "--console=plain", f"-Ptarget-platform={abi}",
-        "-Pbase-application-name=android.app.Application", f":app:lintVital{flavored}Release",
+        "-Pbase-application-name=android.app.Application",
+        *dart_first.args(p, f":app:compileFlutterBuild{flavored}Release"), f":app:lintVital{flavored}Release",
     ]  # fmt: skip
 
 
@@ -249,14 +250,12 @@ def flutter(p: Plan, abi: str, log) -> Path:
     args = [
         "flutter", "build", "apk", "--release", f"--target-platform={abi}",
         f"--build-name={p.version}", f"--build-number={p.build_number}",
-        f"--dart-define=APP_BUILD={p.build_number}", f"--dart-define=APP_VERSION={p.version}",
-        *(f"--dart-define={d}" for d in config.defines(p.package)),
+        *(f"--dart-define={d}" for d in dart_first.defines(p)),
         *([f"--flavor={p.flavor}"] if p.flavor else []),
     ]  # fmt: skip
 
     def run(cmd: list[str], prefix: list[str]) -> None:
-        # A define's value may be a password: the log names the key only.
-        log("$ " + " ".join("=".join(a.split("=", 2)[:2]) + "=..." if a.startswith("--dart-define=") else a for a in cmd))
+        log("$ " + " ".join(dart_first.shown(a) for a in cmd))
         if subprocess.run([*prefix, *cmd], cwd=p.app_dir, check=False).returncode != 0:
             raise BuildError(f"{' '.join(cmd[:3])} failed in {p.app_dir}")
 
