@@ -97,9 +97,11 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a
   stopgap: fix it here, rerun until 0 (`~/.local/state/app-store/fallbacks.log` lists each case).
 
-- The app's release build holds a build slot 49 s (was 69 s; the board's limit is 60 s): `app/android/flutter_worker.gradle`
+- The app's release build holds a build slot 34 s (the board's limit is 60 s): `app/android/flutter_worker.gradle`
   compiles the Dart code beside Kotlin and R8, and Gradle's build cache (`org.gradle.caching`) keeps the plugins' outputs.
-  Without that cache, as after a Gradle or plugin update, it takes 65 s once.
+  Without that cache, as after a Gradle or plugin update, it takes 43 s once.
+- A detached release has no `GRADLE_OPTS` (`PASS_ENV` in `shelf/cli.py`): the board's build slot sets them
+  (`buildlock.sh` in todoImplementer). Without them a build takes 340 s of CPU, not 143, and on a full PC over 60 s.
 - An app whose release takes over 60 s gets the line `# app-store: lint-first` in its android/gradle.properties:
   `lint_first` in `shelf/build.py` then runs the release lint as a call of its own, and the release reuses its result.
 
