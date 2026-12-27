@@ -29,6 +29,9 @@ class DetachTest(unittest.TestCase):
         self.assertIn("--setenv=TODOIMPL_RUN=abc-0", cmd)
         self.assertIn("--setenv=APP_STORE_DIR=/shelf", cmd)
         self.assertEqual([a for a in cmd if "TODOIMPL_BUILD_CAP" in a], [])
+        # behind the windows, level with the board's builds: in capped.slice (weight 1) any other work stopped it
+        self.assertIn("--slice=todoimpl.slice", cmd)
+        self.assertEqual([a for a in cmd if "Nice" in a or "IOScheduling" in a], [])
 
 
 if __name__ == "__main__":
