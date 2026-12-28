@@ -1,0 +1,77 @@
+# Film directors by date of birth
+Georges Méliès
+Louis Lumière
+Alice Guy-Blaché
+D. W. Griffith
+Lois Weber
+Cecil B. DeMille
+Raoul Walsh
+F. W. Murnau
+Carl Theodor Dreyer
+Charlie Chaplin
+Fritz Lang
+Ernst Lubitsch
+John Ford
+King Vidor
+Jean Renoir
+Buster Keaton
+Howard Hawks
+Dorothy Arzner
+Frank Capra
+Sergei Eisenstein
+Kenji Mizoguchi
+Alfred Hitchcock
+Luis Buñuel
+Vittorio De Sica
+Robert Bresson
+Yasujirō Ozu
+Mikio Naruse
+Roberto Rossellini
+Billy Wilder
+John Huston
+David Lean
+Akira Kurosawa
+Michelangelo Antonioni
+Orson Welles
+Ida Lupino
+Ingmar Bergman
+Federico Fellini
+Satyajit Ray
+Sidney Lumet
+Robert Altman
+Wojciech Has
+Andrzej Wajda
+Jacques Rivette
+Agnès Varda
+Stanley Kubrick
+Sergio Leone
+Clint Eastwood
+Jean-Luc Godard
+François Truffaut
+Miloš Forman
+Andrei Tarkovsky
+Roman Polański
+Isao Takahata
+Ridley Scott
+Francis Ford Coppola
+Krzysztof Zanussi
+Hayao Miyazaki
+Krzysztof Kieślowski
+Michael Haneke
+Martin Scorsese
+Michael Mann
+Terrence Malick
+David Lynch
+Steven Spielberg
+Agnieszka Holland
+Pedro Almodóvar
+Kathryn Bigelow
+Jim Jarmusch
+James Cameron
+Ang Lee
+Joel Coen
+Aki Kaurismäki
+Ethan Coen
+Wong Kar-wai
+Richard Linklater
+Guillermo del Toro
