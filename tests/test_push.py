@@ -1,12 +1,12 @@
-"""The push that tells the phone about a new build: what is sent, and that it can never fail a release."""
+"""The push that tells the phone about a new build: what is written, and that it can never fail a release."""
 
 from __future__ import annotations
 
-import base64
+import http.server
 import json
 import os
-import subprocess
 import tempfile
+import threading
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -14,55 +14,103 @@ from unittest import mock
 
 from shelf import push
 
+REFRESH, TOKEN, API_KEY = "refresh-secret", "id-secret", "key-secret"
+
+
+class Google(http.server.BaseHTTPRequestHandler):
+    """Stands in for both the login and the database."""
+
+    seen: list[tuple[str, str, dict[str, list[str]], str]] = []
+    status = 200
+
+    def do_POST(self) -> None:
+        self._answer({"id_token": TOKEN, "refresh_token": REFRESH})
+
+    def do_PUT(self) -> None:
+        self._answer({})
+
+    def _answer(self, body: dict[str, str]) -> None:
+        url = urllib.parse.urlsplit(self.path)
+        sent = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        self.seen.append((self.command, url.path, urllib.parse.parse_qs(url.query), sent))
+        self.send_response(self.status)
+        self.end_headers()
+        self.wfile.write(json.dumps(body).encode())
+
+    def log_message(self, *_: object) -> None:
+        """Keep the test's output clean."""
+
 
 class PushTest(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
-        self.key = self.dir / "key.json"
-        env = {"APP_STORE_SHELF": str(self.dir), "APP_STORE_FCM_KEY": str(self.key)}
-        patch = mock.patch.dict(os.environ, env)
-        patch.start()
-        self.addCleanup(patch.stop)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Google)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+        self.url = f"http://127.0.0.1:{server.server_port}"
+        Google.seen, Google.status = [], 200
+        self.database, self.login = self.dir / "firebase.json", self.dir / "login.json"
+        env = {
+            "APP_STORE_SHELF": str(self.dir),
+            "APP_STORE_PUSH_DATABASE": str(self.database),
+            "APP_STORE_PUSH_LOGIN": str(self.login),
+        }
+        for patch in (mock.patch.dict(os.environ, env), mock.patch.object(push, "TOKEN_URL", f"{self.url}/token")):
+            patch.start()
+            self.addCleanup(patch.stop)
         self.log: list[str] = []
 
-    def test_no_push_file_sends_and_says_nothing(self) -> None:
-        with mock.patch.object(push, "_post") as post:
-            push.announce(self.log.append)
-        post.assert_not_called()
-        self.assertEqual(self.log, [])
+    def _set_up(self, push_json: str = "{}", database_url: str | None = None) -> None:
+        (self.dir / push.FILE).write_text(push_json)
+        self.database.write_text(json.dumps({"apiKey": API_KEY, "databaseUrl": database_url or f"{self.url}/"}))
+        self.login.write_text(json.dumps({"refresh_token": REFRESH, "id_token": "old"}))
 
-    def test_a_missing_key_is_one_line_in_the_log(self) -> None:
-        (self.dir / push.FILE).write_text('{"topic": "t"}')
+    def _fails(self) -> str:
         push.announce(self.log.append)
         self.assertEqual(len(self.log), 1)
         self.assertIn("no push to the phone", self.log[0])
+        for secret in (REFRESH, TOKEN, API_KEY):
+            self.assertNotIn(secret, self.log[0])
+        return self.log[0]
 
-    def test_signed_login_then_a_high_priority_message_to_the_topic(self) -> None:
-        (self.dir / push.FILE).write_text('{"topic": "t"}')
-        pem = subprocess.run(
-            ["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"], capture_output=True, check=True
-        ).stdout
-        key = {"client_email": "me@x", "private_key": pem.decode(), "project_id": "p", "token_uri": "https://token"}
-        self.key.write_text(json.dumps(key))
-        with mock.patch.object(push, "_post", side_effect=[{"access_token": "abc"}, {}]) as post:
-            push.announce(self.log.append)
+    def test_no_push_file_sends_and_says_nothing(self) -> None:
+        self._set_up()
+        (self.dir / push.FILE).unlink()
+        push.announce(self.log.append)
+        self.assertEqual((Google.seen, self.log), ([], []))
+
+    def test_logs_in_then_writes_the_event_of_the_store(self) -> None:
+        self._set_up()
+        push.announce(self.log.append)
         self.assertEqual(self.log, ["told the phone"])
-        (login_url, form, _), (send_url, body, headers) = (c.args for c in post.call_args_list)
-        self.assertEqual((login_url, send_url), ("https://token", push.SEND_URL.format("p")))
-        self.assertEqual(headers["Authorization"], "Bearer abc")
-        self.assertEqual(json.loads(body)["message"]["topic"], "t")
-        self.assertEqual(json.loads(body)["message"]["android"]["priority"], "HIGH")
-        self._verify(urllib.parse.parse_qs(form.decode())["assertion"][0], pem)
+        (login, login_path, key, form), (write, path, auth, body) = Google.seen
+        self.assertEqual((login, login_path, key), ("POST", "/token", {"key": [API_KEY]}))
+        self.assertEqual(urllib.parse.parse_qs(form), {"grant_type": ["refresh_token"], "refresh_token": [REFRESH]})
+        self.assertEqual((write, path, auth), ("PUT", "/wake/v1/com-kuhy-app_store.json", {"auth": [TOKEN]}))
+        event = json.loads(body)
+        self.assertEqual(event, {"id": str(event["at"]), "at": event["at"], "data": {"shelf": "changed"}})
 
-    def _verify(self, jwt: str, pem: bytes) -> None:
-        text, _, sig = jwt.rpartition(".")
-        (self.dir / "k").write_bytes(pem)
-        (self.dir / "s").write_bytes(base64.urlsafe_b64decode(sig + "=="))
-        cmd = ["openssl", "dgst", "-sha256", "-prverify", str(self.dir / "k"), "-signature", str(self.dir / "s")]
-        done = subprocess.run(cmd, input=text.encode(), capture_output=True, check=False)
-        self.assertEqual(done.returncode, 0, done.stdout)
+    def test_the_push_file_may_name_another_root(self) -> None:
+        self._set_up('{"root": "sandbox/x/wake/v1", "topic": "of an older build"}')
+        push.announce(self.log.append)
+        self.assertEqual(Google.seen[1][1], "/sandbox/x/wake/v1/com-kuhy-app_store.json")
+
+    def test_a_missing_login_is_one_line_in_the_log(self) -> None:
+        self._set_up()
+        self.login.unlink()
+        self.assertIn("login.json", self._fails())
+
+    def test_a_refusal_is_one_line_in_the_log(self) -> None:
+        self._set_up()
+        Google.status = 400
+        self.assertIn("400", self._fails())
+
+    def test_a_broken_address_does_not_put_the_token_in_the_log(self) -> None:
+        self._set_up(database_url="no-scheme.example")
+        self._fails()
 
 
 if __name__ == "__main__":

@@ -1,17 +1,15 @@
 """Tells the phone that the shelf changed, so it updates at once and not at its next look (every 15 minutes).
 
-`<shelf>/push.json` (behind the login: Firebase's ids never go into the public repo or the APK) names the Firebase
-app and the topic; the phone reads it and follows the topic. No such file, no push. The message says only "look".
+One small write to kuhy's Realtime Database: the event for the store itself, `<root>/com-kuhy-app_store`. The store on
+the phone holds a stream open on `<root>` (`WakeService.kt`). `<shelf>/push.json` turns this on and may name another
+`root`; no such file, no push. The event is a state, not a queue: a phone that was offline reads the last one.
 A push that fails is one line in the log and never a failed release: the phone finds the build on its own.
 """
 
 from __future__ import annotations
 
-import base64
 import json
 import os
-import subprocess
-import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -22,57 +20,58 @@ from typing import Any
 from . import config
 
 FILE = "push.json"
-SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
-GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer"
-SEND_URL = "https://fcm.googleapis.com/v1/projects/{}/messages:send"
+ROOT = "wake/v1"  # the same default as Push.kt
+STORE = "com.kuhy.app_store"
+TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
 TIMEOUT_S = 15
 
 
-def key_file() -> Path:
-    """Return the Firebase service-account key: todoImplementer's, unless `$APP_STORE_FCM_KEY` names another."""
-    return Path(os.environ.get("APP_STORE_FCM_KEY", config.HOME / ".config/todoImplementer/fcm-service-account.json"))
+def database_file() -> Path:
+    """Return the file with the database's address and API key: crdt-sync's, unless the environment names another."""
+    return Path(os.environ.get("APP_STORE_PUSH_DATABASE", config.HOME / ".config/crdt-sync/firebase.json"))
 
 
-def message(topic: str) -> dict[str, Any]:
-    """High priority wakes a dozing phone; an hour later the phone has looked by itself."""
-    return {"message": {"topic": topic, "data": {"shelf": "changed"}, "android": {"priority": "HIGH", "ttl": "3600s"}}}
+def login_file() -> Path:
+    """Return the file with the login: todoImplementer's (only read here), unless the environment names another."""
+    return Path(os.environ.get("APP_STORE_PUSH_LOGIN", config.HOME / ".config/todoImplementer/firebase_auth.json"))
+
+
+def event(now_ms: int) -> dict[str, Any]:
+    """Return the event; the phone acts on each `id` once."""
+    return {"id": str(now_ms), "at": now_ms, "data": {"shelf": "changed"}}
 
 
 def announce(log: Callable[[str], None]) -> None:
-    """Send the message; never raises."""
+    """Write the event; never raises."""
     try:
         try:
-            topic = json.loads((config.shelf() / FILE).read_text(encoding="utf-8"))["topic"]
+            root = _read(config.shelf() / FILE).get("root", ROOT)
         except FileNotFoundError:
             return
-        key = json.loads(key_file().read_text(encoding="utf-8"))
-        form = {"grant_type": GRANT, "assertion": _assertion(key, int(time.time()))}
-        token = _post(key["token_uri"], urllib.parse.urlencode(form).encode(), {})["access_token"]
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-        _post(SEND_URL.format(key["project_id"]), json.dumps(message(topic)).encode(), headers)
+        database, login = _read(database_file()), _read(login_file())
+        form = {"grant_type": "refresh_token", "refresh_token": login["refresh_token"]}
+        token = _send("POST", TOKEN_URL, {"key": database["apiKey"]}, urllib.parse.urlencode(form).encode())["id_token"]
+        url = f"{database['databaseUrl'].rstrip('/')}/{root.strip('/')}/{STORE.replace('.', '-')}.json"
+        _send("PUT", url, {"auth": token}, json.dumps(event(time.time_ns() // 1_000_000)).encode())
     except Exception as exc:  # noqa: BLE001 - the build is on the shelf already, whatever went wrong here
-        log(f"no push to the phone, it looks within 15 minutes: {type(exc).__name__}: {exc}")
+        log(f"no push to the phone, it looks within 15 minutes: {_why(exc)}")
     else:
         log("told the phone")
 
 
-def _post(url: str, body: bytes, headers: dict[str, str]) -> dict[str, Any]:
-    with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=TIMEOUT_S) as answer:
+def _why(exc: Exception) -> str:
+    """Name the fault; the text of any other kind of error can hold the address, and with it the token."""
+    name = type(exc).__name__
+    return f"{name}: {exc}" if isinstance(exc, OSError | KeyError) else name
+
+
+def _read(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _send(method: str, url: str, query: dict[str, str], body: bytes) -> dict[str, Any]:
+    kind = "application/json" if method == "PUT" else "application/x-www-form-urlencoded"
+    full = f"{url}?{urllib.parse.urlencode(query)}"
+    request = urllib.request.Request(full, body, {"Content-Type": kind}, method=method)
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
         return json.load(answer)
-
-
-def _b64(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
-
-
-def _assertion(key: dict[str, str], now: int) -> str:
-    """Return the signed JWT Google trades for an access token (RS256 by openssl: Python's library has no RSA)."""
-    claims = {"iss": key["client_email"], "scope": SCOPE, "aud": key["token_uri"], "iat": now, "exp": now + 3600}
-    text = ".".join(_b64(json.dumps(part).encode()) for part in ({"alg": "RS256", "typ": "JWT"}, claims))
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as pem:  # 0600, gone after the call
-        pem.write(key["private_key"])
-        pem.flush()
-        signed = subprocess.run(
-            ["openssl", "dgst", "-sha256", "-sign", pem.name], input=text.encode(), capture_output=True, check=True
-        )
-    return f"{text}.{_b64(signed.stdout)}"
