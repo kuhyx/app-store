@@ -11,6 +11,7 @@ import unittest
 import urllib.parse
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 from shelf import push
 
@@ -111,6 +112,28 @@ class PushTest(unittest.TestCase):
     def test_a_broken_address_does_not_put_the_token_in_the_log(self) -> None:
         self._set_up(database_url="no-scheme.example")
         self._fails()
+
+    def test_the_phone_listens_where_the_sender_writes(self) -> None:
+        main = Path(__file__).parents[1] / "app/android/app/src/main"
+        kotlin = (main / "kotlin/com/kuhy/app_store/Push.kt").read_text()
+        self.assertIn(f'DEFAULT_ROOT = "{push.ROOT}"', kotlin)
+
+    def test_only_apps_with_the_same_key_reach_the_service(self) -> None:
+        android = "{http://schemas.android.com/apk/res/android}"
+        main = Path(__file__).parents[1] / "app/android/app/src/main"
+        manifest = ElementTree.parse(main / "AndroidManifest.xml").getroot()
+        guard = "com.kuhy.permission.WAKE"
+        levels = {
+            p.get(f"{android}name"): p.get(f"{android}protectionLevel")
+            for p in manifest.iter("permission")
+        }
+        self.assertEqual(levels, {guard: "signature"})
+        exported = {
+            s.get(f"{android}name"): s.get(f"{android}permission")
+            for s in manifest.iter("service")
+            if s.get(f"{android}exported") == "true"
+        }
+        self.assertEqual(exported, {".WakeService": guard})
 
 
 if __name__ == "__main__":

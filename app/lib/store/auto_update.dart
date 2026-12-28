@@ -29,7 +29,7 @@ Future<void> backgroundUpdate(StoreController c) async {
 }
 
 /// Has the phone told of each change of the shelf (Push.kt). Without it the background run looks every 15 minutes, so
-/// a failure here is no error to show. `again`: also when it is set up already, as the ids may have changed.
+/// a failure here is no error to show. `again`: also when it is set up already, as `push.json` may have changed.
 Future<void> listenToShelf(StoreController c, {required bool again}) async {
   if (c.viaMobile) return;
   try {

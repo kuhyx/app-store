@@ -16,6 +16,12 @@
     <!-- DownloadService: an install goes on when kuhy leaves the store. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <!-- WakeService: the one connection of kuhy's apps, and the alarm that starts it again in the background. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- Only apps signed with kuhy's key may hand over a login or send and get a wake. TodoImpl declares it too. -->
+    <permission android:name="com.kuhy.permission.WAKE" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.kuhy.permission.WAKE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
         android:label="AppStore"
@@ -52,15 +58,20 @@
             android:name=".AutoUpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
-        <!-- Push.kt: the shelf changed. -->
-        <service android:name=".PushService" android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
-            </intent-filter>
+        <!-- Exported: TodoImpl hands over its login (com.kuhy.action.LOGIN). -->
+        <service
+            android:name=".WakeService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
+            android:permission="com.kuhy.permission.WAKE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Holds one connection that wakes the apps of the same owner when there is news for them"/>
         </service>
         <receiver android:name=".ReplacedReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
         <!-- Don't delete the meta-data below.

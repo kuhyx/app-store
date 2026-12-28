@@ -99,6 +99,7 @@ class AutoUpdateJob : JobService() {
     private var engine: FlutterEngine? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        WakeService.start(applicationContext)
         if (running) { // Two of the jobs at once: one does it all.
             missed = missed || params.jobId == NOW_ID
             return false
@@ -148,7 +149,7 @@ class AutoUpdateJob : JobService() {
     }
 }
 
-/** A new build of the store keeps the updates coming before anyone opens it. */
+/** The phone started, or a new build of the store came: both go on before anyone opens the store. */
 class ReplacedReceiver : BroadcastReceiver() {
     companion object {
         private const val PREFS = "replaced"
@@ -161,6 +162,7 @@ class ReplacedReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        WakeService.start(context)
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         AutoUpdateJob.schedule(context)
         // Written by Dart (lib/store/auto_update.dart) before the store updated itself; Dart also clears it.

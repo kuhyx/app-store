@@ -225,8 +225,11 @@ You tap an app and see its page.
 
 ### The store installs each update for you
 
-- Each release tells the phone at once: `shelf/push.py` sends one short message through Firebase.
-- The message wakes the phone, and the job `AutoUpdateJob.kt` runs within seconds.
+- Each release tells the phone at once: `shelf/push.py` writes one short message to kuhy's database.
+- The store holds one connection to that database (`WakeService.kt`), so Android always shows a note for it.
+- The message comes over that connection, and the job `AutoUpdateJob.kt` runs within seconds.
+- The same connection wakes kuhy's other apps when there is news for them.
+- The store gets the login for the database from `TodoImpl`: open that app once on a new phone.
 - Android also runs the job about once in 15 minutes, in case a message gets lost.
 - The job runs on Wi-Fi and on mobile data, but not while the phone roams.
 - To keep it off mobile data, turn off `Background data` for the store in the Android settings.
@@ -248,7 +251,7 @@ It installs an app for the store with no tap (`Owner.kt`), its own app too.
 It also keeps Android from stopping the job after it hid the store for a night.
 The next part holds just for a phone with no `Focuser`.
 
-The file `push.json` on the shelf names the Firebase app and the topic of the message.
+The file `push.json` on the shelf turns the messages on, and it can name another place in the database.
 The file needs the password, so just a phone with the password gets the message.
 With no such file, the shelf sends nothing, and the phone still looks on its own.
 

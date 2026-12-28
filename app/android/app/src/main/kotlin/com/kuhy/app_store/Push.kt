@@ -2,70 +2,75 @@ package com.kuhy.app_store
 
 import android.app.Application
 import android.content.Context
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
-import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.FirebaseMessagingService
-import com.google.firebase.messaging.RemoteMessage
+import android.content.Intent
 import org.json.JSONObject
+import java.io.File
 
 /**
- * The shelf says when it changed (`shelf/push.py`), so a new build goes in at once. The Firebase ids come from
- * `push.json` on the private shelf, read by Dart, and stay on the phone: this repo is public.
+ * What the store's own connection (WakeService.kt) needs. Where to listen comes from `push.json` on the private shelf,
+ * read by Dart; no such file, no connection. The login comes from TodoImpl, which hands over its own.
  */
 object Push {
-    private const val CONFIG = "config"
+    private const val ROOT = "root"
+
+    // The same as in shelf/push.py.
+    private const val DEFAULT_ROOT = "wake/v1"
+    private val PATH = Regex("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*")
+
+    /** What TodoImpl hands over, all of it secret: never log it. */
+    data class Login(val apiKey: String, val databaseUrl: String, val refreshToken: String) {
+        override fun toString() = "Login"
+    }
 
     private fun prefs(context: Context) = context.getSharedPreferences("push", Context.MODE_PRIVATE)
 
-    fun ready(context: Context): Boolean = prefs(context).contains(CONFIG)
+    // No backup takes it along.
+    private fun file(context: Context) = File(context.noBackupFilesDir, "wake_login.json")
+
+    fun ready(context: Context): Boolean = root(context) != null
+
+    fun root(context: Context): String? = prefs(context).getString(ROOT, null)
 
     fun configure(context: Context, json: String) {
-        val app = context.applicationContext
-        if (json != prefs(app).getString(CONFIG, null)) {
-            options(JSONObject(json)) // Not a push.json: throws, and the old one stays.
-            FirebaseApp.getApps(app).forEach { it.delete() }
-            prefs(app).edit().putString(CONFIG, json).apply()
-        }
-        start(app)
-        follow(app)
+        val root = JSONObject(json).optString(ROOT, DEFAULT_ROOT).trim('/')
+        require(PATH.matches(root)) { "push.json: bad root" } // The old one stays.
+        // `clear`: an older build kept its Firebase ids here.
+        if (root != root(context)) prefs(context).edit().clear().putString(ROOT, root).apply()
+        WakeService.start(context)
     }
 
-    /** At every start of the process: a message may start it with no window and no Dart. */
-    fun start(context: Context) {
-        val config = config(context) ?: return
-        if (FirebaseApp.getApps(context).isEmpty()) FirebaseApp.initializeApp(context, options(config))
+    fun login(context: Context): Login? = runCatching {
+        val json = JSONObject(file(context).readText())
+        Login(json.getString("api_key"), json.getString("database_url"), json.getString("refresh_token"))
+    }.getOrNull()
+
+    /** Keeps the login in `intent`; true if it is a new one. An incomplete one changes nothing. */
+    fun signIn(context: Context, intent: Intent): Boolean {
+        fun extra(name: String) = intent.getStringExtra(name)?.takeIf { it.isNotBlank() }
+        val login = Login(
+            extra("api_key") ?: return false,
+            extra("database_url")?.trimEnd('/')?.takeIf { it.startsWith("https://") } ?: return false,
+            extra("refresh_token") ?: return false,
+        )
+        if (login == login(context)) return false
+        val json = JSONObject()
+            .put("api_key", login.apiKey)
+            .put("database_url", login.databaseUrl)
+            .put("refresh_token", login.refreshToken)
+        val part = File(context.noBackupFilesDir, "wake_login.part")
+        part.writeText(json.toString())
+        return part.renameTo(file(context))
     }
 
-    /** Firebase keeps trying on its own while the phone is offline. */
-    fun follow(context: Context) {
-        val config = config(context) ?: return
-        FirebaseMessaging.getInstance().subscribeToTopic(config.getString("topic"))
+    fun signOut(context: Context) {
+        file(context).delete()
     }
-
-    private fun config(context: Context) = prefs(context).getString(CONFIG, null)?.let { JSONObject(it) }
-
-    private fun options(config: JSONObject): FirebaseOptions {
-        config.getString("topic")
-        return FirebaseOptions.Builder()
-            .setApplicationId(config.getString("app_id"))
-            .setApiKey(config.getString("api_key"))
-            .setProjectId(config.getString("project_id"))
-            .setGcmSenderId(config.getString("sender_id"))
-            .build()
-    }
-}
-
-class PushService : FirebaseMessagingService() {
-    override fun onMessageReceived(message: RemoteMessage) = AutoUpdateJob.now(this)
-
-    /** A new token follows no topic yet. */
-    override fun onNewToken(token: String) = Push.follow(this)
 }
 
 class StoreApplication : Application() {
+    /** Whatever started the process: an alarm, a job, the window. */
     override fun onCreate() {
         super.onCreate()
-        Push.start(this)
+        WakeService.start(this)
     }
 }

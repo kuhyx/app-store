@@ -67,8 +67,6 @@ flutter {
 }
 
 dependencies {
-    // Push.kt. No google-services plugin: the ids come from the private shelf at run time.
-    implementation("com.google.firebase:firebase-messaging:26.0.3")
     // Patch.kt: Android has no zstd of its own.
     implementation("com.github.luben:zstd-jni:1.6.0-3@aar")
 }

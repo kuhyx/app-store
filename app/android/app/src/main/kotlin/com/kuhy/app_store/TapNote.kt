@@ -12,6 +12,8 @@ object TapNote {
     private const val NOTE_CHANNEL = "updates"
     private const val NOTE_ID = 1
     private const val CONFIRM_ID = 3
+    private const val LOGIN_ID = 5 // 2 and 4 are the services'.
+    private const val ASKED = "asked"
 
     /** A finished download that Android installs only after a tap on its dialog: the store opens that. */
     fun confirm(context: Context) = context.getSystemService(NotificationManager::class.java).notify(
@@ -25,6 +27,38 @@ object TapNote {
 
     fun confirmed(context: Context) =
         context.getSystemService(NotificationManager::class.java).cancel(CONFIRM_ID)
+
+    /**
+     * WakeService lacks a login, which only TodoImpl can give: it hands its own over when kuhy opens it. Once for each
+     * build of the store, as one he swiped away should not come back at every background run.
+     */
+    fun askLogin(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val build = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        if (!manager.areNotificationsEnabled() || login(context).getLong(ASKED, 0) == build) return
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val open = context.packageManager.getLaunchIntentForPackage("com.kuhy.todo_implementer")
+            ?.let { PendingIntent.getActivity(context, 0, it, flags) }
+        val text = "Then new builds and news for your apps arrive at once again"
+        manager.notify(
+            LOGIN_ID,
+            builder(context).setSmallIcon(android.R.drawable.stat_notify_error)
+                .setContentTitle("Open TodoImpl once")
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open ?: store(context))
+                .setAutoCancel(true)
+                .build(),
+        )
+        login(context).edit().putLong(ASKED, build).apply()
+    }
+
+    fun loggedIn(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(LOGIN_ID)
+        login(context).edit().remove(ASKED).apply()
+    }
+
+    private fun login(context: Context) = context.getSharedPreferences("wake_login", Context.MODE_PRIVATE)
 
     /** Opens the store. */
     fun store(context: Context): PendingIntent = PendingIntent.getActivity(

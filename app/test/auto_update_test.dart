@@ -321,7 +321,7 @@ void main() {
 
   group('to hear of a new build at once', () {
     late List<String> asked;
-    var answer = http.Response('{"topic": "t"}', 200);
+    var answer = http.Response('{"root": "wake/v1"}', 200);
 
     StoreController signedIn({String password = 'secret'}) {
       final s = ShelfSettings(url: 'https://cloud.test/apps', user: 'appstore', password: password);
@@ -339,7 +339,7 @@ void main() {
 
     test('the background run sets the phone up once, the window each time', () async {
       await backgroundUpdate(signedIn());
-      expect(bridge.push, '{"topic": "t"}');
+      expect(bridge.push, '{"root": "wake/v1"}');
       await backgroundUpdate(signedIn());
       expect(asked, ['/apps/index.json.gz']);
       await openStore(signedIn());

@@ -57,9 +57,16 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   whole APKs in a day. `shelf/patches.py` + `Patch.kt` (zstd-jni) send only what changed since the installed build;
   `ShelfClient` asks for the list by its tag. Any fault of a patch falls back to the whole APK: keep that path.
 - Push (kuhy 2026-12-22: "in the background on their own"): `release`, `release-all`, `add` end in `shelf/push.py`,
-  one FCM message to the topic in `<shelf>/push.json` (Firebase app `com.kuhy.app_store` in kuhy-syncs; key
-  `~/.config/todoImplementer/fcm-service-account.json`). Its ids stay out of the repo and the APK: the app reads the
-  file with the login (`Push.kt`). Seconds on an emulator, dozing or with the store's process gone.
+  one write to kuhy's Realtime Database: `<root>/<package with "-" for ".">` = `{id, at, data}`, a state and no queue.
+  `<shelf>/push.json` turns it on and may name another `root` than `wake/v1`; the app reads it with the shelf login.
+- The phone's one connection (kuhy 2026-12-28: no Firebase messaging in his apps): `WakeService.kt`, a foreground
+  service of type `specialUse`, holds one event stream on `<root>` (`WakeStream.kt`). Its own event runs
+  `AutoUpdateJob`; an event for another `com.kuhy.*` app becomes the broadcast `com.kuhy.action.WAKE` (extras `id`,
+  `data`) to that package, guarded by the signature permission `com.kuhy.permission.WAKE`, which both apps declare.
+  The login comes from TodoImpl (`com.kuhy.action.LOGIN` to the service) and is kept in `noBackupFilesDir`: never log
+  it, nor the text of a network error, which can hold the token. Without one a note asks kuhy to open TodoImpl.
+  Only a 400 from the token address drops the login. The exact alarm is there because Android lets only such an alarm
+  start a foreground service from the background. The 15-minute job stays the fallback.
 - A lockdown hides the store: Android then files it under standby bucket NEVER (50) and runs none of its jobs until it
   is opened. focus-owner lists it in `USER_CONTROL_DISABLED_PACKAGES`, which exempts it; keep it there.
 - No dialogs (kuhy 2026-12-22): apps the store did not install go through focus-owner, the device owner
