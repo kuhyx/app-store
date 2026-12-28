@@ -118,6 +118,14 @@ class PushTest(unittest.TestCase):
         kotlin = (main / "kotlin/com/kuhy/app_store/Push.kt").read_text()
         self.assertIn(f'DEFAULT_ROOT = "{push.ROOT}"', kotlin)
 
+    def test_the_phone_shows_the_messages_of_away_mode(self) -> None:
+        """digital-wellbeing's phone_push.py writes these names; its own test holds the same ones."""
+        kotlin = Path(__file__).parents[1] / "app/android/app/src/main/kotlin/com/kuhy/app_store"
+        self.assertIn('NOTE = "com.kuhy.app_store.note."', (kotlin / "WakeStream.kt").read_text())
+        note = (kotlin / "TapNote.kt").read_text()
+        for field in ("title", "body"):
+            self.assertIn(f'data.optString("{field}")', note)
+
     def test_only_apps_with_the_same_key_reach_the_service(self) -> None:
         android = "{http://schemas.android.com/apk/res/android}"
         main = Path(__file__).parents[1] / "app/android/app/src/main"

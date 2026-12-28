@@ -43,6 +43,11 @@ class WakeStream(
         private const val EARLY_MS = 5 * 60_000L
         private const val CONNECT_AWAKE_MS = 60_000L
         private const val EVENT_AWAKE_MS = 10_000L
+
+        // A message from the PC for kuhy himself, one node for each kind. A new install reads all of them again, so
+        // an old one says nothing.
+        private const val NOTE = "com.kuhy.app_store.note."
+        private const val NOTE_MS = 4 * 24 * 3_600_000L
         private val OURS = Regex("com\\.kuhy(\\.[A-Za-z0-9_]+)+")
     }
 
@@ -179,6 +184,9 @@ class WakeStream(
         if (seen.getString(key, null) == id) return
         if (app == context.packageName) {
             AutoUpdateJob.now(context)
+        } else if (app.startsWith(NOTE)) {
+            val age = System.currentTimeMillis() - event.optLong("at")
+            if (age < NOTE_MS) TapNote.message(context, app, event.optJSONObject("data") ?: JSONObject())
         } else {
             val intent = Intent(WAKE).setPackage(app).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                 .putExtra("id", id)

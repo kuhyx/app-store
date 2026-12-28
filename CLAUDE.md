@@ -63,6 +63,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   service of type `specialUse`, holds one event stream on `<root>` (`WakeStream.kt`). Its own event runs
   `AutoUpdateJob`; an event for another `com.kuhy.*` app becomes the broadcast `com.kuhy.action.WAKE` (extras `id`,
   `data`) to that package, guarded by the signature permission `com.kuhy.permission.WAKE`, which both apps declare.
+  A node `com-kuhy-app_store-note-<tag>` with `data` = `{title, body}` is a message for kuhy himself: the store shows it
+  with a sound (`TapNote.message`), unless it is over four days old. Its writer is digital-wellbeing's away mode
+  (`lib/payloads/away-mode/phone_push.py`), whose heat alarms come this way: keep the name and the fields.
   The login comes from TodoImpl (`com.kuhy.action.LOGIN` to the service) and is kept in `noBackupFilesDir`: never log
   it, nor the text of a network error, which can hold the token. Without one a note asks kuhy to open TodoImpl.
   Only a 400 from the token address drops the login. The exact alarm is there because Android lets only such an alarm
