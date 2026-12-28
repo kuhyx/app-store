@@ -36,7 +36,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   only its open window counts: only for an app that starts again on MY_PACKAGE_REPLACED and loses nothing when killed.
   The new build's mark counts (`restarts` in the index, then the APK itself). An app whose service Android holds always counts
   as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
-  AutoUpdateJob; `MainActivity.onScreen`). An app Focuser hides shows `Hidden`.
+  AutoUpdateJob; `MainActivity.onScreen`). The holder counts, not the app: an accessibility service is held by the
+  system, always "in sight". A RESTARTS app with one exports a provider `<package>.store` that answers `closed` to the
+  store alone, with Bundle `ok`. An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   Tiles are never scaled down (kuhy 2026-12-25, one component variant): what does not fit goes on the next page.
   `InstallReceiver.kt` takes the session result; each background run drops the store's sessions left over 10 minutes.

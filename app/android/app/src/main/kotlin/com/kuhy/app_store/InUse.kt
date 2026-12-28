@@ -40,8 +40,10 @@ class InUse(private val context: Context) {
             // With the store in front, nothing else is on screen. Else: Android tells only the installer of record
             // whether an app is in use.
             !ours -> answer(inFront || !screenOn)
-            // Its service runs for good, to receive messages (Unified): only its open window counts.
-            restarts -> met(pkg, windowClosed, answer)
+            // Its service runs for good, to receive messages (Unified): only its open window counts. Android also
+            // counts who holds a service: with an accessibility service that is the system, always in sight. Such an
+            // app tells the store itself.
+            restarts -> met(pkg, windowClosed) { closed -> answer(closed || Owner.closed(context, pkg)) }
             else -> met(pkg, InstallConstraints.Builder().setAppNotForegroundRequired().build()) { unused ->
                 // A foreground service is at work (music, a workout): it waits for a charging phone with a dark
                 // screen and no sound.

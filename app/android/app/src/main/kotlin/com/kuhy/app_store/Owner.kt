@@ -15,14 +15,13 @@ import java.io.File
 object Owner {
     const val PACKAGE = "com.kuhy.focus_owner"
     private const val LOOKS = 30
-    private val uri = Uri.parse("content://$PACKAGE.store")
 
     fun ready(context: Context): Boolean = ask(context, "ready")
 
     fun reopen(context: Context): Boolean = ask(context, "reopen")
 
-    /** Whether Focuser's own window is not in front; false from a Focuser that does not know the question. */
-    fun closed(context: Context): Boolean = ask(context, "closed")
+    /** Whether the app's own window is not in front, by its own word; false from an app that does not know the question. */
+    fun closed(context: Context, pkg: String = PACKAGE): Boolean = ask(context, "closed", pkg)
 
     /** Blocks until Android is done: not on the main thread. */
     fun install(context: Context, apk: File, pkg: String?): Bundle {
@@ -50,9 +49,10 @@ object Owner {
     }
 
     /** Unstable: over the usual connection, Android ends the store together with a Focuser that updates itself. */
-    private fun call(context: Context, method: String, extras: Bundle?): Bundle? =
-        context.contentResolver.acquireUnstableContentProviderClient(uri)?.use { it.call(method, null, extras) }
+    private fun call(context: Context, method: String, extras: Bundle?, pkg: String = PACKAGE): Bundle? =
+        context.contentResolver.acquireUnstableContentProviderClient(Uri.parse("content://$pkg.store"))
+            ?.use { it.call(method, null, extras) }
 
-    private fun ask(context: Context, method: String): Boolean =
-        runCatching { call(context, method, null)?.getBoolean("ok") }.getOrNull() == true
+    private fun ask(context: Context, method: String, pkg: String = PACKAGE): Boolean =
+        runCatching { call(context, method, null, pkg)?.getBoolean("ok") }.getOrNull() == true
 }
