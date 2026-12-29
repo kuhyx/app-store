@@ -21,6 +21,7 @@ scripts/store.sh release <repo-or-app-dir> [--detach]
 scripts/store.sh release-all [package-or-repo...] [--detach]
 scripts/store.sh sync
 scripts/store.sh add <apk> [--repo owner/name] [--commit sha] [--notes text]
+scripts/store.sh install <package>
 scripts/store.sh list [--json]
 scripts/store.sh remove <package>
 scripts/store.sh where
@@ -102,18 +103,6 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - `release` gives each line to the build through `--dart-define`.
 - The build log shows each key but hides its value.
 - `APP_STORE_EXTRA_DEFINES` adds more such lines for one run.
-
-### Every app build goes through the shelf
-
-- `~/.claude/scripts/phone_deploy.sh <app> --release` calls `release` for you.
-- It waits for the build and checks that the server gives out the APK.
-- The phone needs no cable.
-- Exit code `0` means the shelf holds the build.
-- Exit code `34` means the app does not build.
-- Exit code `48` means the store broke.
-- Then the script tries `adb` once and still fails.
-- Fix the store and run the script again until it gives `0`.
-- `~/.local/state/app-store/fallbacks.log` lists each such case.
 
 ## The shelf takes just kuhy's own builds
 
@@ -239,7 +228,7 @@ You tap an app and see its page.
 - You do not need to tap.
 - With no message, Android can start the job late while the phone sleeps.
 - The store does the same at once when you start it.
-- It never installs an app that the phone lacks.
+- It never installs an app that the phone lacks (`DOCS-phone-updates.md`).
 - The job waits with an app that you use at that time, and looks again 5 minutes later (`InUse.kt`).
 - An app whose service runs counts as in use, for example while it plays music.
 - Some apps always run a service, for example to receive messages, and start again after an update.

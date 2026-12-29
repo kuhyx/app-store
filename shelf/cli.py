@@ -1,4 +1,4 @@
-"""`store.sh` commands: release (build + add), release-all, publish, next, add, sync, list, remove, where."""
+"""`store.sh` commands: release (build + add), release-all, publish, next, add, install, sync, list, remove, where."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import apk, build, catalog, config, fleet, github, push
+from . import apk, build, catalog, config, fleet, github, phone, push
 
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "app-store"
 # What a detached build needs from the caller's shell (the build-lock shims are on its PATH).
@@ -37,6 +37,9 @@ def cmd_release(args: argparse.Namespace) -> int:
         done.append((package, entry))
     push.announce(_say)
     publish_later(done)
+    if not any(k in os.environ for k in github.TEST_ENV):
+        for package, entry in done:
+            phone.follow(package, entry["version_code"], _say)
     return 0
 
 
@@ -112,6 +115,10 @@ def cmd_add(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_install(args: argparse.Namespace) -> int:
+    return 0 if phone.install(args.package, _say) else 1
+
+
 def cmd_next(args: argparse.Namespace) -> int:
     shelf = config.shelf()
     p = build.plan_for(Path(args.repo).resolve(), args.package, shelf)
@@ -181,6 +188,9 @@ def parser() -> argparse.ArgumentParser:
         help="the APK bakes in nothing its repo lacks (no define, no gitignored file): a public repo's app goes public",
     )  # fmt: skip
     a.set_defaults(func=cmd_add)
+    i = sub.add_parser("install", help="get an app's newest build onto kuhy's phone, also one the phone lacks, and check it")
+    i.add_argument("package")
+    i.set_defaults(func=cmd_install)
     nx = sub.add_parser("next", help="print the version of an app's next release as JSON, for an APK built elsewhere")
     nx.add_argument("package")
     nx.add_argument("--repo", default=".", help="the repo it is built from")

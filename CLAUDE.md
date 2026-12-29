@@ -1,7 +1,8 @@
 # CLAUDE.md — app-store
 
 kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 2026-12-16; nothing secret is committed, and a GitHub release APK must never carry the shelf login). README.md describes the whole thing
-(shelf layout, index.json schema 1, versionCode rule, what the shelf refuses, the phone app's states).
+(shelf layout, index.json schema 1, versionCode rule, what the shelf refuses, the phone app's states). DOCS-phone-updates.md: `phone_deploy.sh`,
+a release's word on the phone, `store.sh install`.
 
 - `shelf/` Python (stdlib only) behind `scripts/store.sh`: `release` (find the Flutter app, carry gitignored inputs
   from kuhy's checkout when run in a worktree, `flutter build apk --release`, add), `next`, `add`, `list`, `remove`,
@@ -74,6 +75,9 @@ kuhy's personal app store. Remote: `github.com/kuhyx/app-store` (public, kuhy 20
   start a foreground service from the background. The 15-minute job stays the fallback.
 - A lockdown hides the store: Android then files it under standby bucket NEVER (50) and runs none of its jobs until it
   is opened. focus-owner lists it in `USER_CONTROL_DISABLED_PACKAGES`, which exempts it; keep it there.
+- Never tell kuhy to install an app (2026-12-29: "you install it ... permanently for all future sessions"): the phone
+  updates by itself, and the last lines of a release say what it runs (`shelf/phone.py`). An app the phone lacks and he
+  asked for: `store.sh install PACKAGE` (adb). `phone_deploy.sh` waits for the release unit, so that check stays short.
 - No dialogs (kuhy 2026-12-22): apps the store did not install go through focus-owner, the device owner
   (`Owner.kt` -> its `StoreInstallProvider.kt`), which hands them to the store. It installs its own update too
   (its process dies first: `Owner.install` then watches the installed version). Mass updates take the store FIRST;
