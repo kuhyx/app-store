@@ -106,7 +106,7 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 
 ## The shelf takes just kuhy's own builds
 
-`add` shows an error and stops for three faults.
+`add` shows an error and stops for four faults.
 
 - The APK lacks kuhy's release key as its signer.
 - The key has the `SHA-256` hash `9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846`.
@@ -114,6 +114,8 @@ With no `key.properties`, it takes `~/.android/release/key.properties`.
 - The package lacks one of kuhy's names: `com.kuhy.`, `dev.kuhy.`, `com.kadonoakari` or `io.itch.kuhyx.`.
 - This way the store can not get round focus mode.
 - The shelf has that `versionCode` for the app now.
+- The app has an `accessibility service`.
+- Such an app reads the screen, and a bank can block its app for that.
 
 The shelf keeps the last 3 builds of each app.
 It drops the files of the rest.

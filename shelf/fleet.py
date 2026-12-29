@@ -21,6 +21,8 @@ DEPTH = 5  # ~/src/<repo>/a/b/<app>: screen-locker/stronglift_replacement/workou
 # Apps that are now a part of another one (kuhy 2026-12-24: "merge personal finance and ksiegowosc app into one"): the
 # repo still builds the old one, but release-all must not put it beside the app that holds it.
 MERGED = {"com.kuhy.ksiegowosc_app": "com.kuhy.personal_finance"}
+# Apps that must not come to his phone: apk.py refuses their build, so making it is a waste.
+KEPT_OFF = {"com.kuhy.activity_tracker"}  # reads every screen (kuhy 2026-12-29)
 
 
 @dataclass(frozen=True)
@@ -44,7 +46,8 @@ def discover(src: Path | None = None) -> list[Target]:
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")) if depth < DEPTH else []
         if here.name == "example" or not build.is_app(here):
             continue  # a package's example/ app is a demo, not one of kuhy's apps
-        ids = [i for i in build.application_ids(here) if i.startswith(config.PREFIXES) and i not in found and i not in MERGED]
+        known = {*found, *MERGED, *KEPT_OFF}
+        ids = [i for i in build.application_ids(here) if i.startswith(config.PREFIXES) and i not in known]
         if not ids:
             continue
         try:

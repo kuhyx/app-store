@@ -79,6 +79,10 @@ class GodotTest(unittest.TestCase):
         with mock.patch.dict(fleet.MERGED, {"com.kuhy.game": "com.kuhy.both"}):
             self.assertEqual(fleet.discover(self.src), [])
 
+    def test_an_app_kept_off_his_phone_is_left_out(self) -> None:
+        with mock.patch.object(fleet, "KEPT_OFF", {"com.kuhy.game"}):
+            self.assertEqual(fleet.discover(self.src), [])
+
     def test_the_stamp_touches_the_android_preset_only_and_goes_away(self) -> None:
         path = self.game / "export_presets.cfg"
         with self.assertRaises(RuntimeError), godot.stamped(self.game, "com.kuhy.game", "1.2.0", 57):

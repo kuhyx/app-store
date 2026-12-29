@@ -58,6 +58,20 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(apk.ApkError):
             apk.parse_badging("application-label:'x'\n")
 
+    def test_an_app_that_could_read_his_screen_is_refused(self) -> None:
+        manifest = "A: http://schemas.android.com/apk/res/android:permission(0x01010006)="
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(config, "tool", return_value="aapt2"):
+            path = fake_apk(Path(tmp), "a.apk")
+
+            def aapt2(permission: str):
+                said = {"xmltree": f'{manifest}"android.permission.{permission}"', "badging": BADGING, "resources": RESOURCES}
+                return mock.patch.object(apk, "_run", side_effect=lambda args: said[args[2]])
+
+            with aapt2("BIND_JOB_SERVICE"):
+                self.assertEqual(apk.inspect(path).package, "com.kuhy.demo")
+            with aapt2("BIND_ACCESSIBILITY_SERVICE"), self.assertRaisesRegex(apk.ApkError, "accessibility"):
+                apk.inspect(path)
+
     def test_adaptive_icon_takes_the_densest_png_of_its_resource(self) -> None:
         self.assertEqual(apk.image_for("res/BW.xml", RESOURCES), "res/o-.png")
 

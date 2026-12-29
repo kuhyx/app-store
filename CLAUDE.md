@@ -25,8 +25,9 @@ a release's word on the phone, `store.sh install`.
 - Shelf: `<dufs serve-path>/apps` (= `/home/kuhy/data/cloud/apps`), served at `https://kuhy-cloud.duckdns.org/apps/`.
   `APP_STORE_SHELF`, `APP_STORE_SIGNER=any`, `APP_STORE_DEFINES` override it in tests.
 - Only APKs signed with kuhy's release key (`9dcc2e6c...f846`, same as `phone_deploy.sh`) and packages
-  `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` / `io.itch.kuhyx.` go on the shelf; keep both checks (the store must never
-  become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
+  `com.kuhy.` / `dev.kuhy.` / `com.kadonoakari` / `io.itch.kuhyx.` go on the shelf, and none that declares an accessibility service
+  (`READS_SCREEN` in `shelf/apk.py`: his bank blocked its app on 2026-12-29, most likely over one). Keep all three
+  checks (the store must never become a sideload path past focus mode). The app checks again: package, versionCode, sha256, signer.
 - `app/` Flutter (`com.kuhy.app_store`): `lib/store/` catalog, client (Basic auth), status, controller;
   `lib/ui/` pages. Kotlin `PmChannel.kt` is the package-manager bridge, channel `app_store/pm`, `Installer.kt` the install itself;
   `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, any network but roaming; at once on a push) runs Dart's

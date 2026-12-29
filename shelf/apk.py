@@ -13,6 +13,9 @@ from . import config
 DENSITIES = ("xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi")
 # An app sets this to "true" in its manifest when it starts again by itself after an update (README.md).
 RESTARTS = "com.kuhy.app_store.RESTARTS"
+# Android binds a service to it that reads and steers every screen. kuhy's bank blocked its app on his phone, most likely
+# over one (2026-12-29), so no app of his brings one there.
+READS_SCREEN = "android.permission.BIND_ACCESSIBILITY_SERVICE"
 IMAGES = (".png", ".webp")  # the kinds of icon file an APK may hold; an adaptive icon is XML
 
 
@@ -89,10 +92,12 @@ def signer_digest(text: str) -> str:
 
 
 def inspect(apk: Path) -> ApkInfo:
-    """Read `apk` with aapt2; raise ApkError when it is not a valid APK."""
+    """Read `apk` with aapt2; raise ApkError when it is not a valid APK or could read kuhy's screen."""
     if not zipfile.is_zipfile(apk):
         raise ApkError(f"{apk} is not an APK (not a zip)")
     aapt2 = config.tool("aapt2")
+    if READS_SCREEN in _run([aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", str(apk)]):
+        raise ApkError(f"{apk.name} declares an accessibility service: his bank blocks its app on a phone that has one")
     badging = _run([aapt2, "dump", "badging", "--include-meta-data", str(apk)])
     pkg, code, name, label, icon, sdk, restarts = parse_badging(badging)
     if icon and not icon.endswith(IMAGES):
