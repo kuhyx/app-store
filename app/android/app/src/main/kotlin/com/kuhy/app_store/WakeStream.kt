@@ -6,14 +6,14 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
-import java.io.BufferedReader
+import java.io.Closeable
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
 /**
- * One HTTP event stream of the Realtime Database on `root`, opened again for as long as [close] is not called.
+ * One line to the Realtime Database that listens on `root`, opened again for as long as [close] is not called.
  * Each child of `root` is the last event for one app, `<package with "-" for "."> = {id, at, data}`: a state, so the
  * first answer of a new connection also brings what the phone missed, and the kept `id`s say what is new.
  *
@@ -30,8 +30,9 @@ class WakeStream(
         private const val PERMISSION = "com.kuhy.permission.WAKE"
         private const val TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
 
-        // The database says "keep-alive" every 30 s, so two missing ones are a dead connection.
-        private const val SILENCE_MS = 75_000
+        // [beat] makes the database speak every 100 s.
+        private const val SILENCE_MS = 130_000
+        private const val ANSWER_MS = 20_000L
         private const val CONNECT_MS = 15_000
         private val BACKOFF_MS = longArrayOf(1_000, 2_000, 5_000, 10_000, 30_000, 60_000)
 
@@ -43,6 +44,11 @@ class WakeStream(
         private const val EARLY_MS = 5 * 60_000L
         private const val CONNECT_AWAKE_MS = 60_000L
         private const val EVENT_AWAKE_MS = 10_000L
+
+        // The numbers of the two requests, which come back in their answers.
+        private const val AUTH = 1
+        private const val LISTEN = 2
+        private val GOOGLE = Regex("[a-z0-9.-]+\\.(firebaseio\\.com|firebasedatabase\\.app)")
 
         // A message from the PC for kuhy himself, one node for each kind. A new install reads all of them again, so
         // an old one says nothing.
@@ -62,7 +68,8 @@ class WakeStream(
     private var over = false
     private var round = 0
     private var failures = 0
-    private var connection: HttpURLConnection? = null
+    private var connection: Closeable? = null
+    private var line: DatabaseLine? = null // The same, once it is open.
 
     @Volatile private var lastHeard = SystemClock.elapsedRealtime()
 
@@ -70,9 +77,12 @@ class WakeStream(
     private var mine = 0
     private var token: String? = null
     private var tokenUntil = 0L
+    private var host: String? = null // Where the database sent this one.
 
     private val awake = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AppStore:wake").apply { setReferenceCounted(false) }
+    private val asking = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AppStore:beat").apply { setReferenceCounted(false) }
 
     fun close() = drop { over = true }
 
@@ -87,6 +97,26 @@ class WakeStream(
         if (SystemClock.elapsedRealtime() - lastHeard > SILENCE_MS) again()
     }
 
+    /** From the other alarm. The database hangs up after two silent minutes; a line without an answer is a dead one. */
+    fun beat() {
+        val asked = synchronized(gate) { line } ?: return
+        asking.acquire(ANSWER_MS + 1_000)
+        Thread {
+            val from = SystemClock.elapsedRealtime()
+            runCatching { asked.ping() }
+            val dead = synchronized(gate) {
+                var left = ANSWER_MS
+                while (left > 0 && line === asked && lastHeard < from) {
+                    gate.wait(left)
+                    left = from + ANSWER_MS - SystemClock.elapsedRealtime()
+                }
+                line === asked && lastHeard < from
+            }
+            if (dead) again()
+            if (asking.isHeld) asking.release()
+        }.start()
+    }
+
     private fun drop(change: () -> Unit) {
         val old = synchronized(gate) {
             change()
@@ -95,7 +125,7 @@ class WakeStream(
             connection
         }
         // It can wait for the socket, and callers are on the main thread.
-        if (old != null) Thread { runCatching { old.disconnect() } }.start()
+        if (old != null) Thread { runCatching { old.close() } }.start()
     }
 
     private fun wanted() = synchronized(gate) { !over && round == mine }
@@ -112,9 +142,15 @@ class WakeStream(
                 return
             } catch (e: Exception) {
                 Log.w("AppStore", "wake stream: ${e.javaClass.simpleName}")
+                host = null
                 End.CLOSED
             } finally {
-                synchronized(gate) { connection.also { connection = null } }?.disconnect()
+                val old = synchronized(gate) {
+                    line = null
+                    gate.notifyAll()
+                    connection.also { connection = null }
+                }
+                old?.close()
                 if (awake.isHeld) awake.release()
             }
             val held = SystemClock.elapsedRealtime() - from > HELD_MS
@@ -133,45 +169,61 @@ class WakeStream(
     private fun listen(): End {
         val old = token
         val now = idToken()
-        val stream = open("${login.databaseUrl}/$root.json?auth=${URLEncoder.encode(now, "UTF-8")}", SILENCE_MS)
-        stream.setRequestProperty("Accept", "text/event-stream")
-        // Android would ask for gzip, which holds events back.
-        stream.setRequestProperty("Accept-Encoding", "identity")
-        val code = stream.responseCode
-        if (!wanted()) return End.CLOSED
-        if (code == HttpURLConnection.HTTP_OK) {
-            Log.i("AppStore", "wake stream: open")
-            return stream.inputStream.bufferedReader().use(::read)
-        }
-        note(stream)
-        // A token fresh from Google and still refused: that is the rules.
-        if (code == HttpURLConnection.HTTP_UNAUTHORIZED) return if (now == old) End.REVOKED else End.CANCELLED
-        return End.CLOSED
-    }
-
-    private fun read(lines: BufferedReader): End {
-        var event = ""
+        val home = URL(login.databaseUrl).host
+        val opened = DatabaseLine(host ?: home, home.substringBefore('.'))
+        hold(opened)
+        opened.open(CONNECT_MS, SILENCE_MS)
+        opened.send(request(AUTH, "auth", JSONObject().put("cred", now)))
+        opened.send(request(LISTEN, "q", JSONObject().put("p", "/${root.trim('/')}").put("h", "")))
         while (true) {
-            val line = lines.readLine() ?: return End.CLOSED
-            if (!wanted()) return End.CLOSED
-            lastHeard = SystemClock.elapsedRealtime()
-            when {
-                line.startsWith("event:") -> event = line.substring(6).trim()
-                !line.startsWith("data:") -> continue
-                event == "put" || event == "patch" -> {
-                    awake.acquire(EVENT_AWAKE_MS)
-                    changed(JSONObject(line.substring(5)))
-                }
-                event == "auth_revoked" -> return End.REVOKED.also { Log.i("AppStore", "wake stream: token over") }
-                event == "cancel" -> return End.CANCELLED.also { Log.w("AppStore", "wake stream: cancelled") }
+            val message = opened.next() ?: return End.CLOSED
+            synchronized(gate) {
+                if (!wanted()) return End.CLOSED
+                lastHeard = SystemClock.elapsedRealtime()
+                line = opened
+                gate.notifyAll()
             }
+            val body = message.optJSONObject("d") ?: continue
+            val end = if (message.optString("t") == "c") control(body) else told(body, now != old)
+            if (end != null) return end
         }
     }
 
-    /** `path` is "/" with every child, or "/<key>" with one; a part of a child or a deleted one says nothing. */
+    private fun request(number: Int, what: String, body: JSONObject) =
+        JSONObject().put("t", "d").put("d", JSONObject().put("r", number).put("a", what).put("b", body))
+
+    /** About the line itself: "r" is another host, "s" an end. */
+    private fun control(body: JSONObject): End? {
+        val kind = body.optString("t")
+        if (kind == "r") host = body.optString("d").takeIf(GOOGLE::matches)
+        return if (kind == "r" || kind == "s") End.CLOSED else null
+    }
+
+    private fun told(body: JSONObject, fresh: Boolean): End? {
+        val what = body.optJSONObject("b") ?: return null
+        val fault = what.optString("s") != "ok"
+        when (body.optString("a")) {
+            "d", "m" -> {
+                awake.acquire(EVENT_AWAKE_MS)
+                changed(what)
+            }
+            "ac" -> return End.REVOKED.also { Log.i("AppStore", "wake stream: token over") }
+            // The database's rules, or only the end of the token.
+            "c" -> return (if (SystemClock.elapsedRealtime() < tokenUntil) End.CANCELLED else End.REVOKED)
+                .also { Log.w("AppStore", "wake stream: cancelled") }
+        }
+        when (body.optInt("r")) {
+            // A token fresh from Google and still refused: that is the rules.
+            AUTH -> if (fault) return if (fresh) End.CANCELLED else End.REVOKED
+            LISTEN -> if (fault) return End.CANCELLED else Log.i("AppStore", "wake stream: open")
+        }
+        return null
+    }
+
+    /** `p` is `root` with every child, or `root/<key>` with one; a part of a child or a deleted one says nothing. */
     private fun changed(change: JSONObject) {
-        val data = change.optJSONObject("data") ?: return
-        val key = change.getString("path").trim('/')
+        val data = change.optJSONObject("d") ?: return
+        val key = change.getString("p").trim('/').removePrefix(root.trim('/')).trim('/')
         if (key.isNotEmpty()) return happened(key, data)
         for (child in data.keys()) data.optJSONObject(child)?.let { happened(child, it) }
     }
@@ -202,7 +254,7 @@ class WakeStream(
     private fun idToken(): String {
         token?.let { if (SystemClock.elapsedRealtime() < tokenUntil) return it }
         val from = SystemClock.elapsedRealtime()
-        val ask = open("$TOKEN_URL?key=${URLEncoder.encode(login.apiKey, "UTF-8")}", CONNECT_MS)
+        val ask = open("$TOKEN_URL?key=${URLEncoder.encode(login.apiKey, "UTF-8")}")
         ask.doOutput = true
         val form = "grant_type=refresh_token&refresh_token=${URLEncoder.encode(login.refreshToken, "UTF-8")}"
         ask.outputStream.use { it.write(form.toByteArray()) }
@@ -218,16 +270,18 @@ class WakeStream(
 
     private fun note(answer: HttpURLConnection) = Log.w("AppStore", "wake stream: HTTP ${answer.responseCode}")
 
-    /** Kept as `connection`, so that [drop] can break it off whatever it waits for. */
-    private fun open(url: String, readMs: Int): HttpURLConnection {
+    private fun open(url: String): HttpURLConnection {
         val opened = URL(url).openConnection() as HttpURLConnection
         opened.connectTimeout = CONNECT_MS
-        opened.readTimeout = readMs
+        opened.readTimeout = CONNECT_MS
         opened.useCaches = false
-        synchronized(gate) {
-            if (!wanted()) throw IOException()
-            connection = opened
-        }
+        hold { opened.disconnect() }
         return opened
+    }
+
+    /** Kept as `connection`, so that [drop] can break it off whatever it waits for. */
+    private fun hold(opened: Closeable) = synchronized(gate) {
+        if (!wanted()) throw IOException()
+        connection = opened
     }
 }

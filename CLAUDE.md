@@ -63,7 +63,7 @@ a release's word on the phone, `store.sh install`.
   one write to kuhy's Realtime Database: `<root>/<package with "-" for ".">` = `{id, at, data}`, a state and no queue.
   `<shelf>/push.json` turns it on and may name another `root` than `wake/v1`; the app reads it with the shelf login.
 - The phone's one connection (kuhy 2026-12-28: no Firebase messaging in his apps): `WakeService.kt`, a foreground
-  service of type `specialUse`, holds one event stream on `<root>` (`WakeStream.kt`). Its own event runs
+  service of type `specialUse`, listens on `<root>` (`WakeStream.kt`). Its own event runs
   `AutoUpdateJob`; an event for another `com.kuhy.*` app becomes the broadcast `com.kuhy.action.WAKE` (extras `id`,
   `data`) to that package, guarded by the signature permission `com.kuhy.permission.WAKE`, which both apps declare.
   A node `com-kuhy-app_store-note-<tag>` with `data` = `{title, body}` is a message for kuhy himself: the store shows it
@@ -73,6 +73,9 @@ a release's word on the phone, `store.sh install`.
   it, nor the text of a network error, which can hold the token. Without one a note asks kuhy to open TodoImpl.
   Only a 400 from the token address drops the login. The exact alarm is there because Android lets only such an alarm
   start a foreground service from the background. The 15-minute job stays the fallback.
+  Battery (kuhy 2026-12-29: "lower than fennec"): it speaks the database's websocket (`DatabaseLine.kt`), not the HTTP
+  event stream, whose "keep-alive" each 30 s held the radio on. The database hangs up after 120 s without a word from
+  the phone, so an exact alarm asks each 100 s, at the same moment as every second beat of Unified: keep them in step.
 - A lockdown hides the store: Android then files it under standby bucket NEVER (50) and runs none of its jobs until it
   is opened. focus-owner lists it in `USER_CONTROL_DISABLED_PACKAGES`, which exempts it; keep it there.
 - Never tell kuhy to install an app (2026-12-29: "you install it ... permanently for all future sessions"): the phone

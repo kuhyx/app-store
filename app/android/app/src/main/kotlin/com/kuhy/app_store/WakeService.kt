@@ -6,8 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
@@ -23,7 +25,8 @@ import android.util.Log
  * the shelf the moment a release says so, and a broadcast wakes other apps signed with his key (WakeStream.kt).
  *
  * The type is `specialUse`: `dataSync` ends after six hours a day and may not start at boot. As a foreground service it
- * keeps its network while the phone dozes. An alarm looks after it, see [watch].
+ * keeps its network while the phone dozes. An alarm looks after it, see [watch], and another one after the line, see
+ * [beat].
  */
 class WakeService : Service() {
     companion object {
@@ -35,6 +38,11 @@ class WakeService : Service() {
         // Android lets a dozing phone run such an alarm once in nine minutes.
         private const val WATCH_MS = 9 * 60_000L
         private const val RETRY_MS = 60_000L
+
+        // Every second beat of Unified (its Beat.kt), so that both wake the radio at the same moment. Android 17 gives
+        // a dozing phone's app 72 exact alarms an hour.
+        private const val BEAT_MS = 100_000L
+        private const val BEAT = "com.kuhy.app_store.BEAT"
 
         /**
          * Fine to call at any time, also when it runs. Android may refuse it in the background; the alarm then does
@@ -61,9 +69,6 @@ class WakeService : Service() {
          * background.
          */
         private fun watch(context: Context, inMs: Long) {
-            val alarms = context.getSystemService(AlarmManager::class.java)
-            val at = SystemClock.elapsedRealtime() + inMs
-            val type = AlarmManager.ELAPSED_REALTIME_WAKEUP
             val again = Intent(context, WakeService::class.java)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val start = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -71,10 +76,15 @@ class WakeService : Service() {
             } else {
                 PendingIntent.getService(context, 0, again, flags)
             }
+            alarm(context, AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + inMs, start)
+        }
+
+        private fun alarm(context: Context, type: Int, at: Long, what: PendingIntent) {
+            val alarms = context.getSystemService(AlarmManager::class.java)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-                alarms.setExactAndAllowWhileIdle(type, at, start)
+                alarms.setExactAndAllowWhileIdle(type, at, what)
             } else {
-                alarms.setAndAllowWhileIdle(type, at, start)
+                alarms.setAndAllowWhileIdle(type, at, what)
             }
         }
 
@@ -103,11 +113,37 @@ class WakeService : Service() {
         }
     }
 
+    private val beats = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            stream?.beat()
+            beat()
+        }
+    }
+
+    private val onBeat by lazy {
+        val intent = Intent(BEAT).setPackage(packageName).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** The next question to the database, at a full [BEAT_MS] of the wall clock. */
+    private fun beat() {
+        val next = (System.currentTimeMillis() / BEAT_MS + 1) * BEAT_MS
+        alarm(this, AlarmManager.RTC_WAKEUP, next, onBeat)
+    }
+
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(ConnectivityManager::class.java)
         network = manager.activeNetwork // The callback names it at once, which is no change.
         manager.registerDefaultNetworkCallback(networks)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(beats, IntentFilter(BEAT), RECEIVER_NOT_EXPORTED)
+        } else {
+            // To beat too often is all that another app could do.
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(beats, IntentFilter(BEAT))
+        }
+        beat()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -151,6 +187,8 @@ class WakeService : Service() {
 
     override fun onDestroy() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networks)
+        getSystemService(AlarmManager::class.java).cancel(onBeat)
+        unregisterReceiver(beats)
         stream?.close()
         stream = null
         super.onDestroy()
