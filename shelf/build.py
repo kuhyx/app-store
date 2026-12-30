@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import os
 import re
 import shutil
 import subprocess
@@ -170,20 +171,22 @@ def flutter(p: Plan, abi: str, log) -> Path:
         *([f"--flavor={p.flavor}"] if p.flavor else []),
     ]  # fmt: skip
 
-    def run(cmd: list[str], prefix: list[str]) -> None:
+    def run(cmd: list[str], prefix: list[str], place: str = "") -> None:
         log("$ " + " ".join(dart_first.shown(a) for a in cmd))
-        if subprocess.run([*prefix, *cmd], cwd=p.app_dir, check=False).returncode != 0:
+        env = {**os.environ, "TODOIMPL_BUILD_PLACE": place} if place else None
+        if subprocess.run([*prefix, *cmd], cwd=p.app_dir, env=env, check=False).returncode != 0:
             raise BuildError(f"{' '.join(cmd[:3])} failed in {p.app_dir}")
 
     run(["flutter", "pub", "get"], [])
     own = gradle_plugin.private(p.app_dir, config.state() / "gradle-plugin")
-    with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log):
+    with own as prefix, contextlib.nullcontext() if prefix is not None else build_turn(log), tempfile.TemporaryDirectory() as tmp:
+        place = f"{tmp}/place"  # the PC's build queue keeps the release's place here: its calls wait in line once
         for early in ahead.lint_first(p, abi, log):
             try:
-                run(early, prefix or [])
+                run(early, prefix or [], place)
             except BuildError as err:
                 log(f"{err}: the release does that work itself")
-        run([*args, *(["--no-pub"] if ahead.needs_no_pub(p.app_dir) else [])], prefix or [])
+        run([*args, *(["--no-pub"] if ahead.needs_no_pub(p.app_dir) else [])], prefix or [], place)
     apk = p.app_dir / f"build/app/outputs/flutter-apk/app-{p.flavor + '-' if p.flavor else ''}release.apk"
     if not apk.is_file():
         raise BuildError(f"the build left no {apk}")

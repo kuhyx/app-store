@@ -114,6 +114,7 @@ class FlutterBuildTest(unittest.TestCase):
                 build.flutter(plan, "android-arm64", self.said.append)
             props = Path(tmp) / "android/local.properties"
             self.props = props.read_text(encoding="utf-8") if props.is_file() else ""
+            self.places = [(c.kwargs["env"] or {}).get("TODOIMPL_BUILD_PLACE") for c in run.call_args_list]
             return [c.args[0] for c in run.call_args_list], turn
 
     def test_a_private_copy_needs_no_turn(self) -> None:
@@ -134,6 +135,15 @@ class FlutterBuildTest(unittest.TestCase):
         self.assertIn("-Ptarget-platform=android-arm64", cmds[1])
         lines = ["flutter.sdk=/sdk", "flutter.buildMode=release", "flutter.versionName=1.0.0", "flutter.versionCode=1"]
         self.assertEqual(self.props.splitlines(), lines)
+
+    def test_the_calls_of_one_release_share_a_place_in_the_build_queue(self) -> None:
+        self._run(["bwrap", "--"], ASKS)
+        pub, lint, release = self.places
+        self.assertIsNone(pub)
+        self.assertTrue(lint)
+        self.assertEqual(lint, release)
+        self._run(["bwrap", "--"], ASKS)
+        self.assertNotEqual(self.places[1], lint)  # another release has its own
 
     def test_a_failed_lint_call_leaves_lint_to_the_release(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0))
