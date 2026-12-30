@@ -42,7 +42,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         TextField(
           controller: _url,
-          decoration: const InputDecoration(labelText: 'Shelf URL'),
+          decoration: const InputDecoration(labelText: 'Shelf'),
         ),
         const SizedBox(height: AppSpacing.md),
         TextField(
@@ -50,12 +50,17 @@ class _SettingsPageState extends State<SettingsPage> {
           decoration: const InputDecoration(labelText: 'User'),
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _pass,
-          obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            helperText: 'Empty: apps of public repos only. The password shows the private ones too.',
+        // Without a password the shelf shows only the apps of public repos.
+        ListenableBuilder(
+          listenable: _pass,
+          builder: (context, _) => TextField(
+            controller: _pass,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              helperText: _pass.text.isEmpty ? 'Public' : 'Private',
+              suffixIcon: Icon(_pass.text.isEmpty ? Icons.public : Icons.lock_open),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),

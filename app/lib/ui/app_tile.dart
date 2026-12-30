@@ -77,8 +77,8 @@ class ActionButton extends StatelessWidget {
         status.state == AppState.tooNew;
     final label = switch (status.state) {
       AppState.hidden => 'Hidden',
-      AppState.otherKey when compact => 'Other key',
-      AppState.tooNew when compact => 'Old Android',
+      AppState.otherKey when compact => 'Key',
+      AppState.tooNew when compact => 'Android',
       _ when job?.error != null && compact => 'Retry',
       _ when have == null => controller.installLabel(app),
       _ when target != null && target.code <= have.code => controller.currentLabel(app),

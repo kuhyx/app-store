@@ -119,7 +119,7 @@ class Catalog {
   /// Parses index.json; apps outside kuhy's prefixes are dropped, never shown.
   factory Catalog.fromJson(Map<String, dynamic> j) {
     final schema = j['schema'];
-    if (schema != 1) throw FormatException('index.json schema $schema, this app reads 1');
+    if (schema != 1) throw FormatException('index.json: schema $schema ≠ 1');
     final apps = [
       for (final a in (j['apps'] as List<dynamic>? ?? const [])) StoreApp.fromJson(a as Map<String, dynamic>),
     ].where((a) => isKuhys(a.package) && a.versions.isNotEmpty).toList()..sort(_shelfOrder);

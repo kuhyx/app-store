@@ -77,9 +77,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _body(BuildContext context) {
     final apps = c.apps;
     if (apps.isEmpty) {
-      final title = c.error != null ? 'Shelf not reachable' : (c.loading ? 'Loading the shelf' : 'The shelf is empty');
-      final message =
-          c.error ?? c.catalog?.notice ?? (c.loading ? c.settings.url : 'Sessions add apps with store.sh release');
+      final title = c.error != null ? 'Error' : (c.loading ? 'Loading' : 'Empty');
+      final message = c.error ?? c.catalog?.notice ?? (c.loading ? c.settings.url : 'store.sh');
       return ListView(
         children: [
           const SizedBox(height: AppSpacing.xxl),

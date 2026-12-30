@@ -81,14 +81,14 @@ void main() {
     expect(find.text('Get'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsNothing);
 
-    await tester.tap(find.byTooltip('Add your own'));
+    await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await tester.pumpAndSettle();
-    expect(find.text('Give it a name'), findsOneWidget);
+    expect(find.text('Name?'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'Mine');
     await tester.enterText(find.byType(TextField).at(1), 'https://example.org/x.apk');
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Mine'));

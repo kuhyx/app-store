@@ -65,7 +65,7 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Update'), findsWidgets);
     await tester.tap(find.text('Demo'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('installed 1.0.2 (2)'), findsOneWidget);
+    expect(find.text('1.0.2 (2)'), findsNWidgets(2));
   });
 
   testWidgets('a build signed with another key offers nothing and says why', (tester) async {
@@ -76,11 +76,11 @@ void main() {
         demo([version(3)]),
       ]),
     );
-    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Other key'));
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Key'));
     expect(button.onPressed, isNull);
     await tester.tap(find.text('Demo'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('signed with another key'), findsOneWidget);
+    expect(find.textContaining('Key · '), findsOneWidget);
   });
 
   testWidgets('a build newer than the shelf shows Open, not a dead Update', (tester) async {

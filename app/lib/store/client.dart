@@ -56,7 +56,7 @@ class ShelfSettings {
 const publicDir = 'public/';
 
 class _Refused extends ShelfError {
-  _Refused(this.status) : super('the shelf refused the login ($status): check Settings');
+  _Refused(this.status) : super('Login ($status)');
 
   final int status;
 }
@@ -77,7 +77,7 @@ String? foreignNetwork(String? issuer) {
   if (issuer == null || issuer.contains("Let's Encrypt")) return null;
   final names = {for (final m in RegExp('(?:^|/)(O|CN)=([^/]+)').allMatches(issuer)) m[1]!: m[2]!.trim()};
   final who = names['O'] ?? names['CN'] ?? issuer;
-  return 'Turn Wi-Fi off and pull down to refresh: this network blocks the store ("$who" answered in its place).';
+  return 'Wi-Fi ⛔ $who';
 }
 
 /// No answer from the shelf itself on this network: another network may do better.
@@ -131,7 +131,7 @@ class ShelfClient {
       return await _index('index.json');
     } on _Refused catch (e) {
       final public = await _index('${publicDir}index.json');
-      return public.withNotice('the shelf refused the login (${e.status}): showing public apps only; check Settings');
+      return public.withNotice('Login (${e.status})');
     }
   }
 
@@ -160,14 +160,14 @@ class ShelfClient {
           .get(url, headers: {...settings.headersFor(path), 'cache-control': 'no-cache', 'if-none-match': ?tag})
           .timeout(const Duration(seconds: 20));
     } on HandshakeException catch (e) {
-      throw ShelfUnreachable(foreignNetwork(_refusedIssuer) ?? 'shelf unreachable: $e');
+      throw ShelfUnreachable(foreignNetwork(_refusedIssuer) ?? 'Unreachable: $e');
     } on Exception catch (e) {
-      throw ShelfUnreachable('shelf unreachable: $e');
+      throw ShelfUnreachable('Unreachable: $e');
     }
     if (res.statusCode == 401 || res.statusCode == 403) throw _Refused(res.statusCode);
     if (res.statusCode == 404) return null;
     final unchanged = tag != null && res.statusCode == 304;
-    if (res.statusCode != 200 && !unchanged) throw ShelfError('shelf answered ${res.statusCode}');
+    if (res.statusCode != 200 && !unchanged) throw ShelfError('Shelf (${res.statusCode})');
     try {
       final sent = file.endsWith('.gz') && !unchanged ? gzip.decode(res.bodyBytes) : res.bodyBytes;
       final body = unchanged ? kept!.body : utf8.decode(sent);
@@ -176,7 +176,7 @@ class ShelfClient {
       return catalog;
     } on Exception catch (e) {
       kept?.forget();
-      throw ShelfError('index.json is unreadable: $e');
+      throw ShelfError('index.json: $e');
     }
   }
 
@@ -196,7 +196,7 @@ class ShelfClient {
             ..headers.addAll({...settings.headersFor(path), if (got > 0) 'range': 'bytes=$got-'});
           final res = await _http.send(req).timeout(silence);
           if (res.statusCode != 200 && (got == 0 || res.statusCode != 206)) {
-            throw ShelfError('download answered ${res.statusCode}');
+            throw ShelfError('Download (${res.statusCode})');
           }
           if (res.statusCode == 200 && got > 0) {
             got = 0;
@@ -269,10 +269,10 @@ class _Kept {
 }
 
 /// What an automatic install says when Android insists on its dialog.
-const tapNeeded = 'Android wants a tap for this update';
+const tapNeeded = 'Tap';
 
 /// What it says when the app came into use during the download (`PmChannel.kt` sends the same words).
-const appInUse = 'in use';
+const appInUse = 'busy';
 
 /// PackageInstaller.STATUS_PENDING_USER_ACTION.
 const _statusPendingUserAction = -1;
@@ -318,7 +318,7 @@ class PackageBridge {
   Future<String?> install(String path, {bool auto = false}) async {
     final r = await _ch.invokeMapMethod<String, Object?>('install', {'path': path, 'auto': auto}) ?? {};
     if (auto && r['status'] == _statusPendingUserAction) return tapNeeded;
-    return r['ok'] == true ? null : (r['message'] as String? ?? 'install failed (status ${r['status']})');
+    return r['ok'] == true ? null : (r['message'] as String? ?? 'Failed (${r['status']})');
   }
 
   /// Keeps the store running and online when kuhy leaves it, until [letGo]; an install in the window holds it.

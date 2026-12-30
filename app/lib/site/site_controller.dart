@@ -46,11 +46,11 @@ class SiteStoreController extends StoreController {
   AppStatus statusFor(StoreApp app) {
     final latest = app.latest!;
     final got = installed[app.package];
-    if (isOwn(app)) return AppStatus(AppState.notInstalled, latest, 'your own link');
-    if (got == null) return AppStatus(AppState.notInstalled, latest, 'not downloaded yet');
+    if (isOwn(app)) return AppStatus(AppState.notInstalled, latest, 'Own');
+    if (got == null) return AppStatus(AppState.notInstalled, latest, '');
     final have = app.labelOf(got);
-    if (got.code < latest.code) return AppStatus(AppState.update, latest, 'you downloaded $have');
-    return AppStatus(AppState.current, null, 'you downloaded the newest: $have');
+    if (got.code < latest.code) return AppStatus(AppState.update, latest, have);
+    return AppStatus(AppState.current, null, have);
   }
 
   @override
@@ -68,7 +68,7 @@ class SiteStoreController extends StoreController {
       });
       _show(); // The visitor's own links show even when the list does not load.
       final res = await _http.get(settings.resolve('releases.json'), headers: {'cache-control': 'no-cache'});
-      if (res.statusCode != 200) throw ShelfError('the release list answered ${res.statusCode}');
+      if (res.statusCode != 200) throw ShelfError('List (${res.statusCode})');
       final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       _released = [for (final a in json['apps'] as List<dynamic>) StoreApp.fromJson(a as Map<String, dynamic>)];
       _show();
@@ -115,9 +115,9 @@ class SiteStoreController extends StoreController {
   /// Keeps a link of the visitor's own; returns why it was not kept, or null.
   Future<String?> addOwn(String name, String link, String version) async {
     final url = Uri.tryParse(link.trim());
-    if (name.trim().isEmpty) return 'Give it a name';
+    if (name.trim().isEmpty) return 'Name?';
     if (url == null || !(url.isScheme('http') || url.isScheme('https')) || url.host.isEmpty) {
-      return 'The link must start with https://';
+      return 'Link: https://';
     }
     final now = DateTime.now();
     _own = [
@@ -128,7 +128,7 @@ class SiteStoreController extends StoreController {
         'repo': url.toString(),
         'versions': [
           {
-            'version_name': version.trim().isEmpty ? 'your link' : version.trim(),
+            'version_name': version.trim().isEmpty ? 'link' : version.trim(),
             'version_code': 0,
             'file': url.toString(),
             'added': now.toUtc().toIso8601String(),

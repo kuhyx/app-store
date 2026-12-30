@@ -1,6 +1,9 @@
 # [site_app]: the browser version served at kuhy.duckdns.org/apps
 # (rules: ~/src/utils/site_app/CLAUDE.md).
 
+[one_word]
+names = ["App Store"]
+
 [site_app]
 name = "app-store"
 title = "App Store"

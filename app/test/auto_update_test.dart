@@ -16,7 +16,7 @@ import 'support.dart';
 class ShelfBridge extends FakeBridge {
   @override
   Future<Map<String, Object?>> checkApk(String path) async {
-    final m = RegExp(r'([a-z._]+)-.*\+(\d+)\.apk$').firstMatch(path)!;
+    final m = RegExp(r'([a-z._]+)-.*\+(\d+)\.apk$').firstMatch(path.split('/').last)!;
     return apk = {'package': m[1], 'code': int.parse(m[2]!), 'sha256': 'h', 'signer': kuhySigner};
   }
 
@@ -250,7 +250,7 @@ void main() {
         final c = blocked();
         await run(c);
         expect(c.error, isNull);
-        expect(c.catalog!.notice, contains('using mobile data'));
+        expect(c.catalog!.notice, contains('📶'));
         expect(bridge.installs, ['com.kuhy.demo']);
         expect((bridge.holds, bridge.releases), (2, 2));
       }

@@ -119,7 +119,7 @@ class StoreController extends ChangeNotifier {
     }
   }
 
-  static const _mobileNotice = 'This Wi-Fi blocks the store: using mobile data';
+  static const _mobileNotice = 'Wi-Fi ⛔ → 📶';
 
   Future<void> refreshInstalled() async {
     final apps = catalog?.apps ?? const <StoreApp>[];
@@ -154,11 +154,11 @@ class StoreController extends ChangeNotifier {
   }
 
   Future<String?> _install(StoreApp app, StoreVersion version, bool auto) async {
-    if (jobs[app.package]?.error == null && jobs.containsKey(app.package)) return 'already running';
-    if (!isKuhys(app.package)) return '${app.package} is not one of kuhy\'s apps';
+    if (jobs[app.package]?.error == null && jobs.containsKey(app.package)) return 'Running';
+    if (!isKuhys(app.package)) return 'Foreign: ${app.package}';
     if (!await bridge.canInstall()) {
       if (!auto) await bridge.openInstallSettings();
-      _set(app.package, const Job('', error: 'allow App Store to install apps, then tap again'));
+      _set(app.package, const Job('', error: 'Allow'));
       return jobs[app.package]!.error;
     }
     File? file;

@@ -1,6 +1,7 @@
 import 'package:app_store/site/site_controller.dart';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
+import 'package:app_store/store/status.dart';
 import 'package:app_store/ui/app_tile.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,9 +45,16 @@ class AppPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(status.reason),
+            if (status.reason.isNotEmpty)
+              Row(
+                children: [
+                  Icon(_stateIcon(status.state), size: 18),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: Text(status.reason)),
+                ],
+              ),
             if (error != null) AppBanner(error, tone: AppPillTone.danger, icon: Icons.error_outline),
-            const SectionHeader('Versions on the shelf'),
+            const SectionHeader('Versions'),
             for (final v in app.versions) _VersionCard(controller: controller, app: app, version: v),
           ],
         ),
@@ -54,6 +62,16 @@ class AppPage extends StatelessWidget {
     },
   );
 }
+
+IconData _stateIcon(AppState state) => switch (state) {
+  AppState.notInstalled => Icons.link,
+  AppState.update => Icons.history,
+  AppState.current => Icons.check_circle_outline,
+  AppState.newerInstalled => Icons.fast_forward,
+  AppState.hidden => Icons.visibility_off,
+  AppState.otherKey => Icons.key_off,
+  AppState.tooNew => Icons.android,
+};
 
 class _VersionCard extends StatelessWidget {
   const _VersionCard({required this.controller, required this.app, required this.version});

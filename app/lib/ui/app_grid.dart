@@ -74,7 +74,7 @@ class _AppGridState extends State<AppGrid> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  tooltip: 'Previous page',
+                  tooltip: 'Previous',
                   icon: const Icon(Icons.chevron_left),
                   onPressed: page > 0 ? () => _turn(page - 1) : null,
                 ),
@@ -83,7 +83,7 @@ class _AppGridState extends State<AppGrid> {
                   child: Text('${page + 1} / $pages'),
                 ),
                 IconButton(
-                  tooltip: 'Next page',
+                  tooltip: 'Next',
                   icon: const Icon(Icons.chevron_right),
                   onPressed: page < pages - 1 ? () => _turn(page + 1) : null,
                 ),

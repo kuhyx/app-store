@@ -79,9 +79,9 @@ void main() {
       );
       String reason(int code) => statusOf(app, Installed(code: code, name: '1.0.0', signer: kuhySigner), 36).reason;
       expect(app.latest!.label, '1.2.8 Nemesis (5)');
-      expect(reason(5), 'up to date: 1.2.8 Nemesis (5)');
-      expect(reason(4), 'installed 1.0.4 (4)');
-      expect(reason(2), 'installed 1.0.0 (2)');
+      expect(reason(5), '1.2.8 Nemesis (5)');
+      expect(reason(4), '1.0.4 (4)');
+      expect(reason(2), '1.0.0 (2)');
     });
 
     test('only install and update offer an action', () {
@@ -95,10 +95,10 @@ void main() {
       final v = app.latest!;
       final good = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'h', 'signer': kuhySigner};
       expect(apkProblem(v, 'com.kuhy.demo', good), isNull);
-      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'package': 'com.kuhy.x'}), contains('not com.kuhy.demo'));
-      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'code': 4}), contains('build 4'));
-      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'sha256': 'x'}), contains('sha256'));
-      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'signer': 'debug'}), contains("kuhy's key"));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'package': 'com.kuhy.x'}), contains('≠ com.kuhy.demo'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'code': 4}), contains('Build: 4'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'sha256': 'x'}), contains('Checksum'));
+      expect(apkProblem(v, 'com.kuhy.demo', {...good, 'signer': 'debug'}), contains('Signature'));
     });
   });
 
@@ -162,7 +162,7 @@ void main() {
       expect(requests.map((r) => r.url.path), ['/apps/index.json.gz', '/apps/public/index.json.gz']);
       expect(requests.last.headers.containsKey('authorization'), isFalse);
       expect(c.catalog!.apps.single.package, 'com.kuhy.demo');
-      expect(c.catalog!.notice, contains('refused the login (401): showing public apps only'));
+      expect(c.catalog!.notice, 'Login (401)');
       expect(c.error, isNull);
     });
 
@@ -251,9 +251,9 @@ void main() {
       await c.refresh();
       bridge.apk = {'package': 'com.kuhy.demo', 'code': 5, 'sha256': 'tampered', 'signer': kuhySigner};
       final app = c.catalog!.apps.single;
-      expect(await c.install(app, app.latest!), contains('sha256'));
+      expect(await c.install(app, app.latest!), contains('Checksum'));
       expect(bridge.installs, isEmpty);
-      expect(c.jobs['com.kuhy.demo']!.error, contains('sha256'));
+      expect(c.jobs['com.kuhy.demo']!.error, contains('Checksum'));
     });
 
     test('without the install grant it opens Android settings and installs nothing', () async {
@@ -266,7 +266,7 @@ void main() {
       await c.refresh();
       bridge.allowed = false;
       final app = c.catalog!.apps.single;
-      expect(await c.install(app, app.latest!), contains('allow App Store'));
+      expect(await c.install(app, app.latest!), 'Allow');
       expect(bridge.openedSettings, isTrue);
       expect(bridge.installs, isEmpty);
     });

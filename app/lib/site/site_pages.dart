@@ -19,7 +19,7 @@ class SiteStore extends StatelessWidget {
       controller: controller,
       toolbar: Builder(
         builder: (context) => IconButton(
-          tooltip: 'Add your own',
+          tooltip: 'Add',
           icon: const Icon(Icons.add),
           onPressed: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AddOwnPage(controller: controller))),
@@ -75,7 +75,7 @@ class _AddOwnPageState extends State<AddOwnPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Add your own')),
+    appBar: AppBar(title: const Text('Add')),
     body: ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -87,12 +87,12 @@ class _AddOwnPageState extends State<AddOwnPage> {
         TextField(
           controller: _link,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'Link', helperText: 'Kept in this browser only.'),
+          decoration: const InputDecoration(labelText: 'Link', helperText: 'Private'),
         ),
         const SizedBox(height: AppSpacing.md),
         TextField(
           controller: _version,
-          decoration: const InputDecoration(labelText: 'Version (optional)'),
+          decoration: const InputDecoration(labelText: 'Version', hintText: '1.0'),
         ),
         if (_problem case final problem?) ...[
           const SizedBox(height: AppSpacing.md),

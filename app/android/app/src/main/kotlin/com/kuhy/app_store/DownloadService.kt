@@ -111,7 +111,7 @@ class DownloadService : Service() {
             Notification.Builder(this)
         }
         return builder.setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Installing apps")
+            .setContentTitle("Installing")
             .setContentIntent(TapNote.store(this))
             .setOngoing(true)
             .build()

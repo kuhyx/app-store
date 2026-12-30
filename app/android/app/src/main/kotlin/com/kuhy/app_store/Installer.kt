@@ -66,7 +66,7 @@ class Installer(private val context: Context) {
             if (isDismissed) runCatching { packageManager.packageInstaller.abandonSession(id) }
             val ok = isGone && target != null &&
                 runCatching { packageManager.getPackageInfo(target, 0).lastUpdateTime >= started }.getOrDefault(false)
-            waiting.result.success(mapOf("ok" to ok, "message" to if (ok) null else "not installed: tap again"))
+            waiting.result.success(mapOf("ok" to ok, "message" to if (ok) null else "Retry"))
         }, WATCH_MS)
     }
 
@@ -82,7 +82,7 @@ class Installer(private val context: Context) {
         val restarts = apk.applicationInfo?.metaData?.getBoolean(InUse.RESTARTS) ?: false
         InUse(context).free(target, restarts) { free ->
             if (!free) {
-                result.success(mapOf("ok" to false, "message" to "in use"))
+                result.success(mapOf("ok" to false, "message" to "busy"))
                 return@free
             }
             try {

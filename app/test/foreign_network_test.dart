@@ -33,8 +33,8 @@ void main() {
         return e.message;
       }
     }, _RealHttp());
-    expect(said, contains('Turn Wi-Fi off'));
-    expect(said, contains('"Cafe Guest"'));
+    expect(said, startsWith('Wi-Fi ⛔ '));
+    expect(said, contains('Cafe Guest'));
     expect(requests, 0);
   });
 

@@ -213,8 +213,7 @@ class WakeService : Service() {
             Notification.Builder(this)
         }
         return builder.setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("Listening for updates")
-            .setContentText("New builds and news for your apps arrive at once")
+            .setContentTitle("Listening")
             .setContentIntent(TapNote.store(this))
             .setOngoing(true)
             .build()
