@@ -80,7 +80,8 @@ def _detach(path: Path, args: argparse.Namespace, argv: list[str] | None = None,
     """Run the release as a transient user unit (a build outlasts a 60 s tool call) and print how to follow it."""
     STATE.mkdir(parents=True, exist_ok=True)
     slug = slug or re.sub(r"[^a-zA-Z0-9]+", "-", path.name).strip("-") or "app"
-    unit = f"app-store-{slug}-{time.strftime('%Y%m%d%H%M%S')}"
+    # The process id: two apps in folders of one name may start in the same second.
+    unit = f"app-store-{slug}-{time.strftime('%Y%m%d%H%M%S')}-{os.getpid()}"
     log = STATE / f"{unit}.log"
     # Behind the desktop, level with the other builds: in the default app.slice a release build ran level with
     # kuhy's own windows (2026-12-23), and in capped.slice (weight 1) any other work stopped it: a build of 30 s

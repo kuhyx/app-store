@@ -33,6 +33,23 @@ class DetachTest(unittest.TestCase):
         self.assertIn("--slice=todoimpl.slice", cmd)
         self.assertEqual([a for a in cmd if "Nice" in a or "IOScheduling" in a], [])
 
+    def test_two_releases_in_one_second_get_two_units(self) -> None:
+        """Most apps live in a folder named `app`: the second release of that second did not start (2026-12-30)."""
+        done = subprocess.CompletedProcess([], 0, "", "")
+        units = []
+        for pid in (101, 102):
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                mock.patch.object(cli, "STATE", Path(tmp)),
+                mock.patch.object(cli, "_say"),
+                mock.patch.object(cli.time, "strftime", return_value="20261230193531"),
+                mock.patch.object(cli.os, "getpid", return_value=pid),
+                mock.patch.object(cli.subprocess, "run", return_value=done) as run,
+            ):
+                cli._detach(Path(tmp), argparse.Namespace(abi="android-arm64", package=""), slug="app")
+            units.append(next(a for a in run.call_args.args[0] if a.startswith("--unit=")))
+        self.assertNotEqual(units[0], units[1])
+
 
 if __name__ == "__main__":
     unittest.main()
