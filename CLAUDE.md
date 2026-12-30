@@ -121,7 +121,8 @@ a release's word on the phone, `store.sh install`.
 - First comes the Dart code (`shelf/dart_first.py`), then lint with Kotlin and Java, then `flutter build apk`.
 - An app with `checkReleaseBuilds` in its build file gets no lint. Its second call builds Kotlin and Java.
 - The last call uses the work of the first two.
-- Only an app with `android/flutter_worker.gradle` gets the Dart call.
+- Only an app with a `flutter_worker.gradle` gets the Dart call: in its android/, or a shared one its build file applies.
+- The last call runs with `--no-pub`: `pub get` ran before the build slot (`needs_no_pub` in `shelf/ahead.py`).
 - An app without that file gets just the lint call. It asks with the line `# app-store: lint-first`.
   The line goes in its android/gradle.properties.
 - After a Flutter update, run `flutter build apk --release -v`. Find the `flutter assemble` line in it.

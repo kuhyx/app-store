@@ -174,8 +174,18 @@ class FlutterBuildTest(unittest.TestCase):
             plugins = [{"name": "gal", "dev_dependency": False}, {"name": "it", "dev_dependency": True}, {"name": "jni"}]
             listed = Path(tmp) / ".flutter-plugins-dependencies"
             listed.write_text(json.dumps({"plugins": {"android": plugins}}), encoding="utf-8")
+            self.assertFalse(ahead.needs_no_pub(Path(tmp)), "a test-only plugin is still in the app's code")
             ahead._release_plugins(Path(tmp))
+            self.assertTrue(ahead.needs_no_pub(Path(tmp)))
             self.assertEqual(file.read_text(encoding="utf-8"), f"{{\n{block.format('gal')}{block.format('jni')}}}\n")
+
+    def test_the_release_gets_its_packages_only_once(self) -> None:
+        cmds, _ = self._run(["bwrap", "--"])
+        self.assertNotIn("--no-pub", cmds[-1], "what the app's plugins are is not known")
+        with mock.patch.object(ahead, "needs_no_pub", return_value=True):
+            cmds, _ = self._run(["bwrap", "--"])
+        self.assertEqual(cmds[0], ["flutter", "pub", "get"])
+        self.assertEqual(cmds[-1][-1], "--no-pub")
 
     def test_an_app_with_neither_the_line_nor_the_worker_has_no_lint_call(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {"gradle.properties": "a=b\n", "gradlew": ""})

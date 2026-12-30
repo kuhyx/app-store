@@ -21,7 +21,8 @@ if TYPE_CHECKING:
     from .build import Plan
 
 CODED = "--DartDefines="
-WORKER = "flutter_worker.gradle"  # in an app's android/: compiles its Dart code beside the other Gradle tasks
+WORKER = "flutter_worker.gradle"  # an app's build file applies it: compiles its Dart code beside the other Gradle tasks
+APPLIED = re.compile(rf"""^\s*apply\b[^\n]*["']([^"'\n]*\b{re.escape(WORKER)})["']""", re.MULTILINE)
 
 
 def defines(p: Plan) -> list[str]:
@@ -34,6 +35,19 @@ def shown(arg: str) -> str:
     if arg.startswith(CODED):
         return f"{CODED}..."
     return "=".join(arg.split("=", 2)[:2]) + "=..." if arg.startswith("--dart-define=") else arg
+
+
+def has_worker(app_dir: Path) -> bool:
+    """Return whether the app compiles its Dart code in the worker: its own file, or one its repo's apps share.
+
+    foss-phone-suite keeps one file in tool/ for its seven apps. Only android/ was looked at, so their Dart code compiled
+    inside the release, which then held a build slot for 106 to 150 s (2026-12-30).
+    """
+    android = app_dir / "android"
+    if (android / WORKER).is_file():
+        return True
+    texts = (f.read_text(encoding="utf-8") for f in (android / "app").glob("build.gradle*"))
+    return any((android / name).is_file() for text in texts for name in APPLIED.findall(text))
 
 
 def _min_sdk(app_dir: Path, shared: Path) -> int:
@@ -51,7 +65,7 @@ def _min_sdk(app_dir: Path, shared: Path) -> int:
 def call(p: Plan, abi: str) -> list[str]:
     """Return the `flutter assemble` call of a release, [] for an app or an SDK whose values it cannot tell."""
     shared = gradle_plugin.shared_folder(p.app_dir)
-    if shared is None or not (p.app_dir / "android" / WORKER).is_file():
+    if shared is None or not has_worker(p.app_dir):
         return []
     try:
         sdk = json.loads((shared.parents[2] / "bin/cache/flutter.version.json").read_text(encoding="utf-8"))

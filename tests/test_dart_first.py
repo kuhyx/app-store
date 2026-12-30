@@ -87,6 +87,21 @@ class DartFirstTest(unittest.TestCase):
         self.worker.unlink()
         self.assertEqual(dart_first.call(self.plan, "android-arm64"), [])
 
+    def test_a_worker_that_the_apps_of_a_repo_share_counts(self) -> None:
+        """foss-phone-suite: one file in tool/ for seven apps."""
+        self.worker.unlink()
+        own = self.build.read_text(encoding="utf-8")
+        self.build.write_text(
+            f'{own}apply(from = rootProject.file("../../tool/{dart_first.WORKER}"))\n', encoding="utf-8"
+        )
+        self.assertEqual(dart_first.call(self.plan, "android-arm64"), [], "the file it names is not there")
+        shared = self.app.parent / "tool" / dart_first.WORKER
+        shared.parent.mkdir()
+        shared.write_text("", encoding="utf-8")
+        self.assertIn("assemble", dart_first.call(self.plan, "android-arm64"))
+        self.build.write_text(f"{own}// apply(from = \"../../tool/{dart_first.WORKER}\")\n", encoding="utf-8")
+        self.assertEqual(dart_first.call(self.plan, "android-arm64"), [], "a comment applies nothing")
+
     def test_the_log_shows_no_value_of_a_define(self) -> None:
         coded = next(a for a in dart_first.call(self.plan, "android-arm64") if a.startswith(dart_first.CODED))
         self.assertEqual(dart_first.shown(coded), "--DartDefines=...")

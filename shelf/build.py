@@ -232,7 +232,7 @@ def flutter(p: Plan, abi: str, log) -> Path:
                 run(early, prefix or [])
             except BuildError as err:
                 log(f"{err}: the release does that work itself")
-        run(args, prefix or [])
+        run([*args, *(["--no-pub"] if ahead.needs_no_pub(p.app_dir) else [])], prefix or [])
     apk = p.app_dir / f"build/app/outputs/flutter-apk/app-{p.flavor + '-' if p.flavor else ''}release.apk"
     if not apk.is_file():
         raise BuildError(f"the build left no {apk}")
