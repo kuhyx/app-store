@@ -68,6 +68,7 @@ def lint_first(p: Plan, abi: str, log) -> list[list[str]]:
     An app with the Dart worker always gets them, any other app only its lint, and only with its line.
     Dart, Kotlin, lint and R8 compete for the CPU inside a release, and one call should not hold the PC's build queue
     for over 60 s. Dart beside Kotlin and lint took 46 s alone, but 78 s beside two other builds: each has its own call.
+    So do the compile and the lint: together they held a slot for 67 to 101 s on a full PC (2026-12-30).
     The release still has lint in it: it takes the lint call's result from Gradle's build cache, or runs lint itself.
     """
     android = p.app_dir / "android"
@@ -81,11 +82,10 @@ def lint_first(p: Plan, abi: str, log) -> list[list[str]]:
     dart = dart_first.call(p, abi)
     calls = [dart] if dart else []
     flavored = p.flavor[:1].upper() + p.flavor[1:]
-    if _lints(android):  # it compiles Kotlin and Java too
-        task = f":app:lintVital{flavored}Release"
-    elif dart:
-        task = f":app:compile{flavored}ReleaseJavaWithJavac"
-    else:
+    tasks = [f":app:compile{flavored}ReleaseJavaWithJavac"]  # Kotlin and Java, the plugins' too
+    if _lints(android):
+        tasks.append(f":app:lintVital{flavored}Release")
+    elif not dart:
         return []
     if not gradle_plugin.add_wrapper(p.app_dir):
         log(f"no Gradle wrapper for {android}: the release does that work itself")
@@ -94,6 +94,6 @@ def lint_first(p: Plan, abi: str, log) -> list[list[str]]:
     _release_plugins(p.app_dir)
     gradle = [
         str(android / "gradlew"), "--project-dir", str(android), "--quiet", "--console=plain", f"-Ptarget-platform={abi}",
-        "-Pbase-application-name=android.app.Application", task,
+        "-Pbase-application-name=android.app.Application",
     ]  # fmt: skip
-    return [*calls, gradle]
+    return [*calls, *([*gradle, task] for task in tasks)]

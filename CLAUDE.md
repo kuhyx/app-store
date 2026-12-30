@@ -118,13 +118,13 @@ a release's word on the phone, `store.sh install`.
   and `store: flutter build apk failed`: keep those texts. Exit 48 there = this store failed and adb was only a
   stopgap: fix it here, rerun until 0 (`~/.local/state/app-store/fallbacks.log` lists each case).
 
-- A release runs three calls (`lint_first` in `shelf/ahead.py`). Each holds a build slot for less than 60 s.
-- First comes the Dart code (`shelf/dart_first.py`), then lint with Kotlin and Java, then `flutter build apk`.
-- An app with `checkReleaseBuilds` in its build file gets no lint. Its second call builds Kotlin and Java.
-- The last call uses the work of the first two.
+- A release runs up to four calls (`lint_first` in `shelf/ahead.py`). Each holds a build slot for less than 60 s.
+- First the Dart code (`shelf/dart_first.py`), then Kotlin and Java, then lint, then `flutter build apk`.
+- An app with `checkReleaseBuilds` in its build file gets no lint call.
+- The last call uses the work of the ones before it.
 - Only an app with a `flutter_worker.gradle` gets the Dart call: in its android/, or a shared one its build file applies.
 - The last call runs with `--no-pub`: `pub get` ran before the build slot (`needs_no_pub` in `shelf/ahead.py`).
-- An app without that file gets just the lint call. It asks with the line `# app-store: lint-first`.
+- An app without that file gets no Dart call. It asks for the others with the line `# app-store: lint-first`.
   The line goes in its android/gradle.properties.
 - After a Flutter update, run `flutter build apk --release -v`. Find the `flutter assemble` line in it.
   Its values must match `shelf/dart_first.py`. With other values the Dart code builds twice.

@@ -92,7 +92,7 @@ class FlutterBuildTest(unittest.TestCase):
         self.said: list[str] = []
 
     def _run(
-        self, prefix: list[str] | None, android: dict[str, str] | None = None, codes: tuple[int, ...] = (0, 0, 0)
+        self, prefix: list[str] | None, android: dict[str, str] | None = None, codes: tuple[int, ...] = (0, 0, 0, 0)
     ) -> tuple[list[list[str]], mock.MagicMock]:
         with tempfile.TemporaryDirectory() as tmp:
             apk = Path(tmp) / "build/app/outputs/flutter-apk/app-release.apk"
@@ -130,24 +130,24 @@ class FlutterBuildTest(unittest.TestCase):
     def test_an_app_that_asks_is_linted_in_a_call_of_its_own(self) -> None:
         old = "flutter.sdk=/sdk\nflutter.versionCode=7\n"
         cmds, _ = self._run(["bwrap", "--"], {**ASKS, "local.properties": old})
-        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "flutter"])
-        self.assertEqual(cmds[1][-1], ":app:lintVitalRelease")
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "gradlew", "flutter"])
+        self.assertEqual([c[-1] for c in cmds[1:3]], [":app:compileReleaseJavaWithJavac", ":app:lintVitalRelease"])
         self.assertIn("-Ptarget-platform=android-arm64", cmds[1])
         lines = ["flutter.sdk=/sdk", "flutter.buildMode=release", "flutter.versionName=1.0.0", "flutter.versionCode=1"]
         self.assertEqual(self.props.splitlines(), lines)
 
     def test_the_calls_of_one_release_share_a_place_in_the_build_queue(self) -> None:
         self._run(["bwrap", "--"], ASKS)
-        pub, lint, release = self.places
+        pub, compiled, lint, release = self.places
         self.assertIsNone(pub)
         self.assertTrue(lint)
-        self.assertEqual(lint, release)
+        self.assertEqual([compiled, release], [lint, lint])
         self._run(["bwrap", "--"], ASKS)
-        self.assertNotEqual(self.places[1], lint)  # another release has its own
+        self.assertNotEqual(self.places[2], lint)  # another release has its own
 
     def test_a_failed_lint_call_leaves_lint_to_the_release(self) -> None:
-        cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0))
-        self.assertEqual(len(cmds), 3)
+        cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 0, 1, 0))
+        self.assertEqual(len(cmds), 4)
         self.assertIn("the release does that work itself", self.said[-2])
 
     def test_an_app_without_a_wrapper_says_so(self) -> None:
@@ -157,12 +157,12 @@ class FlutterBuildTest(unittest.TestCase):
 
     def test_a_failed_dart_call_still_leaves_the_lint_call(self) -> None:
         with mock.patch.object(ahead.dart_first, "call", return_value=["flutter", "assemble"]):
-            cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0, 0))
-        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "flutter", "gradlew", "flutter"])
+            cmds, _ = self._run(["bwrap", "--"], ASKS, (0, 1, 0, 0, 0))
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "flutter", "gradlew", "gradlew", "flutter"])
 
     def test_an_app_with_the_dart_worker_needs_no_line(self) -> None:
         cmds, _ = self._run(["bwrap", "--"], {ahead.dart_first.WORKER: "", "gradle.properties": "a=b\n", "gradlew": ""})
-        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "flutter"])
+        self.assertEqual([Path(c[2]).name for c in cmds], ["get", "gradlew", "gradlew", "flutter"])
 
     def test_an_app_with_lint_switched_off_is_only_compiled_ahead(self) -> None:
         """`checkReleaseBuilds` set: Gradle has no lintVitalRelease task to run."""
@@ -173,7 +173,7 @@ class FlutterBuildTest(unittest.TestCase):
         self.assertEqual(cmds[2][-1], ":app:compileReleaseJavaWithJavac")
         self.assertEqual(len(self._run(["bwrap", "--"], {**ASKS, **off})[0]), 2)
         said = {"app/build.gradle.kts": "// not checkReleaseBuilds = false, as lint would be off\n"}
-        self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **said})[0][1][-1], ":app:lintVitalRelease")
+        self.assertEqual(self._run(["bwrap", "--"], {**ASKS, **said})[0][2][-1], ":app:lintVitalRelease")
 
     def test_a_test_only_plugin_is_not_compiled_into_a_release(self) -> None:
         block = '    try {{\n      add(new a.{0}());\n    }} catch (Exception e) {{\n      Log.e("registering plugin {0}, a", e);\n    }}\n'
