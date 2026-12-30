@@ -101,8 +101,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             top: false,
             child: Column(
               children: [
-                if (notice != null) _banner(notice, AppPillTone.warning, Icons.info_outline),
-                if (c.error case final error?) _banner(error, AppPillTone.danger, Icons.error_outline),
+                if (notice != null) _noticeCard(notice, AppPillTone.warning, Icons.info_outline),
+                if (c.error case final error?) _noticeCard(error, AppPillTone.danger, Icons.error_outline),
                 Expanded(
                   child: AppGrid(
                     controller: c,
@@ -122,8 +122,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _banner(String line, AppPillTone tone, IconData icon) => Padding(
+  Widget _noticeCard(String line, AppPillTone tone, IconData icon) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-    child: AppBanner(line, tone: tone, icon: icon),
+    child: AppCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(icon, color: tone.color),
+        title: Text(line),
+      ),
+    ),
   );
 }

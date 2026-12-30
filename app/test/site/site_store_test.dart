@@ -73,6 +73,22 @@ void main() {
     expect(again.apps, isEmpty);
   });
 
+  testWidgets('a wrong name or link is said by its own field', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: AddOwnPage(controller: _controller())));
+    String? wrong(String label) =>
+        tester.widget<TextField>(find.widgetWithText(TextField, label)).decoration!.errorText;
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect((wrong('Name'), wrong('Link')), ('Name?', null));
+
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Mine');
+    await tester.enterText(find.widgetWithText(TextField, 'Link'), 'javascript:alert(1)');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect((wrong('Name'), wrong('Link')), (null, 'Link: https://'));
+  });
+
   testWidgets('add, see it on the grid, open it, remove it', (tester) async {
     final c = _controller();
     await tester.pumpWidget(SiteStore(controller: c));

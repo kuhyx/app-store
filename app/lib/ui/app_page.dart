@@ -53,7 +53,14 @@ class AppPage extends StatelessWidget {
                   Expanded(child: Text(status.reason)),
                 ],
               ),
-            if (error != null) AppBanner(error, tone: AppPillTone.danger, icon: Icons.error_outline),
+            if (error != null)
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: Icon(Icons.error_outline, color: AppPillTone.danger.color),
+                  title: Text(error),
+                ),
+              ),
             const SectionHeader('Versions'),
             for (final v in app.versions) _VersionCard(controller: controller, app: app, version: v),
           ],

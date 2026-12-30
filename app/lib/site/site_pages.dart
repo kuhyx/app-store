@@ -56,7 +56,8 @@ class _AddOwnPageState extends State<AddOwnPage> {
   final _name = TextEditingController();
   final _link = TextEditingController();
   final _version = TextEditingController();
-  String? _problem;
+  String? _nameProblem;
+  String? _linkProblem;
 
   @override
   void dispose() {
@@ -70,7 +71,11 @@ class _AddOwnPageState extends State<AddOwnPage> {
     final problem = await widget.controller.addOwn(_name.text, _link.text, _version.text);
     if (!mounted) return;
     if (problem == null) return Navigator.of(context).pop();
-    setState(() => _problem = problem);
+    final noName = _name.text.trim().isEmpty;
+    setState(() {
+      _nameProblem = noName ? problem : null;
+      _linkProblem = noName ? null : problem;
+    });
   }
 
   @override
@@ -81,23 +86,19 @@ class _AddOwnPageState extends State<AddOwnPage> {
       children: [
         TextField(
           controller: _name,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: 'Name', errorText: _nameProblem),
         ),
         const SizedBox(height: AppSpacing.md),
         TextField(
           controller: _link,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'Link', helperText: 'Private'),
+          decoration: InputDecoration(labelText: 'Link', helperText: 'Private', errorText: _linkProblem),
         ),
         const SizedBox(height: AppSpacing.md),
         TextField(
           controller: _version,
           decoration: const InputDecoration(labelText: 'Version', hintText: '1.0'),
         ),
-        if (_problem case final problem?) ...[
-          const SizedBox(height: AppSpacing.md),
-          AppBanner(problem, tone: AppPillTone.danger, icon: Icons.error_outline),
-        ],
         const SizedBox(height: AppSpacing.lg),
         FilledButton(onPressed: _add, child: const Text('Add')),
       ],
