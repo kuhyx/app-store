@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from shelf import build, turns
+from shelf import build, releases, turns
 from shelf.errors import BuildError
 
 APP = "com.kuhy.demo"
@@ -53,9 +53,11 @@ class TurnsTest(unittest.TestCase):
         git(repo, "commit", "-q", "--allow-empty", "-m", subject)
         return git(repo, "rev-parse", "--short", "HEAD")
 
-    def shelve(self, commit: str) -> dict:
-        entry = {"commit": commit, "version_name": "0.0.1", "version_code": 1}
-        (self.shelf / "index.json").write_text(json.dumps({"schema": 1, "apps": [{"package": APP, "versions": [entry]}]}))
+    def shelve(self, commit: str, code: int = 1) -> dict:
+        entry = {"commit": commit, "version_name": "0.0.1", "version_code": code}
+        new = self.shelf / "new.json"  # in one step, as the store does: a release beside it reads the index
+        new.write_text(json.dumps({"schema": 1, "apps": [{"package": APP, "versions": [entry]}]}))
+        new.replace(self.shelf / "index.json")
         return entry
 
     def fake_build(self, p: build.Plan, _abi: str, _shelf: Path, _log) -> dict:
@@ -77,14 +79,74 @@ class TurnsTest(unittest.TestCase):
         got: list[dict] = []
         with mock.patch.object(build, "_build", self.fake_build):
             other = threading.Thread(target=lambda: got.append(build.release(self.two, shelf=self.shelf, log=log)))
-            with turns.app_turn(APP, self.one, log):
+            with turns.app_turn(APP, self.one, log) as turn:
+                same = git(self.one, "rev-parse", "--short", "HEAD")
+                turn.say(commit=same, code=1)
                 other.start()
                 self.assertTrue(waiting.wait(20))
-                self.shelve(git(self.one, "rev-parse", "--short", "HEAD"))
+                self.shelve(same)
             other.join(20)
         self.assertEqual(self.built, [])
         self.assertEqual(got[0]["version_code"], 1)
         self.assertRegex(said[0], rf"{APP} is being released by card aaaa-0 from {self.one} since .*: waiting")
+
+    def behind(self, holder: dict, during) -> tuple[list[dict], list[str]]:
+        """Release `two` while `one` holds the turn and says `holder`; `during` runs once two's APK is built."""
+        said: list[str] = []
+        got: list[dict] = []
+        made = threading.Event()
+
+        def fake_flutter(p: build.Plan, _abi: str, _log) -> Path:
+            self.built.append(f"{p.version}+{p.build_number}")
+            made.set()
+            return self.tmp / "app.apk"
+
+        def fake_add(_apk: Path, *, commit: str, **_more) -> dict:
+            return {"commit": commit, "added": self.built[-1]}
+
+        with (
+            mock.patch.object(build, "flutter", fake_flutter),
+            mock.patch.object(build.catalog, "add", fake_add),
+            mock.patch.object(turns, "PLANS_S", 1),
+        ):
+            other = threading.Thread(target=lambda: got.append(build.release(self.two, shelf=self.shelf, log=said.append)))
+            with turns.app_turn(APP, self.one, said.append) as turn:
+                turn.say(**holder)
+                other.start()
+                self.assertTrue(made.wait(20))
+                self.assertEqual(got, [], "it went on the shelf before its turn")
+                during()
+            other.join(20)
+        return got, said
+
+    def ledger(self, code: int) -> None:
+        self.shelve("0000000", code)
+        done = {"n": 1, "code": code, "commit": None, "at": "", "was": ""}
+        ledger = {APP: {"series": releases.series_for(APP, {}), "releases": [done]}}
+        (self.shelf / releases.LEDGER).write_text(json.dumps(ledger))
+
+    def test_the_next_in_line_builds_while_it_waits_and_only_shelves_in_its_turn(self) -> None:
+        self.commit(self.two, "Newer")
+        got, said = self.behind({"commit": "0000000", "code": 7}, lambda: self.ledger(7))
+        self.assertEqual(self.built, ["0.0.2+8"])
+        self.assertEqual(got[0]["added"], "0.0.2+8")
+        self.assertIn("building meanwhile, as the release behind that one", said)
+
+    def test_it_builds_again_when_the_release_before_it_failed(self) -> None:
+        self.commit(self.two, "Newer")
+        got, said = self.behind({"commit": "0000000", "code": 7}, lambda: None)
+        self.assertEqual(self.built, ["0.0.2+8", "0.0.1+2"])
+        self.assertEqual(got[0]["added"], "0.0.1+2")
+        self.assertIn("built meanwhile as 0.0.2+8, but the shelf is elsewhere: again", said)
+
+    def test_one_checkout_never_holds_two_builds(self) -> None:
+        newest = self.commit(self.two, "Newer")
+        beside = {"path": str(self.one), "commit": "0000000", "code": 7}
+        self.assertIsNotNone(build._behind(beside, self.two, APP, self.shelf))
+        self.assertIsNone(build._behind({**beside, "path": str(self.two)}, self.two, APP, self.shelf))
+        self.assertIsNone(build._behind({**beside, "commit": newest}, self.two, APP, self.shelf))
+        (self.two / "pubspec.yaml").write_text("name: other\n")
+        self.assertIsNone(build._behind(beside, self.two, APP, self.shelf))
 
     def test_a_release_on_its_own_builds_the_same_commit_again(self) -> None:
         self.release(self.one)

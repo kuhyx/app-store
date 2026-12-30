@@ -11,6 +11,7 @@ a release's word on the phone, `store.sh install`.
 - `shelf/turns.py` (kuhy 2026-12-24: two sessions must not clash): one `release` per package at a time
   (`~/.local/state/app-store/turns/<package>.lock` names the holder); a waiter takes the other's build of the same
   commit; a checkout lacking a pushed commit that the newest shelf build has is refused (pull first).
+  The next in line builds meanwhile and waits only for the shelf.
 - App builds run side by side: `shelf/gradle_plugin.py` bind-mounts (bwrap) a private copy of the SDK's Gradle plugin
   for each build, kept in `~/.local/state/app-store/gradle-plugin/<gradle version>-<n>`. Never hold a store-wide lock
   around an app build: it also holds through the wait for a build slot. Games still take turns (`build_turn`).

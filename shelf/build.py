@@ -4,25 +4,17 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
-import os
 import re
 import shutil
 import subprocess
 import tempfile
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import ahead, catalog, config, dart_first, godot, gradle_plugin, looks, releases, turns
 from .errors import BuildError
-
-# Gitignored files a worktree lacks but the build needs (Firebase identifiers, the release key): copied from
-# kuhy's checkout for the build and removed after. Small files under these roots only.
-CARRY_ROOTS = ("lib/", "assets/", "android/key.properties", "android/app/google-services.json")
-CARRY_MAX = 256 * 1024
-# Gitignored build inputs that end up inside the APK: a build holding any keeps its app off the public shelf
-# (kuhy keeps such files out of his public repos on purpose: Firebase ids, logins).
-PRIVATE_ROOTS = ("lib", "assets", "android/app/google-services.json")
+from .inputs import carry, git, private_inputs
 
 
 @dataclass(frozen=True)
@@ -38,11 +30,12 @@ class Plan:
     release_name: str = ""
 
 
-def git(cwd: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        raise BuildError(f"git {' '.join(args)}: {done.stderr.strip()}")
-    return done.stdout.strip()
+@dataclass(frozen=True)
+class Made:
+    """A built APK and the inputs in it that the repo does not hold (`private_inputs`)."""
+
+    apk: Path
+    private: list[str]
 
 
 def is_app(path: Path) -> bool:
@@ -122,60 +115,18 @@ def plan(path: Path, shelf: Path, package: str = "") -> Plan:
     return plan_for(app_dir, package or ids[0], shelf)
 
 
-def plan_for(app_dir: Path, package: str, shelf: Path) -> Plan:
-    """The app's next release, also for one the shelf cannot build itself (utils `site_app/android.py` packs those)."""
+def plan_for(app_dir: Path, package: str, shelf: Path, after: int | None = None) -> Plan:
+    """The app's next release, also for one the shelf cannot build itself (utils `site_app/android.py` packs those).
+
+    `after`: the versionCode another session's release is taking now; the plan is then for the release behind that one.
+    """
     root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
     commit = git(root, "rev-parse", "--short", "HEAD")
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         commit += "-dirty"
-    number = build_number(root, max(catalog.latest_code(shelf, package), config.phone_code(package)))
-    _, version, name = releases.upcoming(shelf, package)  # never the repo's own version: it stood still for months
+    number = build_number(root, max(catalog.latest_code(shelf, package), config.phone_code(package), after or 0))
+    _, version, name = releases.upcoming(shelf, package, behind=0 if after is None else 1)  # never the repo's own version: it stood still for months
     return Plan(app_dir, root, package, version, number, repo_name(root), commit, flavor(root), name)
-
-
-def main_checkout(root: Path) -> Path | None:
-    """Return kuhy's checkout when `root` is a linked worktree of it, else None."""
-    common = Path(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-    main = common.parent
-    return main if main.resolve() != root.resolve() and main.is_dir() else None
-
-
-def carry(p: Plan) -> list[Path]:
-    """Copy the gitignored build inputs the worktree lacks from kuhy's checkout; return what was copied."""
-    copied: list[Path] = []
-    main = main_checkout(p.repo_root)
-    rel = p.app_dir.relative_to(p.repo_root)
-    if main is not None and (main / rel).is_dir():
-        src_app = main / rel
-        listing = git(src_app, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", ".")
-        for name in listing.splitlines():
-            src, dst = src_app / name, p.app_dir / name
-            if src.is_symlink() and godot.is_game(p.app_dir) and not os.path.lexists(dst):
-                dst.symlink_to(src.resolve())  # herosi's art: a gitignored link to a folder outside the repo
-                copied.append(dst)
-                continue
-            if name.endswith("/") or not name.startswith(CARRY_ROOTS):
-                continue
-            if dst.exists() or not src.is_file() or src.stat().st_size > CARRY_MAX:
-                continue
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            copied.append(dst)
-    if godot.is_game(p.app_dir):
-        return copied  # godot.sign reads the key itself
-    props = p.app_dir / "android/key.properties"
-    if not props.exists() and config.key_properties().is_file():
-        shutil.copy2(config.key_properties(), props)
-        os.chmod(props, 0o600)
-        copied.append(props)
-    return copied
-
-
-def private_inputs(p: Plan) -> list[str]:
-    """Name what this build bakes in that the repo does not hold: dart-define keys, gitignored and never-added files."""
-    found = [f"--dart-define {d.split('=', 1)[0]}" for d in config.defines(p.package)]
-    listing = git(p.app_dir, "ls-files", "--others", "--", *PRIVATE_ROOTS)
-    return found + [name for name in listing.splitlines() if name]
 
 
 def notes(p: Plan, shelf: Path) -> str:
@@ -244,24 +195,61 @@ def release(
 ) -> dict:
     """Build the app at `path` and put it on the shelf; return the shelf entry.
 
-    One release per app at a time, whichever session asks (`turns`).
+    One release per app at a time, whichever session asks (`turns`). The next in line builds meanwhile, as the release
+    behind the holder's, and only waits to put it on the shelf. When the holder's failed, its numbers are wrong: it builds
+    again.
     """
     shelf = shelf or config.shelf()
     app_dir = find_app_dir(path)
     package = plan(path, shelf, package).package
-    with turns.app_turn(package, app_dir, log) as waited:
-        root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
-        turns.refuse_older(git, root, package, shelf)
-        looks.refuse(root, log)
-        p = plan(path, shelf, package)  # only now: the other session's build took the version planned before it
-        entry = turns.newest(package, shelf)
-        if waited and entry and entry.get("commit") == p.commit and not p.commit.endswith("-dirty"):
-            log(f"{package}: the other session has just put {p.commit} on the shelf, nothing left to build")
-            return entry
-        return _build(p, abi, shelf, log)
+    root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
+    early: list[tuple[Plan, Made]] = []
+    with contextlib.ExitStack() as kept:
+
+        def meanwhile(holder: dict) -> None:
+            p = _behind(holder, app_dir, package, shelf)
+            if p is None:
+                return
+            turns.refuse_older(git, root, package, shelf)
+            looks.refuse(root, log)
+            log("building meanwhile, as the release behind that one")
+            early.append((p, kept.enter_context(_made(p, abi, log))))
+
+        with turns.app_turn(package, app_dir, log, meanwhile) as turn:
+            turns.refuse_older(git, root, package, shelf)
+            looks.refuse(root, log)
+            p = plan(path, shelf, package)  # only now: the other session's build took the version planned before it
+            turn.say(commit=p.commit, code=p.build_number)
+            entry = turns.newest(package, shelf)
+            if turn.waited and entry and entry.get("commit") == p.commit and not p.commit.endswith("-dirty"):
+                log(f"{package}: the other session has just put {p.commit} on the shelf, nothing left to build")
+                return entry
+            if early and early[0][0] == replace(p, commit=p.commit.removesuffix("-dirty")):  # `pub get` may touch the lock file
+                return _shelve(early[0][0], early[0][1], shelf)
+            if early:
+                log(f"built meanwhile as {early[0][0].version}+{early[0][0].build_number}, but the shelf is elsewhere: again")
+            return _build(p, abi, shelf, log)
 
 
-def _build(p: Plan, abi: str, shelf: Path, log) -> dict:
+def _behind(holder: dict, app_dir: Path, package: str, shelf: Path) -> Plan | None:
+    """Return the plan of the release behind the `holder`'s, None when this one must not build beside it.
+
+    One checkout cannot hold two builds, and games build one at a time anyway. The holder's own commit is no work: this
+    release takes that build. A checkout with changes nobody committed may change again before its turn.
+    """
+    if holder.get("path") == str(app_dir) or godot.is_game(app_dir):
+        return None
+    newest = max(catalog.latest_code(shelf, package), config.phone_code(package))
+    try:
+        p = plan_for(app_dir, package, shelf, after=int(holder.get("code", newest + 1)))
+    except BuildError:
+        return None
+    return None if p.commit.endswith("-dirty") or p.commit == holder.get("commit") else p
+
+
+@contextlib.contextmanager
+def _made(p: Plan, abi: str, log) -> Iterator[Made]:
+    """Build the APK; it and the inputs copied for it are there until the block ends."""
     flavored = f" flavor {p.flavor}" if p.flavor else ""
     log(f"{p.package} {p.version}+{p.build_number} from {p.repo} {p.commit} ({p.release_name}){flavored}")
     copied = carry(p)
@@ -274,8 +262,19 @@ def _build(p: Plan, abi: str, shelf: Path, log) -> dict:
                 apk = godot.export(p.app_dir, p.repo_root, p.package, p.version, p.build_number, out, log)
         else:
             apk = flutter(p, abi, log)
-        return catalog.add(apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), private_inputs=private, shelf=shelf)
+        yield Made(apk, private)
     finally:
         for f in copied:
             f.unlink(missing_ok=True)
         shutil.rmtree(out, ignore_errors=True)
+
+
+def _shelve(p: Plan, made: Made, shelf: Path) -> dict:
+    return catalog.add(
+        made.apk, repo=p.repo, commit=p.commit, notes=notes(p, shelf), private_inputs=made.private, shelf=shelf
+    )
+
+
+def _build(p: Plan, abi: str, shelf: Path, log) -> dict:
+    with _made(p, abi, log) as made:
+        return _shelve(p, made, shelf)

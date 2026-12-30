@@ -80,11 +80,14 @@ def save(shelf: Path, ledger: dict[str, Any]) -> None:
     tmp.replace(shelf / LEDGER)
 
 
-def upcoming(shelf: Path, package: str) -> tuple[int, str, str]:
-    """Return the number, version and name of the app's next release. Nothing is taken until `record`."""
+def upcoming(shelf: Path, package: str, behind: int = 0) -> tuple[int, str, str]:
+    """Return the number, version and name of the app's next release, or of the one `behind` that many before it.
+
+    Nothing is taken until `record`.
+    """
     ledger = load(shelf)
     done = ledger.get(package, {}).get("releases", [])
-    n = done[-1]["n"] + 1 if done else 1
+    n = (done[-1]["n"] if done else 0) + 1 + behind
     return n, version(n), name(series_for(package, ledger), n)
 
 
