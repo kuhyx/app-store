@@ -15,6 +15,7 @@ APP = "com.kuhy.demo"
 HAS_46 = f"echo '{APP} 0.1.6+46, updated 2026-12-29T10:39:21'; echo 'Android 17, mobile data, unlocked'"
 HAS_47 = f"echo '{APP} 0.1.7+47, updated 2026-12-29T10:39:21'; echo 'Android 17, mobile data, unlocked'"
 LACKS = f"echo 'phone_test: info {APP}: {APP}: not installed' >&2; exit 1"
+REFUSED = f"echo 'phone_test: info {APP}: not an order: info {APP}' >&2; exit 1"
 SILENT = "echo 'phone_test: no way to the phone' >&2; exit 1"
 
 
@@ -66,6 +67,17 @@ class PhoneTest(unittest.TestCase):
             self.assertIn("not on the phone yet", self.log[0])
             self.assertIn(why, self.log[0])
             self.assertIn(phone.NOTHING_TO_DO, self.log[0])
+
+    def test_asks_adb_for_an_app_the_phones_own_info_refuses(self) -> None:
+        self._phone(REFUSED)
+        self._adb(dumpsys="echo '    versionCode=47 minSdk=24'; echo '    versionName=0.1.7'")
+        self.assertTrue(phone.follow(APP, 47, self.log.append, 5))
+        self.assertEqual(self.log, [f"on the phone: {APP} 0.1.7+47. {phone.NOTHING_TO_DO}"])
+        self._adb()
+        self.assertIsNone(phone.installed(APP))
+        self._adb(dumpsys="echo 'error: device offline' >&2; exit 1")
+        with self.assertRaisesRegex(phone.SilentError, "device offline"):
+            phone.installed(APP)
 
     def test_an_app_the_phone_lacks_names_the_command(self) -> None:
         self._phone(LACKS)

@@ -6,6 +6,8 @@ So a release now ends with what the phone really runs, and `store.sh install PAC
 
 `phone_test.sh "info PACKAGE"` asks the phone, over mobile data too. Only a new app needs adb: the store on the phone
 updates apps by itself and never adds one. Nothing here uninstalls, clears or stops an app.
+The phone answers `info` only for `com.kuhy.*` (Focuser's lock). For kuhy's other apps (Unified, Octoforge, herosi) adb
+reads the version instead; before 2026-12-30 each of their releases said "the phone does not answer".
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ from . import catalog, config, push
 STORE = push.STORE
 ASK_S, WAIT_S, POLL_S, INSTALL_S = 25, 60, 4, 600
 NOTHING_TO_DO = "kuhy has nothing to install or tap."
+_REFUSED = "not an order"
+_VERSION = re.compile(r"versionCode=(?P<code>\d+).*?versionName=(?P<name>\S*)", re.DOTALL)
 _INFO = re.compile(r"^\S+ (?P<name>\S*)\+(?P<code>\d+),", re.MULTILINE)
 
 
@@ -54,7 +58,19 @@ def installed(package: str) -> tuple[str, int] | None:
         return found["name"], int(found["code"])
     if code == 1 and said.endswith(f"{package}: not installed"):
         return None
+    if _REFUSED in said:
+        return _by_adb(package)
     raise SilentError(said.splitlines()[-1][:200] if said else f"exit {code}")
+
+
+def _by_adb(package: str) -> tuple[str, int] | None:
+    """Read the version over adb, for a package that the phone's own `info` refuses."""
+    code, said = _run(["adb", "-s", serial(), "shell", "dumpsys", "package", package], ASK_S)
+    if found := _VERSION.search(said):
+        return found["name"], int(found["code"])
+    if code == 0 and "Unable to find package" in said:
+        return None
+    raise SilentError(said.splitlines()[-1][:200] if said else f"adb exit {code}")
 
 
 def follow(package: str, code: int, log: Callable[[str], None], wait_s: float | None = None) -> bool:
