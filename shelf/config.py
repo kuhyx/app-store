@@ -32,6 +32,7 @@ RETIRED = {
     "com.kuhy.logo_review": "",
     "com.kuhy.js_cards": "Tutor",
     "com.kuhy.lyricanki": "",
+    "com.kuhy.macro_cam": "Diet Guard",
     "com.kuhy.mahjong": "",
     "com.kuhy.margin_call": "",
     "com.kuhy.messenger_check": "",
@@ -39,6 +40,7 @@ RETIRED = {
     "com.kuhy.random_jpg": "",
     "com.kuhy.sql_drills": "Tutor",
     "com.kuhy.sufler": "",
+    "com.kuhy.system_maintenance": "Pacman",
     "com.kuhy.umbrella": "",
     "dev.kuhy.octoforge": "",
 }
