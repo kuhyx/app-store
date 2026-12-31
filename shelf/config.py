@@ -36,6 +36,7 @@ RETIRED = {
     "com.kuhy.messenger_check": "",
     "com.kuhy.parody_factory_builder": "",
     "com.kuhy.random_jpg": "",
+    "com.kuhy.sql_drills": "Tutor",
     "com.kuhy.sufler": "",
     "com.kuhy.umbrella": "",
     "dev.kuhy.octoforge": "",
