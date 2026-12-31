@@ -44,6 +44,7 @@ RETIRED = {
     "com.kuhy.system_maintenance": "Pacman",
     "com.kuhy.umbrella": "",
     "dev.kuhy.octoforge": "",
+    "dev.kuhy.todo": "todoImplementer",
 }
 
 KEEP = 3  # versions kept per app; older APK files are deleted from the shelf
