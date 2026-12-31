@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/client.dart';
 import 'package:app_store/store/controller.dart';
-import 'package:app_store/ui/app_page.dart';
+import 'package:app_store/ui/detail_page.dart';
 import 'package:app_store/ui/home_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -106,7 +106,7 @@ void main() {
     c.jobs['com.kuhy.demo'] = const Job('installing');
     await tester.pumpWidget(
       MaterialApp(
-        home: AppPage(controller: c, app: c.catalog!.apps.single),
+        home: DetailPage(controller: c, app: c.catalog!.apps.single),
       ),
     );
     expect(find.byType(LinearProgressIndicator), findsOneWidget);

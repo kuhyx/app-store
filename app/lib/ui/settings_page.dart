@@ -35,10 +35,10 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Settings',
     body: ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
       children: [
         TextField(
           controller: _url,

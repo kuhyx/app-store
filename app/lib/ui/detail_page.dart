@@ -7,8 +7,8 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One app: its status, and every version the shelf keeps with what changed.
-class AppPage extends StatelessWidget {
-  const AppPage({required this.controller, required this.app, this.actions, super.key});
+class DetailPage extends StatelessWidget {
+  const DetailPage({required this.controller, required this.app, this.actions, super.key});
 
   final StoreController controller;
   final StoreApp app;
@@ -21,10 +21,11 @@ class AppPage extends StatelessWidget {
       final status = controller.statusFor(app);
       final error = controller.jobs[app.package]?.error;
       final text = Theme.of(context).textTheme;
-      return Scaffold(
-        appBar: AppBar(title: Text(app.name), actions: actions?.call(context, app)),
+      return AppPage(
+        name: app.name,
+        actions: actions?.call(context, app) ?? const [],
         body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
           children: [
             Row(
               children: [

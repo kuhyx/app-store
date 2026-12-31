@@ -79,10 +79,10 @@ class _AddOwnPageState extends State<AddOwnPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Add')),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Add',
     body: ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
       children: [
         TextField(
           controller: _name,

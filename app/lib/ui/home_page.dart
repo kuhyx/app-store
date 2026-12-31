@@ -1,7 +1,7 @@
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/ui/app_grid.dart';
-import 'package:app_store/ui/app_page.dart';
+import 'package:app_store/ui/detail_page.dart';
 import 'package:app_store/ui/settings_page.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +11,7 @@ class HomePage extends StatefulWidget {
 
   final StoreController controller;
 
-  /// The app bar's button in place of Settings (the browser build's "add your own").
+  /// The button in place of Settings (the browser build's "add your own").
   final Widget? toolbar;
 
   /// Extra buttons on one app's page.
@@ -47,29 +47,39 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     listenable: c,
     builder: (context, _) {
       final updates = c.updatable.length;
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('App Store'),
-          actions: [
-            if (updates > 0 && c.canUpdateAll)
-              TextButton.icon(
-                onPressed: !c.busy ? () => c.updateAll() : null,
-                icon: const Icon(Icons.system_update),
-                label: Text('Update $updates'),
+      return AppPage(
+        name: 'App Store',
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              if (c.loading) const LinearProgressIndicator(),
+              Expanded(
+                child: RefreshIndicator(onRefresh: c.refresh, child: _body(context)),
               ),
-            widget.toolbar ??
-                IconButton(
-                  tooltip: 'Settings',
-                  icon: const Icon(Icons.settings),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(controller: c))),
-                ),
-          ],
-          bottom: c.loading
-              ? const PreferredSize(preferredSize: Size.fromHeight(4), child: LinearProgressIndicator())
-              : null,
+              // The grid fills the screen, so the buttons stand under it and cover no tile.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (updates > 0 && c.canUpdateAll)
+                    TextButton.icon(
+                      onPressed: !c.busy ? () => c.updateAll() : null,
+                      icon: const Icon(Icons.system_update),
+                      label: Text('Update $updates'),
+                    ),
+                  widget.toolbar ??
+                      IconButton(
+                        tooltip: 'Settings',
+                        icon: const Icon(Icons.settings),
+                        onPressed: () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => SettingsPage(controller: c))),
+                      ),
+                ],
+              ),
+            ],
+          ),
         ),
-        body: RefreshIndicator(onRefresh: c.refresh, child: _body(context)),
       );
     },
   );
@@ -97,25 +107,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         physics: const AlwaysScrollableScrollPhysics(),
         child: SizedBox(
           height: box.maxHeight,
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                if (notice != null) _noticeCard(notice, AppPillTone.warning, Icons.info_outline),
-                if (c.error case final error?) _noticeCard(error, AppPillTone.danger, Icons.error_outline),
-                Expanded(
-                  child: AppGrid(
-                    controller: c,
-                    apps: apps,
-                    onOpen: (app) => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => AppPage(controller: c, app: app, actions: widget.pageActions),
-                      ),
+          child: Column(
+            children: [
+              if (notice != null) _noticeCard(notice, AppPillTone.warning, Icons.info_outline),
+              if (c.error case final error?) _noticeCard(error, AppPillTone.danger, Icons.error_outline),
+              Expanded(
+                child: AppGrid(
+                  controller: c,
+                  apps: apps,
+                  onOpen: (app) => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DetailPage(controller: c, app: app, actions: widget.pageActions),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
