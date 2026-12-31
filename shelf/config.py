@@ -34,6 +34,7 @@ RETIRED = {
     "com.kuhy.lyricanki": "",
     "com.kuhy.macro_cam": "Diet Guard",
     "com.kuhy.mahjong": "",
+    "com.kuhy.mangatl": "Kartka",
     "com.kuhy.margin_call": "",
     "com.kuhy.messenger_check": "",
     "com.kuhy.parody_factory_builder": "",
