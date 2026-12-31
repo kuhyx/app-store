@@ -163,6 +163,8 @@ def check(info: apkmod.ApkInfo, signer: str) -> None:
     """Refuse an APK that is not kuhy's own release build."""
     if not info.package.startswith(config.PREFIXES):
         raise StoreError(f"{info.package} is not one of kuhy's packages ({', '.join(config.PREFIXES)})")
+    if why := config.retired(info.package):
+        raise StoreError(why)
     want = config.signer()
     if want != "any" and signer != want:
         raise StoreError(

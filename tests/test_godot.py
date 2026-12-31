@@ -83,6 +83,12 @@ class GodotTest(unittest.TestCase):
         with mock.patch.object(fleet, "KEPT_OFF", {"com.kuhy.game"}):
             self.assertEqual(fleet.discover(self.src), [])
 
+    def test_a_retired_app_is_left_out_and_its_release_is_refused_before_the_build(self) -> None:
+        with mock.patch.dict(config.RETIRED, {"com.kuhy.game": ""}):
+            self.assertEqual(fleet.discover(self.src), [])
+            with self.assertRaisesRegex(build.BuildError, "com.kuhy.game is retired"):
+                build.plan(self.game, self.src)
+
     def test_the_stamp_touches_the_android_preset_only_and_goes_away(self) -> None:
         path = self.game / "export_presets.cfg"
         with self.assertRaises(RuntimeError), godot.stamped(self.game, "com.kuhy.game", "1.2.0", 57):

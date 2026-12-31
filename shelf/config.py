@@ -18,6 +18,29 @@ KUHY_SIGNER = "9dcc2e6c053c44bb0507903b9dd351015ea7d4315b6ee6c853dd8d807b98f846"
 # io.itch.kuhyx. is his itch.io name (herosi).
 PREFIXES = ("com.kuhy.", "dev.kuhy.", "com.kadonoakari", "io.itch.kuhyx.")
 
+# Apps kuhy retired (2026-12-31: "I am not using them anymore neither on mobile or desktop"). The shelf refuses their
+# builds, whoever makes them, so no release brings one back. Bring one back: delete its line. The copy of its data and
+# its last APK are in ~/data/phone_backups/retired-2026-12-31. An app that lives on inside another one names that one.
+RETIRED = {
+    "com.kadonoakari.game": "",
+    "com.kuhy.artgate_gen": "",
+    "com.kuhy.awesome_mcp_explorer": "",
+    "com.kuhy.d30_artillery_sim": "",
+    "com.kuhy.fifteen_dollar_siege": "",
+    "com.kuhy.habit_stack": "",
+    "com.kuhy.issue_dashboard": "",
+    "com.kuhy.logo_review": "",
+    "com.kuhy.lyricanki": "",
+    "com.kuhy.mahjong": "",
+    "com.kuhy.margin_call": "",
+    "com.kuhy.messenger_check": "",
+    "com.kuhy.parody_factory_builder": "",
+    "com.kuhy.random_jpg": "",
+    "com.kuhy.sufler": "",
+    "com.kuhy.umbrella": "",
+    "dev.kuhy.octoforge": "",
+}
+
 KEEP = 3  # versions kept per app; older APK files are deleted from the shelf
 INDEX = "index.json"
 INDEX_GZ = "index.json.gz"  # the same list for the phone, a sixth of the size
@@ -47,6 +70,14 @@ def shelf() -> Path:
         return Path(env).expanduser()
     root = _dufs_root() or HOME / "data/cloud"
     return root / "apps"
+
+
+def retired(package: str) -> str:
+    """Return why the shelf refuses `package`, "" when kuhy still uses it."""
+    if package not in RETIRED:
+        return ""
+    into = f", {RETIRED[package]} holds it now" if RETIRED[package] else ""
+    return f"{package} is retired (kuhy, 2026-12-31{into}): RETIRED in shelf/config.py"
 
 
 def signer() -> str:

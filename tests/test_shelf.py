@@ -150,6 +150,11 @@ class AddTest(unittest.TestCase):
         with self.assertRaisesRegex(catalog.StoreError, "not one of kuhy's"):
             catalog.add(fake_apk(self.tmp, "e.apk"), shelf=self.shelf)
 
+    def test_a_retired_app_is_refused_and_the_message_names_the_app_that_holds_it(self) -> None:
+        with mock.patch.dict(config.RETIRED, {"com.kuhy.demo": "com.kuhy.tutor"}), self.assertRaises(catalog.StoreError) as said:
+            self.add(7)
+        self.assertIn("com.kuhy.tutor holds it now", str(said.exception))
+
     def test_foreign_key_is_refused(self) -> None:
         self.signer = "0" * 64
         with self.assertRaisesRegex(catalog.StoreError, "not kuhy's release key"):

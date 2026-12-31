@@ -93,7 +93,8 @@ a release's word on the phone, `store.sh install`.
   stays behind dufs user `appstore` (read-only, `/apps`; `~/.config/dufs/logins/appstore.env`). The store's
   own build bakes in no login (so it is public); kuhy types the password in Settings once.
 - `release-all` builds every app under ~/src from its pushed default branch in a throwaway worktree
-  (`~/.cache/app-store/worktrees`), but those another app holds now (`MERGED` in `shelf/fleet.py`); `sync` re-checks visibility and moves apps.
+  (`~/.cache/app-store/worktrees`), but the merged (`MERGED`, `shelf/fleet.py`) and retired ones (`RETIRED`,
+  `shelf/config.py`: the shelf refuses them); `sync` re-checks visibility and moves apps.
 - versionCode = commit count + `.versioncode-offset`, raised above the shelf's newest and the code last seen on
   the phone (`~/.local/state/app-store/phone-codes/<package>`, written by `phone_deploy.sh`), at most +50 over that count.
 - Versions (kuhy 2026-12-23: "on each version release at least one digit ... shpuld chang"): `shelf/releases.py`.

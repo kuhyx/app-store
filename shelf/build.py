@@ -121,6 +121,8 @@ def plan_for(app_dir: Path, package: str, shelf: Path, after: int | None = None)
 
     `after`: the versionCode another session's release is taking now; the plan is then for the release behind that one.
     """
+    if why := config.retired(package):
+        raise BuildError(why)  # before a build that the shelf would refuse
     root = Path(git(app_dir, "rev-parse", "--show-toplevel"))
     commit = git(root, "rev-parse", "--short", "HEAD")
     if git(root, "status", "--porcelain", "--untracked-files=no"):
