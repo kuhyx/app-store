@@ -30,6 +30,7 @@ RETIRED = {
     "com.kuhy.habit_stack": "",
     "com.kuhy.issue_dashboard": "",
     "com.kuhy.logo_review": "",
+    "com.kuhy.js_cards": "Tutor",
     "com.kuhy.lyricanki": "",
     "com.kuhy.mahjong": "",
     "com.kuhy.margin_call": "",
