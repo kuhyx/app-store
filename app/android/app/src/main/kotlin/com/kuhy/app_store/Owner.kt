@@ -32,11 +32,15 @@ object Owner {
         runCatching { call(context, "open", Bundle().apply { putString("package", pkg) })?.getBoolean("ok") }
             .getOrNull() == true
 
-    /** Whether [pkg] may be closed right now, by its own word; null from an app that does not know the question. */
+    /**
+     * Whether [pkg] may be closed right now, by its own word; null from an app that does not know the question.
+     * On the screen (`front`) only if Focuser can open it again; a closed app needs nobody for that.
+     */
     fun still(context: Context, pkg: String): Boolean? =
         runCatching { call(context, "still", null, pkg) }
             .onFailure { Log.w("AppStore", "still $pkg", it) }.getOrNull()
-            ?.also { Log.i("AppStore", "still $pkg: $it") }?.getBoolean("ok")
+            ?.also { Log.i("AppStore", "still $pkg: ok ${it.getBoolean("ok")}, front ${it.getBoolean("front", true)}") }
+            ?.let { it.getBoolean("ok") && (!it.getBoolean("front", true) || opens(context)) }
 
     /** Blocks until Android is done: not on the main thread. */
     fun install(context: Context, apk: File, pkg: String?): Bundle {

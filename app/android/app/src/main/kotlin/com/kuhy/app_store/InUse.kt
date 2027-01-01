@@ -20,9 +20,12 @@ import android.util.Log
  *   the app: an accessibility service is held by the system, always in sight. A [RESTARTS] app with one exports a
  *   provider `<package>.store` that answers `closed` to the store alone, with Bundle `ok`.
  * - An app that is updated while he uses it answers two more questions there: `still` (`ok`: it may be closed now and
- *   comes back on the same page) and `front` (asked of the new build: the old one was on the screen to its end). The
- *   store asks for up to a minute ([moment]), installs with no constraint, and Focuser's `open` opens the app, since
- *   Android blocks the store from that. Without the provider, or with a Focuser that has no `open`: the other rules.
+ *   comes back on the same page; `front`: it is on the screen now) and `front` (asked of the new build: the old one
+ *   was on the screen to its end). The store asks for up to a minute ([moment]), installs with no constraint, and
+ *   Focuser's `open` opens the app, since
+ *   Android blocks the store from that. With a Focuser that cannot (too old, or no longer the device owner), only the
+ *   closed app is updated, still by its own word: asking it wakes it, and Android then counts it as in use
+ *   (2027-01-01: no update of TodoImpl went in). Without the provider: the other rules.
  */
 class InUse(private val context: Context) {
     private val installer = context.packageManager.packageInstaller
@@ -44,7 +47,7 @@ class InUse(private val context: Context) {
      * Focuser opens it again. Not with the store in front: then nobody looks at the app.
      */
     fun picksMoment(pkg: String): Boolean = !MainActivity.onScreen && pkg != context.packageName && pkg != Owner.PACKAGE &&
-        Owner.still(context, pkg) != null && Owner.opens(context)
+        Owner.still(context, pkg) != null
 
     /** Asks such an app for up to a minute; false: he is busy in it, so the next run tries again. */
     fun moment(pkg: String, looks: Int = LOOKS, answer: (Boolean) -> Unit) {
