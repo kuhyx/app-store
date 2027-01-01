@@ -34,14 +34,13 @@ a release's word on the phone, `store.sh install`.
   `AutoUpdateJob.kt` (JobScheduler, every 15 minutes, any network but roaming; at once on a push) runs Dart's
   `autoUpdateMain` in a windowless engine (`lib/store/auto_update.dart`): installs what needs no dialog (installer of record is the store,
   or itself), one notification names the rest. An auto install must never open a dialog or a settings page.
-  An app in use waits 5 minutes (`InUse.kt`; the screen may be on). One whose service never stops (Unified; kuhy
-  2026-12-25: "make it so it updates by itself") sets the meta-data `com.kuhy.app_store.RESTARTS` = "true", and then
-  only its open window counts: only for an app that starts again on MY_PACKAGE_REPLACED and loses nothing when killed.
-  The new build's mark counts (`restarts` in the index, then the APK itself). An app whose service Android holds always counts
-  as in use, so never ask Android about focus-owner (its VPN; ask it: `Owner.closed`) or the store (its running
-  AutoUpdateJob; `MainActivity.onScreen`). The holder counts, not the app: an accessibility service is held by the
-  system, always "in sight". A RESTARTS app with one exports a provider `<package>.store` that answers `closed` to the
-  store alone, with Bundle `ok`. An app Focuser hides shows `Hidden`.
+  An app in use waits 5 minutes (`InUse.kt`; its head has every rule, also why Android is never asked about focus-owner
+  or the store). One whose service never stops (Unified; kuhy 2026-12-25: "make it so it updates by itself") sets the
+  meta-data `com.kuhy.app_store.RESTARTS` = "true", and then only its open window counts: only for an app that starts
+  again on MY_PACKAGE_REPLACED and loses nothing when killed. The new build's mark counts (`restarts` in the index, then
+  the APK itself). One that is updated while he uses it (kuhy 2027-01-01: "make it so it updates even if app is in use
+  and it does not break the use"; TodoImpl) answers `still` and `front` in its provider `<package>.store`, and must bring
+  back page, scroll and drafts itself. An app Focuser hides shows `Hidden`.
   Home is a no-scroll grid; order (kuhy 2026-12-22): the store, updates/installing, then latest updated.
   Tiles are never scaled down (kuhy 2026-12-25, one component variant): what does not fit goes on the next page.
   `InstallReceiver.kt` takes the session result; each background run drops the store's sessions left over 10 minutes.

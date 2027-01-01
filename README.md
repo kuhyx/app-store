@@ -236,6 +236,9 @@ You tap an app and see its page.
 - Some apps always run a service, for example to receive messages, and start again after an update.
 - Such an app has the mark `com.kuhy.app_store.RESTARTS` in its manifest, and waits just while its window is open.
 - One with an accessibility service tells the store itself that its window is closed (`Owner.closed`).
+- `TodoImpl` can take a new build while you use it.
+- The store asks it for a calm time, for up to `60 s` (`InUse.moment`).
+- Android stops the app, and `Focuser` starts it on the same page.
 - The job updates the store app first, then starts again for the rest.
 
 `Focuser` is the device owner of the phone.

@@ -6,11 +6,22 @@ import android.content.pm.PackageInstaller.InstallConstraints
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 
 /**
  * Whether an update, which closes the app, may go in with nobody asked. Only the app itself counts, not the
  * screen: waiting for a dark screen kept updates back for hours (kuhy, 2026-12-22).
+ *
+ * - Android counts an app whose service it holds as in use, always. So never ask it about focus-owner (its VPN; ask
+ *   the app: [Owner.closed]) or the store (its running AutoUpdateJob; [MainActivity.onScreen]). The holder counts, not
+ *   the app: an accessibility service is held by the system, always in sight. A [RESTARTS] app with one exports a
+ *   provider `<package>.store` that answers `closed` to the store alone, with Bundle `ok`.
+ * - An app that is updated while he uses it answers two more questions there: `still` (`ok`: it may be closed now and
+ *   comes back on the same page) and `front` (asked of the new build: the old one was on the screen to its end). The
+ *   store asks for up to a minute ([moment]), installs with no constraint, and Focuser's `open` opens the app, since
+ *   Android blocks the store from that. Without the provider, or with a Focuser that has no `open`: the other rules.
  */
 class InUse(private val context: Context) {
     private val installer = context.packageManager.packageInstaller
@@ -19,13 +30,33 @@ class InUse(private val context: Context) {
     companion object {
         /** In the manifest of an app that starts again by itself after an update (`shelf/apk.py` reads it too). */
         const val RESTARTS = "com.kuhy.app_store.RESTARTS"
+        private const val LOOK_MS = 3_000L
+        private const val LOOKS = 20
+    }
+
+    /** kuhy may have left the store's window while its updates go on. */
+    private val inFront get() = context is Activity && MainActivity.onScreen
+
+    /**
+     * Whether the update of [pkg] goes in while kuhy uses it (kuhy, 2027-01-01: "make it so it updates even if app
+     * is in use and it does not break the use"): the app picks the moment itself and comes back on the same page, and
+     * Focuser opens it again. Not with the store in front: then nobody looks at the app.
+     */
+    fun picksMoment(pkg: String): Boolean = !MainActivity.onScreen && pkg != context.packageName && pkg != Owner.PACKAGE &&
+        Owner.still(context, pkg) != null && Owner.opens(context)
+
+    /** Asks such an app for up to a minute; false: he is busy in it, so the next run tries again. */
+    fun moment(pkg: String, looks: Int = LOOKS, answer: (Boolean) -> Unit) {
+        when {
+            Owner.still(context, pkg) == true -> answer(true)
+            looks <= 1 -> answer(false)
+            else -> Handler(Looper.getMainLooper()).postDelayed({ moment(pkg, looks - 1, answer) }, LOOK_MS)
+        }
     }
 
     /** `restarts`: the new build is marked [RESTARTS]. */
     fun free(pkg: String, restarts: Boolean, answer: (Boolean) -> Unit) {
         val screenOn = context.getSystemService(PowerManager::class.java).isInteractive
-        // kuhy may have left the window while its updates go on.
-        val inFront = context is Activity && MainActivity.onScreen
         val ours = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             runCatching { context.packageManager.getInstallSourceInfo(pkg).installingPackageName }.getOrNull() ==
             context.packageName

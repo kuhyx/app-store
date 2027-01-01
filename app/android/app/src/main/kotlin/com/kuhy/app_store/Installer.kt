@@ -80,36 +80,55 @@ class Installer(private val context: Context) {
         val target = apk.packageName
         // Asked again: kuhy may have opened the app during the download.
         val restarts = apk.applicationInfo?.metaData?.getBoolean(InUse.RESTARTS) ?: false
-        InUse(context).free(target, restarts) { free ->
+        val inUse = InUse(context)
+        val picks = inUse.picksMoment(target)
+        val go = { free: Boolean ->
             if (!free) {
                 result.success(mapOf("ok" to false, "message" to "busy"))
-                return@free
+            } else {
+                try {
+                    commit(path, target, auto = true, if (picks) OpenAgain(target, result) else result, picks)
+                } catch (e: Exception) {
+                    result.error("pm", e.message ?: e.javaClass.simpleName, null)
+                }
             }
-            try {
-                commit(path, target, auto = true, result)
-            } catch (e: Exception) {
-                result.error("pm", e.message ?: e.javaClass.simpleName, null)
+        }
+        if (picks) inUse.moment(target, answer = go) else inUse.free(target, restarts, go)
+    }
+
+    /** The app that the update took from the screen comes back before anything else goes on. */
+    private inner class OpenAgain(private val pkg: String, private val result: MethodChannel.Result) :
+        MethodChannel.Result by result {
+        override fun success(answer: Any?) {
+            if ((answer as? Map<*, *>)?.get("ok") != true) return result.success(answer)
+            val main = Handler(Looper.getMainLooper())
+            thread {
+                Owner.openAgain(context, pkg)
+                main.post { result.success(answer) }
             }
         }
     }
 
-    private fun commit(path: String, target: String?, auto: Boolean, result: MethodChannel.Result) {
+    /** `now`: the app itself has just picked this moment ([InUse.moment]). */
+    private fun commit(
+        path: String, target: String?, auto: Boolean, result: MethodChannel.Result, now: Boolean = false,
+    ) {
         val file = File(path)
         if (target == packageName) ReplacedReceiver.note(context)
         // A lockdown of Focuser hides the store, and Android then forgets that it may install apps: Focuser does it.
         val allowed = packageManager.canRequestPackageInstalls()
         val ours = target == null || allowed && runCatching { installedByUs(target) }.getOrDefault(false)
-        if (ours || !Owner.ready(context)) return session(file, target, auto, result)
+        if (ours || !Owner.ready(context)) return session(file, target, auto, result, now)
         installByOwner(file, target, result) {
             try {
-                session(file, target, auto, result)
+                session(file, target, auto, result, now)
             } catch (e: Exception) {
                 result.error("pm", e.message ?: e.javaClass.simpleName, null)
             }
         }
     }
 
-    private fun session(file: File, target: String?, auto: Boolean, result: MethodChannel.Result) {
+    private fun session(file: File, target: String?, auto: Boolean, result: MethodChannel.Result, now: Boolean) {
         val installer = packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setSize(file.length())
@@ -126,6 +145,12 @@ class Installer(private val context: Context) {
                         session.fsync(out)
                     }
                 }
+                // The copy took a while: he may have begun to tap.
+                if (now && target != null && Owner.still(context, target) == false) {
+                    InstallReceiver.pending.remove(id)
+                    installer.abandonSession(id)
+                    return result.success(mapOf("ok" to false, "message" to "busy"))
+                }
                 val intent = Intent(context, InstallReceiver::class.java).setAction(InstallReceiver.ACTION)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 val sender = PendingIntent.getBroadcast(context, id, intent, flags).intentSender
@@ -133,7 +158,7 @@ class Installer(private val context: Context) {
                 // whose service Android holds counts as visible, and it holds Focuser's VPN for good and the store's
                 // AutoUpdateJob right now, so the wait ran out each time (kuhy's phone, 2026-12-23). InUse has asked
                 // the two themselves just before. The same for an app that says itself that its window is closed.
-                if (auto && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                if (auto && !now && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                     target != null && target != Owner.PACKAGE && target != packageName && installedByUs(target) &&
                     !Owner.closed(context, target)
                 ) {

@@ -85,9 +85,16 @@ class PmChannel(private val context: Context, private val onAutoDone: (again: Bo
                 Push.configure(context, call.argument<String>("json")!!)
                 result.success(null)
             }
-            "free" -> InUse(context).free(
-                call.argument<String>("package")!!, call.argument<Boolean>("restarts") ?: false,
-            ) { result.success(it) }
+            "free" -> {
+                val pkg = call.argument<String>("package")!!
+                val inUse = InUse(context)
+                // Such an app is asked for the moment once the download is here.
+                if (inUse.picksMoment(pkg)) {
+                    result.success(true)
+                } else {
+                    inUse.free(pkg, call.argument<Boolean>("restarts") ?: false) { result.success(it) }
+                }
+            }
             "autoDone" -> {
                 result.success(null)
                 onAutoDone(call.argument<Boolean>("again") ?: false)

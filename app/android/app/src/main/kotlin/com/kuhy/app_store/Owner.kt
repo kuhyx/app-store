@@ -23,6 +23,18 @@ object Owner {
     /** Whether the app's own window is not in front, by its own word; false from an app that does not know the question. */
     fun closed(context: Context, pkg: String = PACKAGE): Boolean = ask(context, "closed", pkg)
 
+    /** Whether Focuser can open another app's window: one from before 2027-01-01 cannot. */
+    fun opens(context: Context): Boolean = ask(context, "open")
+
+    /** Opens [pkg] again where its update closed it, if it was on the screen to the end. Not on the main thread. */
+    fun openAgain(context: Context, pkg: String): Boolean = ask(context, "front", pkg) &&
+        runCatching { call(context, "open", Bundle().apply { putString("package", pkg) })?.getBoolean("ok") }
+            .getOrNull() == true
+
+    /** Whether [pkg] may be closed right now, by its own word; null from an app that does not know the question. */
+    fun still(context: Context, pkg: String): Boolean? =
+        runCatching { call(context, "still", null, pkg)?.getBoolean("ok") }.getOrNull()
+
     /** Blocks until Android is done: not on the main thread. */
     fun install(context: Context, apk: File, pkg: String?): Bundle {
         val before = updated(context)
