@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import java.io.File
 
 /**
@@ -33,7 +34,9 @@ object Owner {
 
     /** Whether [pkg] may be closed right now, by its own word; null from an app that does not know the question. */
     fun still(context: Context, pkg: String): Boolean? =
-        runCatching { call(context, "still", null, pkg)?.getBoolean("ok") }.getOrNull()
+        runCatching { call(context, "still", null, pkg) }
+            .onFailure { Log.w("AppStore", "still $pkg", it) }.getOrNull()
+            ?.also { Log.i("AppStore", "still $pkg: $it") }?.getBoolean("ok")
 
     /** Blocks until Android is done: not on the main thread. */
     fun install(context: Context, apk: File, pkg: String?): Bundle {

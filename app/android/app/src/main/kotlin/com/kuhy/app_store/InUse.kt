@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 
 /**
  * Whether an update, which closes the app, may go in with nobody asked. Only the app itself counts, not the
@@ -91,6 +92,7 @@ class InUse(private val context: Context) {
 
     private fun met(pkg: String, constraints: InstallConstraints, answer: (Boolean) -> Unit) = try {
         installer.checkInstallConstraints(listOf(pkg), constraints, context.mainExecutor) {
+            Log.i("AppStore", "unused $pkg: ${it.areAllConstraintsSatisfied()}")
             answer(it.areAllConstraintsSatisfied())
         }
     } catch (_: SecurityException) {
