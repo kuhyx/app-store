@@ -1,0 +1,79 @@
+# Tanks by year
+Mark I
+Renault FT
+Whippet
+A7V
+Vickers 6-Ton
+T-26
+BT-2
+T-28
+Panzer I
+7TP
+Renault R35
+Somua S35
+Char B1
+Panzer II
+Type 95 Ha-Go
+Panzer III
+Panzer IV
+Matilda II
+KV-1
+T-34
+Valentine
+M3 Stuart
+M3 Lee
+Crusader
+Churchill
+M4 Sherman
+Tiger I
+Panther
+T-34-85
+Cromwell
+IS-2
+Sherman Firefly
+Tiger II
+M24 Chaffee
+M26 Pershing
+IS-3
+Centurion
+T-54
+M46 Patton
+M41 Walker Bulldog
+M47 Patton
+M48 Patton
+AMX-13
+T-10
+Conqueror
+M103
+T-55
+Type 59
+M60
+Type 61
+T-62
+Leopard 1
+AMX-30
+T-64
+Chieftain
+Stridsvagn 103
+M551 Sheridan
+Scorpion
+T-72
+Type 74
+T-80
+Merkava
+Leopard 2
+M1 Abrams
+Challenger 1
+K1
+Type 90
+T-90
+Leclerc
+PT-91 Twardy
+Ariete
+Type 96
+Challenger 2
+Type 99
+Arjun
+Type 10
+K2 Black Panther
+T-14 Armata
