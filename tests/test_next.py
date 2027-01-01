@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from shelf import cli
+from shelf import cli, releases
 
 
 class NextTest(unittest.TestCase):
@@ -26,8 +26,10 @@ class NextTest(unittest.TestCase):
                 subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", subject], cwd=repo, check=True)
             env = {"APP_STORE_SHELF": str(shelf), "XDG_STATE_HOME": tmp}
             said = io.StringIO()
-            with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(said):
-                self.assertEqual(cli.main(["next", "com.kuhy.mangatl", "--repo", str(repo)]), 0)
+            # An app of its own, with its own list: a real one broke this test the day it was retired (c3d38af3).
+            lists = mock.patch.object(releases, "assigned", lambda: {"com.kuhy.demo": "yokai"})
+            with lists, mock.patch.dict(os.environ, env), contextlib.redirect_stdout(said):
+                self.assertEqual(cli.main(["next", "com.kuhy.demo", "--repo", str(repo)]), 0)
             plan = json.loads(said.getvalue())
             self.assertEqual((plan["version_code"], plan["version_name"], plan["release_name"]), (2, "0.0.1", "Abura-akago"))
             self.assertEqual((plan["repo"], plan["notes"]), ("demo", "Second\nFirst"))
