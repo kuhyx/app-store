@@ -18,8 +18,8 @@ class AppGrid extends StatefulWidget {
   static const double pagerHeight = 48;
 
   /// How many full-size tiles fit beside and under each other.
-  static (int columns, int rows) fit(Size space) =>
-      (max(1, space.width ~/ AppTile.size.width), max(1, space.height ~/ AppTile.size.height));
+  static (int columns, int rows) fit(Size space, [Size tile = AppTile.size]) =>
+      (max(1, space.width ~/ tile.width), max(1, space.height ~/ tile.height));
 
   @override
   State<AppGrid> createState() => _AppGridState();
@@ -41,13 +41,14 @@ class _AppGridState extends State<AppGrid> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final count = widget.apps.length;
-      final (columns, rows) = AppGrid.fit(box.biggest);
+      final tile = AppTile.sizeFor(context);
+      final (columns, rows) = AppGrid.fit(box.biggest, tile);
       if (count <= columns * rows) {
         final used = max(1, min(count, columns));
-        return _grid(widget.apps, used, box.maxWidth, box.maxHeight, (count / used).ceil());
+        return _grid(widget.apps, used, box.biggest, (count / used).ceil(), tile);
       }
       final height = max(0, box.maxHeight - AppGrid.pagerHeight).toDouble();
-      final (_, pageRows) = AppGrid.fit(Size(box.maxWidth, height));
+      final (_, pageRows) = AppGrid.fit(Size(box.maxWidth, height), tile);
       final perPage = columns * pageRows;
       final pages = (count / perPage).ceil();
       // Fewer apps or a turned screen: the page shown may be past the end.
@@ -62,9 +63,9 @@ class _AppGridState extends State<AppGrid> {
               itemBuilder: (_, i) => _grid(
                 widget.apps.sublist(i * perPage, min(count, (i + 1) * perPage)),
                 columns,
-                box.maxWidth,
-                height,
+                Size(box.maxWidth, height),
                 pageRows,
+                tile,
               ),
             ),
           ),
@@ -95,9 +96,9 @@ class _AppGridState extends State<AppGrid> {
     },
   );
 
-  Widget _grid(List<StoreApp> apps, int columns, double width, double height, int rows) {
-    final cell = width / columns;
-    final tall = min(height / rows, AppTile.size.height * 1.3);
+  Widget _grid(List<StoreApp> apps, int columns, Size space, int rows, Size tile) {
+    final cell = space.width / columns;
+    final tall = min(space.height / rows, tile.height * 1.3);
     return Align(
       alignment: Alignment.topLeft,
       child: Wrap(

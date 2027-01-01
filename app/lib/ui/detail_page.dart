@@ -58,7 +58,10 @@ class DetailPage extends StatelessWidget {
               AppCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
-                  leading: Icon(Icons.error_outline, color: AppPillTone.danger.color),
+                  leading: Icon(
+                    Icons.error_outline,
+                    color: AppPillTone.danger.iconColor(Theme.of(context).colorScheme),
+                  ),
                   title: Text(error),
                 ),
               ),

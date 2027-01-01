@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:app_store/store/catalog.dart';
 import 'package:app_store/store/controller.dart';
 import 'package:app_store/store/status.dart';
@@ -101,7 +103,13 @@ class AppTile extends StatelessWidget {
   const AppTile({required this.controller, required this.app, required this.onOpen, super.key});
 
   /// The least room of a tile: what does not fit goes on the next page, nothing is scaled down.
-  static const size = Size(100, 100);
+  static const size = Size(100, 128);
+
+  /// [size] at the phone's text size: a tile grows with its words, so fewer fit a page.
+  static Size sizeFor(BuildContext context) {
+    final grown = max(1.0, MediaQuery.textScalerOf(context).scale(14) / 14);
+    return Size(size.width * grown, size.height + (grown - 1) * 60);
+  }
 
   final StoreController controller;
   final StoreApp app;
@@ -116,19 +124,11 @@ class AppTile extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         ShelfIcon(controller: controller, app: app, size: 44),
-        Text(
-          app.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textScaler: TextScaler.noScaling,
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
+        Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 2),
-        SizedBox(
-          height: AppButtonSize.height,
-          child: MediaQuery.withNoTextScaling(
-            child: ActionButton(controller: controller, app: app, compact: true),
-          ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppButtonSize.touch),
+          child: ActionButton(controller: controller, app: app, compact: true),
         ),
       ],
     ),
