@@ -60,7 +60,7 @@ class DetailPage extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(
                     Icons.error_outline,
-                    color: AppPillTone.danger.iconColor(Theme.of(context).colorScheme),
+                    color: AppTone.danger.iconColor(Theme.of(context).colorScheme),
                   ),
                   title: Text(error),
                 ),

@@ -109,8 +109,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           height: box.maxHeight,
           child: Column(
             children: [
-              if (notice != null) _noticeCard(context, notice, AppPillTone.warning, Icons.info_outline),
-              if (c.error case final error?) _noticeCard(context, error, AppPillTone.danger, Icons.error_outline),
+              if (notice != null) _noticeCard(context, notice, AppTone.warning, Icons.info_outline),
+              if (c.error case final error?) _noticeCard(context, error, AppTone.danger, Icons.error_outline),
               Expanded(
                 child: AppGrid(
                   controller: c,
@@ -129,7 +129,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _noticeCard(BuildContext context, String line, AppPillTone tone, IconData icon) => Padding(
+  Widget _noticeCard(BuildContext context, String line, AppTone tone, IconData icon) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
     child: AppCard(
       padding: EdgeInsets.zero,
