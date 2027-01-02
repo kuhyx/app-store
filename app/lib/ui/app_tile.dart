@@ -126,9 +126,14 @@ class AppTile extends StatelessWidget {
         ShelfIcon(controller: controller, app: app, size: 44),
         Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 2),
+        // A least height on the button itself would draw it 48 px high, not 32.
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppButtonSize.touch),
-          child: ActionButton(controller: controller, app: app, compact: true),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: ActionButton(controller: controller, app: app, compact: true),
+          ),
         ),
       ],
     ),
